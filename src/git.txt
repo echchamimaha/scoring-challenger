@@ -1,3 +1,16 @@
-git add .
-git commit -m "done"
-git push origin main
+# 1. Ouvrir .gitignore dans VS Code et ajouter les lignes ci-dessus
+# 2. Retirer les CSV déjà ajoutés au staging
+git rm --cached data/application_train.csv
+git rm --cached data/application_train_clean.csv
+git rm --cached data/application_train_abb.csv
+
+# 3. Ajouter le .gitignore modifié
+git add .gitignore
+
+# 4. Ajouter uniquement le code
+git add src/
+git add notebooks/
+
+# 5. Commit et push
+git commit -m "feat: nettoyage + transformations ABB - code only"
+git push origin yasmine/scoring
