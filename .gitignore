@@ -207,3 +207,6 @@ marimo/_lsp/
 __marimo__/
 "data/application_train.csv" 
 "data/application_train_abb.csv" 
+git rm --cached data/application_train.csv
+git rm --cached data/application_train_clean.csv
+git rm --cached data/application_train_abb.csv
