@@ -1,0 +1,40 @@
+-----moi-------------------------------------------------------------------------- 
+: # 1. Toujours commencer par récupérer les derniers changements
+git pull origin yasmine/scoring
+
+# 2. Tu codes dans VS Code normalement
+
+# 3. Quand tu as fini
+git add src/
+git commit -m "feat: description de ce que tu as fait"
+git push origin yasmine/scoring
+
+----------------------elle :------------------------------------------------------------------
+# 1. Toujours commencer par récupérer
+git pull origin binome/scoring
+
+# 2. Elle code dans VS Code normalement
+
+# 3. Quand elle a fini
+git add src/
+git commit -m "feat: description de ce qu'elle a fait"
+git push origin binome/scoring
+
+---------------------Pour voir le travail de l'autre---------------------------------------------------------
+-------------------------------TOI----------------------
+ — voir ce qu'elle a fait :
+bashgit fetch origin
+git checkout binome/scoring
+-------------------------------Elle -------------------------------------------------------
+— voir ce que tu as fait :
+bashgit fetch origin
+git checkout yasmine/scoring
+git pull origin yasmine/scoring --rebase
+```
+
+---
+
+###########Règle d'or##############################################
+```
+Chaque matin avant de commencer → git pull
+Chaque soir après avoir fini    → git add + commit + push
