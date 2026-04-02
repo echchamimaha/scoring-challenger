@@ -305,7 +305,7 @@ print(f"\n{'Feature':<30} {'Corrélation':>12} {'Direction':>10}")
 print("-" * 58)
 for col in corr_sorted.index:
     direction = "↑ risque" if corr[col] > 0 else "↓ risque"
-    barre = "█" * int(corr[col].abs() * 30)
+    barre = "█" * int(abs(corr[col]) * 30)
     print(f"  {col:<28} {corr[col]:>+.4f}    {direction}  {barre}")
 
 
