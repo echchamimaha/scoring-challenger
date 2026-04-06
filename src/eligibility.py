@@ -8,7 +8,7 @@ import os
 AGE_MIN_CONSO   = 20
 AGE_MAX_CONSO   = 70
 
-SEUIL_TED       = 0.40   # on prend le plus strict (immo)
+SEUIL_TED       = 0.40   # règle stricte (sécurité)
 MIN_VITAL       = 1500
 
 
@@ -44,7 +44,7 @@ df.loc[
 # 2. TAUX ENDETTEMENT (BAM)
 # ============================================================
 df.loc[
-    df["taux_endettement"] > SEUIL_TED,
+    (df["taux_endettement"] > SEUIL_TED) & (df["eligible"] == 1),
     ["eligible", "raison_refus"]
 ] = [0, "endettement"]
 
@@ -53,7 +53,7 @@ df.loc[
 # 3. RESTE À VIVRE (ABB)
 # ============================================================
 df.loc[
-    df["reste_a_vivre"] < MIN_VITAL,
+    (df["reste_a_vivre"] < MIN_VITAL) & (df["eligible"] == 1),
     ["eligible", "raison_refus"]
 ] = [0, "min_vital"]
 
@@ -62,9 +62,22 @@ df.loc[
 # 4. PROFIL CRITIQUE
 # ============================================================
 df.loc[
-    (df["flag_no_job"] == 1) & (df["flag_instable"] == 1),
+    (df["flag_no_job"] == 1) &
+    (df["flag_instable"] == 1) &
+    (df["eligible"] == 1),
     ["eligible", "raison_refus"]
 ] = [0, "profil_risque"]
+
+
+# ============================================================
+# 5. ANCIENNETÉ EMPLOI (AJOUT IMPORTANT)
+# ============================================================
+df.loc[
+    (df["anciennete_emploi_ans"] < 1) &
+    (df["flag_no_job"] == 0) &
+    (df["eligible"] == 1),
+    ["eligible", "raison_refus"]
+] = [0, "anciennete_emploi"]
 
 
 # ============================================================
