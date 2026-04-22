@@ -1,7 +1,6 @@
 import pandas as pd
 import os
 
-from sklearn.model_selection import train_test_split
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import classification_report, roc_auc_score, confusion_matrix
 from xgboost import XGBClassifier
@@ -12,40 +11,14 @@ print("RF + XGBOOST + LIGHTGBM")
 print("=" * 60)
 
 # ============================================================
-# CHARGEMENT
+# CHARGEMENT — SPLIT COMMUN
 # ============================================================
-df = pd.read_csv(os.path.join("data", "application_train_eligible.csv"))
+X_train = pd.read_csv(os.path.join("data", "X_train.csv"))
+X_test  = pd.read_csv(os.path.join("data", "X_test.csv"))
+y_train = pd.read_csv(os.path.join("data", "y_train.csv")).squeeze()
+y_test  = pd.read_csv(os.path.join("data", "y_test.csv")).squeeze()
 
-features = [
-    "taux_endettement",
-    "charge_totale_revenu",
-    "reste_a_vivre",
-    "ratio_credit_revenu",
-    "stabilite_profil",
-    "revenu_stable",
-    "charge_familiale",
-    "fidelite_vs_engagement",
-    "age_fin_credit",
-    "marge_age",
-    "depasse_age_limite",
-    "flag_surendette",
-    "flag_min_vital",
-    "flag_instable",
-    "flag_age_ok",
-    "flag_no_job"
-]
-
-X = df[features].fillna(0)
-y = df["TARGET"]
-
-# ============================================================
-# SPLIT
-# ============================================================
-X_train, X_test, y_train, y_test = train_test_split(
-    X, y, test_size=0.2, random_state=42, stratify=y
-)
-
-# poids pour XGBoost / LightGBM
+# poids déséquilibre
 scale = (y_train == 0).sum() / (y_train == 1).sum()
 
 resultats = {}
@@ -128,7 +101,7 @@ resultats["LightGBM"] = auc
 # ============================================================
 print("\n=== COMPARAISON FINALE ===")
 
-resultats["Logistic"] = 0.605
+resultats["Logistic"] = 0.6054
 
 for k, v in sorted(resultats.items(), key=lambda x: x[1], reverse=True):
     print(f"{k:<15} : {v:.4f}")
