@@ -1,0 +1,4 @@
+Modele,AUC,Recall,F1,Precision,VP,FN,Temps
+Logistic Regression,0.6219,0.0016,0.0032,0.2051,8,4957,62.0
+Random Forest,0.7197,0.0429,0.0743,0.277,213,4752,155.5
+XGBoost,0.7482,0.0405,0.0743,0.4527,201,4764,27.8
