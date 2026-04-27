@@ -1,0 +1,4 @@
+Modele,Approche,AUC-ROC,Recall,F1-Score,Seuil,AUC_train,Overfitting,TP,FN,TN,FP,Taux_detection,Taux_refus_abusif
+Random Forest (class_weight),class_weight,0.7376,0.6177,0.2638,0.53,0.7437,0.0061,3067,1898,41314,15224,0.6177,0.2693
+XGBoost (class_weight),class_weight,0.7624,0.6024,0.2928,0.56,0.7746,0.0123,2991,1974,44064,12474,0.6024,0.2206
+LightGBM (class_weight),class_weight,0.7629,0.6042,0.2943,0.56,0.7917,0.0288,3000,1965,44119,12419,0.6042,0.2197
