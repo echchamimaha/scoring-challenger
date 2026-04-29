@@ -260,6 +260,14 @@ y_train.to_csv('data/y_train.csv', index=False)
 y_test.to_csv('data/y_test.csv', index=False)
 X_train_bal.to_csv('data/X_train_bal.csv', index=False)
 y_train_bal.to_csv('data/y_train_bal.csv', index=False)
+# Ajouter à la fin du fichier
+from sklearn.model_selection import StratifiedKFold
+
+# Créer et sauvegarder le CV pour utilisation dans les modèles
+cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+with open('models/cv_stratified.pkl', 'wb') as f:
+    pickle.dump(cv, f)
+print(f"✅ CV stratifié sauvegardé : models/cv_stratified.pkl")
 
 print(f"✅ X_train.csv      : {X_train.shape}")
 print(f"✅ X_test.csv       : {X_test.shape}")
