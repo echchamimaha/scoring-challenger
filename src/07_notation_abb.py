@@ -703,3 +703,171 @@ print("\n" + "="*60)
 print("NOTATION ABB TERMINEE")
 print("Prochaine etape : 06_shap.py")
 print("="*60)
+
+
+# ══════════════════════════════════════════════════════════════════
+# PARTIE 8 — LIEN ML + ABB : DECISION HYBRIDE FINALE
+# Combine la probabilite ML et la note ABB
+# pour une decision bancaire complete et coherente
+# ══════════════════════════════════════════════════════════════════
+print("\n" + "="*60)
+print("PARTIE 8 — DECISION HYBRIDE ML + ABB")
+print("="*60)
+
+try:
+    import pickle
+    import pandas as pd
+
+    # Charger X_test_note_abb et y_test
+    df_note = pd.read_csv('data/X_test_note_abb.csv')
+    y_test  = pd.read_csv('data/y_test.csv').squeeze()
+
+    # Charger le meilleur modele ML — LightGBM 
+    lgbm_data = pickle.load(open('models/lgbm_cw.pkl', 'rb'))
+    model_ml  = lgbm_data['model']
+    seuil_ml  = lgbm_data['seuil']
+
+    # Charger X_test pour prediction ML
+    X_test_ml = pd.read_csv('data/X_test.csv')
+
+    # Probabilite et decision ML
+    proba_ml    = model_ml.predict_proba(X_test_ml)[:, 1]
+    decision_ml = (proba_ml >= seuil_ml).astype(int)
+
+    # Ajouter au dataframe
+    df_note['proba_ml']    = proba_ml
+    df_note['seuil_ml']    = seuil_ml
+    df_note['decision_ml'] = decision_ml  # 1=defaut 0=bon payeur
+    df_note['TARGET']      = y_test.values
+
+    # ── REGLE DE DECISION HYBRIDE ─────────────────────────────────
+    # Basee sur ML + note ABB immobilier et consommation
+    # Logique :
+    #   REFUSE si ML dit defaut (decision_ml=1)
+    #   REFUSE si note ABB = CCC+ ou B- (risque eleve)
+    #   ALERTE si ML et ABB divergent
+    #   ACCEPTE sinon
+
+    notes_risque_eleve_immo  = ['CCC+', 'B-']
+    notes_risque_eleve_conso = ['B-']
+
+    def decision_hybride(row):
+        ml_refuse  = row['decision_ml'] == 1
+        abb_risque_immo  = row['note_abb_immo']  in notes_risque_eleve_immo
+        abb_risque_conso = row['note_abb_conso'] in notes_risque_eleve_conso
+
+        if ml_refuse and (abb_risque_immo or abb_risque_conso):
+            return 'REFUSE — accord ML+ABB'
+        elif ml_refuse and not abb_risque_immo and not abb_risque_conso:
+            return 'REFUSE — ML alerte (ABB OK)'
+        elif not ml_refuse and (abb_risque_immo or abb_risque_conso):
+            return 'ALERTE — ABB risque (ML OK)'
+        else:
+            return 'ACCEPTE'
+
+    df_note['decision_hybride'] = df_note.apply(decision_hybride, axis=1)
+
+    # ── CONCORDANCE ML vs ABB ─────────────────────────────────────
+    df_note['accord_ml_abb'] = (
+        (df_note['decision_ml'] == 1) ==
+        (df_note['note_abb_immo'].isin(notes_risque_eleve_immo))
+    ).astype(int)
+
+    # ── AFFICHAGE ─────────────────────────────────────────────────
+    print(f"\nDistribution decisions hybrides ML + ABB :")
+    dist = df_note['decision_hybride'].value_counts()
+    for decision, count in dist.items():
+        pct = count / len(df_note) * 100
+        print(f"  {decision:<35} : {count:,} ({pct:.1f}%)")
+
+    print(f"\nTaux de concordance ML vs ABB : "
+          f"{df_note['accord_ml_abb'].mean():.1%}")
+
+    # ── ANALYSE PAR NOTE ABB ──────────────────────────────────────
+    print(f"\nAnalyse IMMOBILIER — taux defaut reel par note :")
+    analyse_immo = df_note.groupby('note_abb_immo').agg(
+        nb_clients=('TARGET', 'count'),
+        defauts_reels=('TARGET', 'sum'),
+        proba_ml_moy=('proba_ml', 'mean'),
+        refuses_ml=('decision_ml', 'sum')
+    ).reset_index()
+    analyse_immo['taux_defaut_reel'] = (
+        analyse_immo['defauts_reels'] / analyse_immo['nb_clients'])
+    analyse_immo['taux_refuse_ml'] = (
+        analyse_immo['refuses_ml'] / analyse_immo['nb_clients'])
+
+    print(f"\n  {'Note':<8} {'Clients':>8} {'Defauts%':>10} "
+          f"{'ProbaML moy':>12} {'Refuses ML%':>12}")
+    print("  " + "─"*55)
+    for _, r in analyse_immo.sort_values(
+            'taux_defaut_reel', ascending=False).iterrows():
+        print(f"  {r['note_abb_immo']:<8} {r['nb_clients']:>8,} "
+              f"{r['taux_defaut_reel']:>9.1%} "
+              f"{r['proba_ml_moy']:>11.3f} "
+              f"{r['taux_refuse_ml']:>11.1%}")
+
+    print(f"\nAnalyse CONSOMMATION — taux defaut reel par note :")
+    analyse_conso = df_note.groupby('note_abb_conso').agg(
+        nb_clients=('TARGET', 'count'),
+        defauts_reels=('TARGET', 'sum'),
+        proba_ml_moy=('proba_ml', 'mean'),
+        refuses_ml=('decision_ml', 'sum')
+    ).reset_index()
+    analyse_conso['taux_defaut_reel'] = (
+        analyse_conso['defauts_reels'] / analyse_conso['nb_clients'])
+    analyse_conso['taux_refuse_ml'] = (
+        analyse_conso['refuses_ml'] / analyse_conso['nb_clients'])
+
+    print(f"\n  {'Note':<8} {'Clients':>8} {'Defauts%':>10} "
+          f"{'ProbaML moy':>12} {'Refuses ML%':>12}")
+    print("  " + "─"*55)
+    for _, r in analyse_conso.sort_values(
+            'taux_defaut_reel', ascending=False).iterrows():
+        print(f"  {r['note_abb_conso']:<8} {r['nb_clients']:>8,} "
+              f"{r['taux_defaut_reel']:>9.1%} "
+              f"{r['proba_ml_moy']:>11.3f} "
+              f"{r['taux_refuse_ml']:>11.1%}")
+
+    # ── EXEMPLE 3 CLIENTS ─────────────────────────────────────────
+    print(f"\nExemple de 3 clients — decision hybride :")
+    print(f"  {'Client':>8} {'ProbaML':>9} {'Decision ML':>14} "
+          f"{'Note immo':>10} {'Note conso':>11} {'Decision finale'}")
+    print("  " + "─"*75)
+
+    # 1 accepte accord, 1 refuse accord, 1 divergence
+    ex_accepte  = df_note[df_note['decision_hybride']=='ACCEPTE'].iloc[0]
+    ex_refuse   = df_note[df_note['decision_hybride'].str.startswith('REFUSE — accord')].iloc[0]
+    ex_alerte   = df_note[df_note['decision_hybride'].str.startswith('ALERTE')].iloc[0] \
+                  if (df_note['decision_hybride'].str.startswith('ALERTE')).sum() > 0 \
+                  else None
+
+    for nom, row in [('Client A', ex_accepte),
+                     ('Client B', ex_refuse),
+                     ('Client C', ex_alerte if ex_alerte is not None else ex_accepte)]:
+        print(f"  {nom:>8} {row['proba_ml']:>9.3f} "
+              f"{'DEFAUT' if row['decision_ml']==1 else 'BON PAYEUR':>14} "
+              f"{row['note_abb_immo']:>10} "
+              f"{row['note_abb_conso']:>11} "
+              f"{row['decision_hybride']}")
+
+    # ── SAUVEGARDE FINALE ─────────────────────────────────────────
+    df_note.to_csv('data/X_test_note_abb.csv', index=False)
+    print(f"\n✅ data/X_test_note_abb.csv mis a jour : {df_note.shape}")
+    print(f"   Nouvelles colonnes : proba_ml | decision_ml | "
+          f"decision_hybride | accord_ml_abb")
+
+    # Export analyse
+    analyse_immo.to_csv('results/analyse_note_immo.csv',  index=False)
+    analyse_conso.to_csv('results/analyse_note_conso.csv', index=False)
+    print(f"✅ results/analyse_note_immo.csv + analyse_note_conso.csv")
+
+    print(f"\n{'='*60}")
+    print(f"SYSTEME HYBRIDE ML + ABB COMPLET")
+    print(f"  ML  : LightGBM class_weight — AUC 0.7619 — seuil {seuil_ml}")
+    print(f"  ABB : 2 modeles (immo + conso) — grilles officielles")
+    print(f"  Decision : 4 categories (Accepte/Refuse accord/Alerte/Refuse ML)")
+    print(f"{'='*60}")
+
+except FileNotFoundError as e:
+    print(f"  Fichier manquant : {e}")
+    print(f"  Lancer d abord : python src/05_lightgbm_smote.py")
