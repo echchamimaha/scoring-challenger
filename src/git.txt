@@ -7,7 +7,7 @@ git pull origin yasmine/scoring
 # 3. Quand tu as fini
 git add src/
 git commit -m "feat: description de ce que tu as fait"
-git push origin yasmine/scoring
+git push origin main
 
 ----------------------elle :------------------------------------------------------------------
 # 1. Toujours commencer par récupérer
