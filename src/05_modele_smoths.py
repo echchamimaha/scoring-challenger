@@ -1,15 +1,10 @@
 """
-05_modeles.py — ENTRAINEMENT ML — v5 OPTIMISEE
+05_modele_smoths.py — ENTRAINEMENT ML SMOTENC — v6
 PFE Al Barid Bank 2025/2026
 
-CORRECTIONS v5 :
-  - Seuil : contrainte dure Recall >= 0.60 puis maximise F1
-    → evite le piege seuil=0.05 de la v4
-  - XGBoost : hyperparametres anti-overfitting
-    (n_estimators 500→200, min_child_weight 20→50, gamma 2→5)
-  - SMOTENC ratio 90/10 recommande dans 04_split (moins agressif)
-  - Ajout early stopping XGBoost sur AUC val
-  - Courbe AUC-ROC exportee pour le rapport
+AJOUTS v6 :
+  + PR-AUC (average_precision_score)
+  + Cross-validation 5-fold (cv_stratified.pkl)
 """
 
 import pandas as pd
@@ -24,9 +19,10 @@ from sklearn.metrics import (
     roc_auc_score, f1_score, recall_score,
     precision_score, accuracy_score,
     classification_report, confusion_matrix,
-    roc_curve
+    roc_curve, average_precision_score
 )
 from sklearn.preprocessing import StandardScaler
+from sklearn.model_selection import cross_val_score, train_test_split
 
 print("=" * 60)
 print("CHARGEMENT DES DONNEES")
@@ -48,22 +44,19 @@ assert X_train.isnull().sum().sum() == 0, "NaN dans X_train !"
 assert X_test.isnull().sum().sum() == 0,  "NaN dans X_test !"
 print("Donnees propres — 0 NaN")
 
+# ── Charger le CV stratifie sauvegarde ───────────────────────────
+cv = pickle.load(open('models/cv_stratified.pkl', 'rb'))
+print("CV 5-fold stratifie charge")
+
 os.makedirs('models',  exist_ok=True)
 os.makedirs('results', exist_ok=True)
 
 
 # ══════════════════════════════════════════════════════════════════
-# FONCTION : SEUIL OPTIMAL v5
-# Contrainte dure : Recall >= 0.60 (on detecte les defauts)
-# Puis on maximise F1 parmi les seuils valides
-# → evite le piege du seuil = 0.05 (tout classifier en defaut)
+# FONCTION SEUIL OPTIMAL
+# Contrainte : Recall >= 0.60 puis maximise F1
 # ══════════════════════════════════════════════════════════════════
 def seuil_optimal(y_true, y_proba, recall_min=0.60):
-    """
-    Cherche le seuil qui maximise F1 sous contrainte Recall >= recall_min.
-    Si aucun seuil ne satisfait la contrainte, prend le seuil
-    qui maximise le Recall seul (fallback).
-    """
     meilleur_seuil = 0.5
     meilleur_f1    = 0.0
     fallback_seuil = 0.5
@@ -73,34 +66,25 @@ def seuil_optimal(y_true, y_proba, recall_min=0.60):
         y_pred = (y_proba >= s).astype(int)
         if y_pred.sum() == 0:
             continue
-
         rec = recall_score(y_true, y_pred, zero_division=0)
         f1  = f1_score(y_true, y_pred, zero_division=0)
-
-        # Fallback : meilleur recall si contrainte non atteinte
         if rec > fallback_rec:
             fallback_rec   = rec
             fallback_seuil = s
-
-        # Contrainte dure : Recall >= recall_min
         if rec < recall_min:
             continue
-
         if f1 > meilleur_f1:
             meilleur_f1    = f1
             meilleur_seuil = s
 
-    # Si aucun seuil n'a satisfait la contrainte → fallback
     if meilleur_f1 == 0.0:
-        print(f"  [!] Aucun seuil avec Recall>={recall_min:.0%}"
-              f" — fallback seuil={fallback_seuil:.2f}")
+        print(f"  [!] Fallback seuil={fallback_seuil:.2f}")
         return round(fallback_seuil, 2), round(fallback_rec, 4)
-
     return round(meilleur_seuil, 2), round(meilleur_f1, 4)
 
 
 # ══════════════════════════════════════════════════════════════════
-# FONCTION : EVALUATION COMPLETE
+# FONCTION EVALUATION — AUC + PR-AUC + CV + seuil
 # ══════════════════════════════════════════════════════════════════
 def evaluer(nom, model, X_tr, y_tr, X_te, y_te, scaler=None):
     print(f"\n{'─'*60}")
@@ -113,11 +97,40 @@ def evaluer(nom, model, X_tr, y_tr, X_te, y_te, scaler=None):
     y_proba    = model.predict_proba(Xte)[:, 1]
     y_proba_tr = model.predict_proba(Xtr)[:, 1]
 
-    # AUC — metrique principale, independante du seuil
+    # ── AUC-ROC ───────────────────────────────────────────────────
     auc    = roc_auc_score(y_te, y_proba)
     auc_tr = roc_auc_score(y_tr, y_proba_tr)
 
-    # Seuil optimal v5 : contrainte Recall >= 0.60
+    # ── PR-AUC ────────────────────────────────────────────────────
+    pr_auc = average_precision_score(y_te, y_proba)
+
+    # ── CROSS-VALIDATION 5-fold ───────────────────────────────────
+    # Pour XGBoost : on supprime early_stopping_rounds
+    # car cross_val_score n a pas d eval_set
+    print(f"  Cross-validation 5-fold...")
+    Xtr_cv = scaler.transform(X_tr) if scaler else X_tr
+
+    params = model.get_params()
+    if 'early_stopping_rounds' in params and params['early_stopping_rounds']:
+        # XGBoost — creer copie sans early stopping
+        model_cv = model.__class__(
+            **{k: v for k, v in params.items()
+               if k != 'early_stopping_rounds'}
+        )
+        model_cv.set_params(early_stopping_rounds=None)
+    else:
+        from sklearn.base import clone
+        model_cv = clone(model)
+
+    cv_scores = cross_val_score(
+        model_cv, Xtr_cv, y_tr,
+        cv=cv, scoring='roc_auc', n_jobs=-1
+    )
+    cv_auc = cv_scores.mean()
+    cv_std = cv_scores.std()
+    print(f"  CV : {cv_auc:.4f} +/- {cv_std:.4f}")
+
+    # ── SEUIL OPTIMAL ─────────────────────────────────────────────
     seuil, score_v5 = seuil_optimal(y_te, y_proba, recall_min=0.60)
     y_pred = (y_proba >= seuil).astype(int)
 
@@ -130,13 +143,16 @@ def evaluer(nom, model, X_tr, y_tr, X_te, y_te, scaler=None):
     taux_detection    = cm[1, 1] / (y_te == 1).sum()
     taux_refus_abusif = cm[0, 1] / (y_te == 0).sum()
 
-    # Affichage
+    # ── AFFICHAGE ─────────────────────────────────────────────────
     ov_flag = '⚠️' if (auc_tr - auc) > 0.08 else '✅'
     print(f"\n  AUC-ROC       : {auc:.4f}"
           f"  {'OK' if auc > 0.75 else 'moyen' if auc > 0.65 else 'faible'}")
+    print(f"  PR-AUC        : {pr_auc:.4f}"
+          f"  {'OK' if pr_auc > 0.40 else 'moyen' if pr_auc > 0.25 else 'faible'}")
+    print(f"  CV AUC 5-fold : {cv_auc:.4f} +/- {cv_std:.4f}")
     print(f"  Overfitting   : train={auc_tr:.4f} test={auc:.4f}"
           f" diff={auc_tr-auc:.4f} {ov_flag}")
-    print(f"\n  Seuil optimal : {seuil}  (F1 sous contrainte={score_v5:.4f})")
+    print(f"\n  Seuil optimal : {seuil}  (F1={score_v5:.4f})")
     print(f"  Recall        : {rec:.4f}"
           f"  {'OK' if rec >= 0.60 else 'faible'}")
     print(f"  Precision     : {prec:.4f}"
@@ -163,26 +179,28 @@ def evaluer(nom, model, X_tr, y_tr, X_te, y_te, scaler=None):
     print(classification_report(y_te, y_pred,
           target_names=['Bon payeur', 'Defaut']))
 
-    # Courbe ROC exportee (pour rapport / soutenance)
     fpr, tpr, _ = roc_curve(y_te, y_proba)
-    roc_df = pd.DataFrame({'FPR': fpr, 'TPR': tpr})
-    safe_nom = nom.replace(" ", "_").replace("(", "").replace(")", "")
-    roc_df.to_csv(f'results/roc_{safe_nom}.csv', index=False)
+    safe = nom.replace(" ","_").replace("(","").replace(")","")
+    pd.DataFrame({'FPR':fpr,'TPR':tpr}).to_csv(
+        f'results/roc_{safe}.csv', index=False)
 
     return {
-        'Modele':             nom,
-        'AUC-ROC':            round(auc,    4),
-        'Recall':             round(rec,    4),
-        'Precision':          round(prec,   4),
-        'F1-Score':           round(f1,     4),
-        'Accuracy':           round(acc,    4),
-        'Seuil':              seuil,
-        'AUC_train':          round(auc_tr, 4),
-        'Overfitting':        round(auc_tr - auc, 4),
+        'Modele':            nom,
+        'AUC-ROC':           round(auc,    4),
+        'PR-AUC':            round(pr_auc, 4),
+        'CV_AUC':            round(cv_auc, 4),
+        'CV_std':            round(cv_std, 4),
+        'Recall':            round(rec,    4),
+        'Precision':         round(prec,   4),
+        'F1-Score':          round(f1,     4),
+        'Accuracy':          round(acc,    4),
+        'Seuil':             seuil,
+        'AUC_train':         round(auc_tr, 4),
+        'Overfitting':       round(auc_tr - auc, 4),
         'TP': int(cm[1, 1]), 'FN': int(cm[1, 0]),
         'TN': int(cm[0, 0]), 'FP': int(cm[0, 1]),
-        'Taux_detection':     round(taux_detection,    4),
-        'Taux_refus_abusif':  round(taux_refus_abusif, 4),
+        'Taux_detection':    round(taux_detection,    4),
+        'Taux_refus_abusif': round(taux_refus_abusif, 4),
     }
 
 
@@ -200,7 +218,7 @@ scaler = StandardScaler()
 scaler.fit(X_train)
 
 lr = LogisticRegression(
-    C=0.05,           # regularisation plus forte vs v4 (C=0.1)
+    C=0.05,
     max_iter=1000,
     solver='saga',
     random_state=42,
@@ -227,10 +245,10 @@ print("MODELE 2 — RANDOM FOREST")
 print("=" * 60)
 
 rf = RandomForestClassifier(
-    n_estimators=300,      # 500 → 300
-    max_depth=6,           # 8  → 6  (moins de memorisation)
-    min_samples_leaf=100,  # 50 → 100 (feuilles plus larges)
-    min_samples_split=50,  # nouveau — evite les splits trop fins
+    n_estimators=300,
+    max_depth=6,
+    min_samples_leaf=100,
+    min_samples_split=50,
     max_features='sqrt',
     random_state=42,
     n_jobs=-1,
@@ -251,20 +269,16 @@ print(f"\n  TOP 10 FEATURES IMPORTANTES (RF) :")
 fi = pd.Series(rf.feature_importances_,
                index=X_train.columns).sort_values(ascending=False)
 for i, (feat, imp) in enumerate(fi.head(10).items(), 1):
-    bar = '█' * int(imp * 200)
-    print(f"    {i:2}. {feat:<30} {imp:.4f}  {bar}")
+    print(f"    {i:2}. {feat:<30} {imp:.4f}  {'█'*int(imp*200)}")
 
 
 # ══════════════════════════════════════════════════════════════════
-# MODELE 3 — XGBOOST (MODELE FINAL)
+# MODELE 3 — XGBOOST
 # ══════════════════════════════════════════════════════════════════
 print("\n" + "=" * 60)
-print("MODELE 3 — XGBOOST (modele final)")
+print("MODELE 3 — XGBOOST")
 print("=" * 60)
-print("Anti-overfitting : n_estimators=200, min_child_weight=50, gamma=5")
 
-# Split de validation interne pour early stopping
-from sklearn.model_selection import train_test_split
 X_tr2, X_val, y_tr2, y_val = train_test_split(
     X_train, y_train,
     test_size=0.15,
@@ -273,29 +287,25 @@ X_tr2, X_val, y_tr2, y_val = train_test_split(
 )
 
 xgb = XGBClassifier(
-    n_estimators=500,        # early stopping va arreter avant
-    max_depth=4,             # 5 → 4
-    learning_rate=0.05,      # 0.03 → 0.05 (convergence plus rapide)
-    subsample=0.8,           # 0.7 → 0.8
-    colsample_bytree=0.8,    # 0.7 → 0.8
-    min_child_weight=50,     # 20 → 50 (anti-overfitting majeur)
-    gamma=5,                 # 2  → 5  (anti-overfitting)
-    reg_alpha=1.0,           # 0.5 → 1.0
-    reg_lambda=3,            # 2   → 3
-    scale_pos_weight=1,      # SMOTENC a deja equilibre
+    n_estimators=500,
+    max_depth=4,
+    learning_rate=0.05,
+    subsample=0.8,
+    colsample_bytree=0.8,
+    min_child_weight=50,
+    gamma=5,
+    reg_alpha=1.0,
+    reg_lambda=3,
+    scale_pos_weight=1,
     random_state=42,
     n_jobs=-1,
     eval_metric='auc',
     verbosity=0,
-    early_stopping_rounds=30,  # stoppe si pas d'amelioration sur 30 rounds
+    early_stopping_rounds=30,
 )
 
 print("Entrainement XGBoost avec early stopping...")
-xgb.fit(
-    X_tr2, y_tr2,
-    eval_set=[(X_val, y_val)],
-    verbose=False,
-)
+xgb.fit(X_tr2, y_tr2, eval_set=[(X_val, y_val)], verbose=False)
 print(f"XGBoost entraine — best iteration : {xgb.best_iteration}")
 
 res = evaluer("XGBoost", xgb,
@@ -310,71 +320,49 @@ print(f"\n  TOP 10 FEATURES IMPORTANTES (XGBoost) :")
 fi = pd.Series(xgb.feature_importances_,
                index=X_train.columns).sort_values(ascending=False)
 for i, (feat, imp) in enumerate(fi.head(10).items(), 1):
-    bar = '█' * int(imp * 200)
-    print(f"    {i:2}. {feat:<30} {imp:.4f}  {bar}")
+    print(f"    {i:2}. {feat:<30} {imp:.4f}  {'█'*int(imp*200)}")
 
 
 # ══════════════════════════════════════════════════════════════════
 # TABLEAU COMPARATIF FINAL
 # ══════════════════════════════════════════════════════════════════
 print("\n" + "=" * 60)
-print("TABLEAU COMPARATIF — v5 (seuil : Recall>=0.60 puis max F1)")
+print("TABLEAU COMPARATIF — v6 (AUC + PR-AUC + CV 5-fold)")
 print("=" * 60)
 
 df = pd.DataFrame(resultats)
 
-print(f"\n{'Modele':<30} {'AUC':>7} {'Recall':>8} {'Prec':>7}"
-      f" {'F1':>7} {'Seuil':>7} {'Ovfit':>7}")
+print(f"\n{'Modele':<25} {'AUC':>7} {'PR-AUC':>8} {'CV-AUC':>8}"
+      f" {'Recall':>8} {'F1':>7} {'Seuil':>7}")
 print("─" * 75)
 for _, r in df.iterrows():
-    rec_ok  = 'OK' if r['Recall']    >= 0.60 else '--'
-    f1_ok   = 'OK' if r['F1-Score']  >= 0.35 else '--'
-    ov_ok   = 'OK' if r['Overfitting'] <= 0.08 else '!!'
-    print(f"{r['Modele']:<30} {r['AUC-ROC']:>7.4f}"
+    rec_ok = 'OK' if r['Recall']   >= 0.60 else '--'
+    ov_ok  = 'OK' if r['Overfitting'] <= 0.08 else '!!'
+    print(f"{r['Modele']:<25} {r['AUC-ROC']:>7.4f}"
+          f" {r['PR-AUC']:>8.4f}"
+          f" {r['CV_AUC']:>8.4f}"
           f" {r['Recall']:>7.4f}({rec_ok})"
-          f" {r['Precision']:>7.4f}"
-          f" {r['F1-Score']:>6.4f}({f1_ok})"
-          f" {r['Seuil']:>7.2f}"
-          f" {r['Overfitting']:>6.4f}({ov_ok})")
+          f" {r['F1-Score']:>7.4f}"
+          f" {r['Seuil']:>7.2f}")
 
-print(f"\n  Meilleur AUC-ROC   : "
-      f"{df.loc[df['AUC-ROC'].idxmax(), 'Modele']}"
-      f" ({df['AUC-ROC'].max():.4f})")
-print(f"  Meilleur Recall    : "
-      f"{df.loc[df['Recall'].idxmax(), 'Modele']}"
-      f" ({df['Recall'].max():.4f})")
-print(f"  Meilleur F1-Score  : "
-      f"{df.loc[df['F1-Score'].idxmax(), 'Modele']}"
-      f" ({df['F1-Score'].max():.4f})")
+print(f"\n  Meilleur AUC-ROC  : {df.loc[df['AUC-ROC'].idxmax(),'Modele']} ({df['AUC-ROC'].max():.4f})")
+print(f"  Meilleur PR-AUC   : {df.loc[df['PR-AUC'].idxmax(),'Modele']} ({df['PR-AUC'].max():.4f})")
+print(f"  Meilleur CV-AUC   : {df.loc[df['CV_AUC'].idxmax(),'Modele']} ({df['CV_AUC'].max():.4f})")
+print(f"  Meilleur Recall   : {df.loc[df['Recall'].idxmax(),'Modele']} ({df['Recall'].max():.4f})")
+print(f"  Meilleur F1-Score : {df.loc[df['F1-Score'].idxmax(),'Modele']} ({df['F1-Score'].max():.4f})")
 
 print(f"\n  INDICATEURS METIER :")
-print(f"{'Modele':<30} {'Detectes':>10} {'Rates':>7}"
-      f" {'Refuses':>9} {'Taux det.':>10} {'Taux ref.':>10}")
-print("─" * 78)
+print(f"{'Modele':<25} {'Detectes':>10} {'Rates':>7}"
+      f" {'Refuses':>9} {'Det%':>7} {'Ref%':>7}")
+print("─" * 68)
 for _, r in df.iterrows():
-    print(f"{r['Modele']:<30} {r['TP']:>10,} {r['FN']:>7,}"
+    print(f"{r['Modele']:<25} {r['TP']:>10,} {r['FN']:>7,}"
           f" {r['FP']:>9,}"
-          f" {r['Taux_detection']:>9.1%}"
-          f"  {r['Taux_refus_abusif']:>9.1%}")
+          f" {r['Taux_detection']:>6.1%}"
+          f" {r['Taux_refus_abusif']:>7.1%}")
 
-df.to_csv('results/resultats_v5.csv', index=False)
-print(f"\nresultats_v5.csv sauvegarde dans results/")
-
-# ══════════════════════════════════════════════════════════════════
-# SELECTION DU MEILLEUR MODELE
-# ══════════════════════════════════════════════════════════════════
-print("\n" + "=" * 60)
-print("SELECTION DU MEILLEUR MODELE")
-print("=" * 60)
-
-# Critere de selection : AUC-ROC prioritaire, puis F1
-meilleur = df.loc[df['AUC-ROC'].idxmax()]
-print(f"\n  Modele selectionne : {meilleur['Modele']}")
-print(f"  AUC-ROC            : {meilleur['AUC-ROC']:.4f}")
-print(f"  Recall             : {meilleur['Recall']:.4f}")
-print(f"  F1-Score           : {meilleur['F1-Score']:.4f}")
-print(f"  Seuil de decision  : {meilleur['Seuil']}")
-print(f"  Taux refus abusifs : {meilleur['Taux_refus_abusif']:.1%}")
-print(f"\n  → Charger avec : models/xgb_smote.pkl")
-print(f"  → Passer a : python src/06_shap.py")
+df.to_csv('results/resultats_smote_v6.csv', index=False)
+print(f"\n✅ results/resultats_smote_v6.csv sauvegarde")
+print(f"\n→ Lancer ensuite : python src/05_lightgbm_smote.py")
+print(f"→ Puis           : python src/05_catboost_smote.py")
 print("=" * 60)
