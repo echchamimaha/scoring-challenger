@@ -1,12 +1,13 @@
 """
-formulaire_client.py — FORMULAIRE CLIENT ABB
+formulaire_client.py — FORMULAIRE CLIENT ABB + PIPELINE COMPLET
 PFE Master Data Science & IA — Al Barid Bank 2025/2026
 
 2 parcours :
   1. Client existant  → entre son ID → donnees recuperees automatiquement
   2. Nouveau client   → remplit 8 champs → calculs automatiques
 
-Output : dict client pret pour eligibility + ML + scoring ABB
+Pipeline complet :
+  Formulaire → Eligibilite → ML (lgbm_cw) → ABB → Decision hybride
 """
 
 import pandas as pd
@@ -21,16 +22,10 @@ from datetime import date, datetime
 # En production : connexion NASR/SAB ABB
 # ══════════════════════════════════════════════════════════════════
 def charger_base_clients():
-    """
-    Charge la base des clients existants.
-    En production : requete API systeme bancaire ABB.
-    Ici : on utilise X_test.csv comme simulation.
-    """
     try:
         df = pd.read_csv('data/X_test.csv')
         y  = pd.read_csv('data/y_test.csv').squeeze()
         df['TARGET'] = y.values
-        # Ajouter un ID client simulé
         df['ID_CLIENT'] = ['ABB' + str(100000 + i) for i in range(len(df))]
         return df
     except FileNotFoundError:
@@ -38,154 +33,64 @@ def charger_base_clients():
 
 
 # ══════════════════════════════════════════════════════════════════
-# MAPPINGS CSP ET PROFESSION
+# MAPPINGS
 # ══════════════════════════════════════════════════════════════════
-PROFESSIONS_G33 = [
-    "Fonctionnaire", "Agent de l'Etat", "Militaire",
-    "Employe secteur public", "Retraite fonctionnaire",
-    "Personnel bancaire", "Agent collectivite locale"
-]
-
-PROFESSIONS_G34 = [
-    "Profession liberale", "Medecin prive", "Avocat",
-    "Architecte", "Ingenieur independant", "Commercant",
-    "Artisan", "Auto-entrepreneur", "Chef d'entreprise"
-]
-
-PROFESSIONS_G35 = [
-    "Medecin", "Ingenieur", "Avocat", "Architecte",
-    "Cadre superieur", "Professeur", "Pharmacien",
-    "Expert comptable", "Informaticien cadre", "Fonctionnaire cadre"
-]
-
-PROFESSIONS_G36 = [
-    "Commercant", "Artisan", "Agriculteur", "Chauffeur taxi",
-    "Femme au foyer", "Sans emploi", "Ouvrier independant"
-]
-
-ACTIVITES_GROUPE1 = [
-    "Commerce", "Industrie", "Transport", "Hotellerie",
-    "Restauration", "Informatique", "Telecom", "Construction"
-]
-
-ACTIVITES_GROUPE2 = [
-    "Finance", "Immobilier", "Agriculture", "Services",
-    "Assurance", "Pharmacie", "Distribution"
-]
-
-ACTIVITES_GROUPE3 = [
-    "Education", "Sante", "Administration publique",
-    "Banque", "Enseignement", "Securite sociale", "Culture"
-]
-
-
 def deduire_csp(profession):
-    """Deduit le groupe CSP (G33/G34) depuis la profession."""
     if any(p.lower() in profession.lower() for p in
-           ["fonctionnaire", "etat", "militaire", "public",
-            "retraite", "bancaire", "collectivite"]):
+           ["fonctionnaire","etat","militaire","public",
+            "retraite","bancaire","collectivite"]):
         return 'G33'
     return 'G34'
 
-
 def deduire_groupe_immo(profession):
-    """Deduit le groupe profession immobilier (G35/G36)."""
-    g36_keywords = ["commercant", "artisan", "agriculteur",
-                    "taxi", "foyer", "sans emploi", "ouvrier independant"]
-    if any(k in profession.lower() for k in g36_keywords):
-        return 'G36'
-    return 'G35'
-
+    g36 = ["commercant","artisan","agriculteur","taxi",
+           "foyer","sans emploi","ouvrier independant"]
+    return 'G36' if any(k in profession.lower() for k in g36) else 'G35'
 
 def deduire_groupe_conso(profession):
-    """Deduit le groupe profession consommation (Groupe 1/2/3)."""
-    g3_keywords = ["fonctionnaire", "etat", "retraite",
-                   "public", "ministere", "commune", "collectivite"]
-    if any(k in profession.lower() for k in g3_keywords):
-        return 'Groupe 3'
-    return 'Groupe 1'
-
+    g3 = ["fonctionnaire","etat","retraite","public",
+          "ministere","commune","collectivite"]
+    return 'Groupe 3' if any(k in profession.lower() for k in g3) else 'Groupe 1'
 
 def deduire_activite(secteur):
-    """Deduit le groupe activite (Groupe 1/2/3)."""
-    g3_keywords = ["education", "sante", "administration",
-                   "banque", "enseignement", "securite", "culture"]
-    g2_keywords = ["finance", "immobilier", "agriculture",
-                   "assurance", "pharmacie"]
-    if any(k in secteur.lower() for k in g3_keywords):
-        return 'Groupe 3'
-    elif any(k in secteur.lower() for k in g2_keywords):
-        return 'Groupe 2'
+    g3 = ["education","sante","administration","banque",
+          "enseignement","securite","culture"]
+    g2 = ["finance","immobilier","agriculture","assurance","pharmacie"]
+    if any(k in secteur.lower() for k in g3): return 'Groupe 3'
+    elif any(k in secteur.lower() for k in g2): return 'Groupe 2'
     return 'Groupe 1'
 
 
+# ══════════════════════════════════════════════════════════════════
+# CALCUL VARIABLES AUTOMATIQUES
+# ══════════════════════════════════════════════════════════════════
 def calculer_variables_auto(champs):
-    """
-    Calcule automatiquement toutes les variables derivees
-    a partir des 8 champs saisis par le client.
-    """
     today = date.today()
-
-    # Age
-    date_naissance = champs['date_naissance']
-    age = (today - date_naissance).days / 365.25
-
-    # Anciennete emploi
-    date_embauche = champs['date_embauche']
-    anciennete_emploi = (today - date_embauche).days / 365.25
-
-    # Anciennete bancaire
+    age = (today - champs['date_naissance']).days / 365.25
+    anciennete_emploi = (today - champs['date_embauche']).days / 365.25
     anciennete_bancaire = champs.get('anciennete_bancaire', 0)
-
-    # Revenu et credit
-    revenu = champs['revenu_mensuel_mad']
-    montant = champs['montant_credit_mad']
-    duree = champs['duree_credit_mois']
-
-    # Mensualite estimee (amortissement simple)
-    mensualite = montant / duree if duree > 0 else 0
-
-    # Taux endettement
+    revenu   = champs['revenu_mensuel_mad']
+    montant  = champs['montant_credit_mad']
+    duree    = champs['duree_credit_mois']
+    mensualite       = montant / duree if duree > 0 else 0
     taux_endettement = mensualite / revenu if revenu > 0 else 1.0
-
-    # Reste a vivre
-    reste_a_vivre = revenu - mensualite
-
-    # Charge familiale
-    nb_personnes = champs['nb_personnes_charge']
+    reste_a_vivre    = revenu - mensualite
+    nb_personnes     = champs['nb_personnes_charge']
     charge_familiale = nb_personnes / revenu if revenu > 0 else 0
-
-    # Ratio credit/revenu
     ratio_credit_revenu = montant / (revenu * 12) if revenu > 0 else 99
-
-    # Flags
-    flag_no_job     = 1 if anciennete_emploi < 0.1 else 0
-    flag_instable   = 1 if anciennete_emploi < 1 else 0
-    flag_surendette = 1 if taux_endettement > 0.40 else 0
-    flag_min_vital  = 1 if reste_a_vivre < 1500 else 0
-    flag_age_ok     = 1 if 20 <= age <= 70 else 0
-
-    # Age fin credit
-    age_fin_credit  = age + duree / 12
+    flag_no_job      = 1 if anciennete_emploi < 0.1 else 0
+    flag_instable    = 1 if anciennete_emploi < 1 else 0
+    flag_surendette  = 1 if taux_endettement > 0.40 else 0
+    flag_min_vital   = 1 if reste_a_vivre < 1500 else 0
+    flag_age_ok      = 1 if 20 <= age <= 70 else 0
+    age_fin_credit   = age + duree / 12
     depasse_age_limite = 1 if age_fin_credit > 60 else 0
-    marge_age       = 60 - age_fin_credit
-
-    # Stabilite profil
+    marge_age        = 60 - age_fin_credit
     stabilite_profil = min(anciennete_emploi / 5, 1.0)
     revenu_stable    = 1 if champs['csp_abb'] == 'G33' else 0
-
-    # Fidelite vs engagement
-    fidelite_vs_engagement = anciennete_bancaire / (duree / 12) if duree > 0 else 0
-
-    # Proxies ABB
-    cmc_3mois    = revenu * 3
-    soldes_3mois = revenu * 2
-
-    # EXT_SOURCE_MEAN — proxy moyenne dataset (0.50 = neutre)
-    ext_source_mean = 0.50
+    fidelite_vs_engagement = anciennete_bancaire / (duree/12) if duree > 0 else 0
 
     return {
-        # Variables saisies
         'duree_credit_mois':       duree,
         'revenu_mensuel_MAD':      revenu,
         'CODE_GENDER':             champs['genre'],
@@ -193,8 +98,6 @@ def calculer_variables_auto(champs):
         'profession_groupe_immo':  champs['profession_groupe_immo'],
         'profession_groupe_conso': champs['profession_groupe_conso'],
         'activite_groupe_conso':   champs['activite_groupe_conso'],
-
-        # Variables calculees automatiquement
         'age_ans':                 round(age, 1),
         'anciennete_emploi_ans':   round(anciennete_emploi, 1),
         'anciennete_bancaire_ans': round(anciennete_bancaire, 1),
@@ -203,8 +106,6 @@ def calculer_variables_auto(champs):
         'AMT_CREDIT':              montant,
         'AMT_ANNUITY':             mensualite,
         'AMT_GOODS_PRICE':         montant,
-
-        # Features metier
         'taux_endettement':        round(taux_endettement, 4),
         'reste_a_vivre':           round(reste_a_vivre, 2),
         'charge_familiale':        round(charge_familiale, 6),
@@ -215,25 +116,17 @@ def calculer_variables_auto(champs):
         'age_fin_credit':          round(age_fin_credit, 1),
         'marge_age':               round(marge_age, 1),
         'depasse_age_limite':      depasse_age_limite,
-
-        # Flags
         'flag_no_job':             flag_no_job,
         'flag_instable':           flag_instable,
         'flag_surendette':         flag_surendette,
         'flag_min_vital':          flag_min_vital,
         'flag_age_ok':             flag_age_ok,
-
-        # Proxies ABB
-        'cmc_3mois_proxy':         round(cmc_3mois, 2),
-        'soldes_3mois_proxy':      round(soldes_3mois, 2),
-        'EXT_SOURCE_MEAN':         ext_source_mean,
-
-        # Variables scoring
+        'cmc_3mois_proxy':         round(revenu * 3, 2),
+        'soldes_3mois_proxy':      round(revenu * 2, 2),
+        'EXT_SOURCE_MEAN':         0.50,
         'type_credit':             champs['type_credit'],
         'montant_credit_mad':      montant,
         'mensualite_estimee':      round(mensualite, 2),
-
-        # Variables additionnelles pour compatibilite ML
         'charges_en_cours_MAD':    round(mensualite * 0.8, 2),
         'charge_totale_revenu':    round(taux_endettement * 1.1, 4),
         'SKIP_SCORE_1':            0.5,
@@ -243,21 +136,355 @@ def calculer_variables_auto(champs):
 
 
 # ══════════════════════════════════════════════════════════════════
+# ELIGIBILITE — 5 REGLES ABB + age fin credit
+# ══════════════════════════════════════════════════════════════════
+def verifier_eligibilite(client):
+    raisons = []
+
+    # R1 — Age client
+    age = client.get('age_ans', 0)
+    if age < 20 or age > 70:
+        raisons.append(f"R1 — Age {age:.0f} ans hors limite (20-70 ans)")
+
+    # R1b — Age fin credit
+    age_fin = client.get('age_fin_credit', 0)
+    if age_fin > 60:
+        raisons.append(
+            f"R1b — Age fin credit {age_fin:.0f} ans > limite ABB 60 ans "
+            f"(reduire duree ou montant)")
+
+    # R2 — Taux endettement
+    ted = client.get('taux_endettement', 0)
+    if ted > 0.40:
+        raisons.append(f"R2 — Taux endettement {ted:.1%} > 40% reglementaire BAM")
+
+    # R3 — Reste a vivre
+    rav = client.get('reste_a_vivre', 0)
+    if rav < 1500:
+        raisons.append(f"R3 — Reste a vivre {rav:,.0f} MAD < 1 500 MAD minimum")
+
+    # R4 — Sans emploi + instable
+    if client.get('flag_no_job', 0) == 1 and client.get('flag_instable', 0) == 1:
+        raisons.append("R4 — Sans emploi et situation professionnelle instable")
+
+    # R5 — Anciennete emploi
+    anc = client.get('anciennete_emploi_ans', 0)
+    if anc < 1 and client.get('flag_no_job', 0) == 0:
+        raisons.append(
+            f"R5 — Anciennete emploi {anc:.1f} an < 1 an minimum")
+
+    return len(raisons) == 0, raisons
+
+
+# ══════════════════════════════════════════════════════════════════
+# SCORING ABB — FONCTIONS NOTATION
+# ══════════════════════════════════════════════════════════════════
+def notation_I01(d):
+    if not d or d<=65: return 0.0
+    elif d<=480: return (d-65)*0.001513536
+    return 0.628117339
+
+def notation_I02(r):
+    if not r or r<=47500: return 0.0
+    elif r<=72000: return (r-47500)*(-0.000014101)
+    return -0.345481636
+
+def notation_I03(a):
+    if a is None: return -0.827747391
+    a=float(a)
+    if a<0: return -0.827747391
+    elif a==0: return 0.0
+    elif a<=18: return a*(-0.062503374)
+    return -1.125060739
+
+def notation_I04(a):
+    if a is None: return -0.016536565
+    a=float(a)
+    if a<0 or a>100: return -0.016536565
+    elif a<=9: return 0.0
+    elif a<=19: return (a-9)*(-0.004230284)
+    return -0.042302841
+
+def notation_I05(c):
+    if c is None: return -0.700851023
+    c=float(c)
+    if c<0: return -0.700851023
+    elif c==0: return 0.0
+    elif c<=21258.838: return c*(-0.000043261)
+    return -0.919682306
+
+def notation_I06(g):
+    if g is None: return 0.31712593
+    return 0.0 if str(g).upper() in ['F','FEMININ','0'] else 0.31712593
+
+def notation_I07(csp):
+    if csp is None: return 1.468552441
+    return 0.0 if 'G33' in str(csp).upper() else 1.468552441
+
+def notation_I08(prof):
+    if prof is None: return 0.0
+    return 0.0 if 'G35' in str(prof).upper() else 0.217633685
+
+def notation_C01(act):
+    if act is None: return 0.0
+    return 0.401318443 if '1' in str(act) else 0.0
+
+def notation_C02(prof):
+    if prof is None: return 0.0
+    return -1.030454565 if '3' in str(prof) else 0.0
+
+def notation_C03(mode=None):
+    return 0.0 if str(mode)=='30' else 1.243753855
+
+def notation_C04(a):
+    if a is None: return 0.0
+    a=float(a)
+    if a<=2: return 0.0
+    elif a<=6: return (a-2)*(-0.075293846)
+    return -0.301175384
+
+def notation_C05(a):
+    if a is None: return -0.193770121
+    a=float(a)
+    if a<0: return -0.193770121
+    elif a<=1: return 0.0
+    elif a<=22.22: return (a-1)*(-0.048791038)
+    return -1.03534582
+
+def notation_C06(d):
+    if not d or d<=6: return 0.0
+    elif d<=60: return (d-6)*0.019810477
+    return 1.06976577
+
+def notation_C07(r):
+    if not r or r<=0: return 0.0
+    r=float(r)
+    if r<=5521: return r*(-0.000243862)
+    return -1.346364629
+
+def notation_C08(c):
+    if c is None: return -0.065878696
+    c=float(c)
+    if c<=9600: return 0.0
+    elif c<=16480: return (c-9600)*(-0.000037507)
+    return -0.258049996
+
+def notation_C09(s):
+    if s is None: return -0.056836459
+    s=float(s)
+    if s<=85: return 0.0
+    elif s<=17090: return (s-85)*(-0.000049659)
+    return -0.844449424
+
+GRILLE_IMMO = [
+    (0.062362,"BB-",1.22,1.27),(0.079833,"BB-",1.54,1.60),
+    (0.13106,"B+",2.20,2.29),(0.23279,"B+",3.36,3.49),
+    (0.26146,"B",4.92,5.11),(0.28058,"B",5.41,5.62),
+    (0.33253,"B-",7.00,7.27),(0.37398,"B-",8.34,8.65),
+    (0.45434,"B-",8.84,9.17),(1.0,"CCC+",11.13,11.53),
+]
+GRILLE_CONSO = [
+    (0.0050656,"BBB",0.20,0.22),(0.014124,"BBB-",0.34,0.38),
+    (0.047079,"BB+",0.52,0.57),(0.051275,"BB",0.75,0.83),
+    (0.0819,"BB-",1.40,1.54),(0.1158,"B+",2.37,2.62),
+    (0.15553,"B+",3.44,3.80),(0.20965,"B",4.33,4.78),
+    (0.24333,"B",5.72,6.30),(1.0,"B-",7.74,8.50),
+]
+
+def scorer_abb(client, type_credit):
+    rev      = client.get('revenu_mensuel_MAD', 0)
+    anc_banc = client.get('anciennete_bancaire_ans', None)
+    anc_emp  = client.get('anciennete_emploi_ans', None)
+    duree    = client.get('duree_credit_mois', 0)
+    cmc      = rev * 3
+    soldes   = rev * 2
+
+    if type_credit == 'immobilier':
+        score = (-1.735932972
+            + notation_I01(duree)
+            + notation_I02(rev * 12)
+            + notation_I03(anc_banc)
+            + notation_I04(anc_emp)
+            + notation_I05(cmc)
+            + notation_I06(client.get('CODE_GENDER','M'))
+            + notation_I07(client.get('csp_abb','G34'))
+            + notation_I08(client.get('profession_groupe_immo','G35')))
+        grille = GRILLE_IMMO
+    else:
+        score = (-2.28528801
+            + notation_C01(client.get('activite_groupe_conso','Groupe 2'))
+            + notation_C02(client.get('profession_groupe_conso','Groupe 1'))
+            + notation_C03(None)
+            + notation_C04(anc_emp)
+            + notation_C05(anc_banc)
+            + notation_C06(duree)
+            + notation_C07(rev)
+            + notation_C08(cmc)
+            + notation_C09(soldes))
+        grille = GRILLE_CONSO
+
+    notf = 1 / (1 + math.exp(-score))
+    for seuil, note, pd_pit, pd_ttc in grille:
+        if notf <= seuil:
+            return {'score':round(score,4),'notation':round(notf,4),
+                    'note':note,'pd_pit':pd_pit,'pd_ttc':pd_ttc}
+    last = grille[-1]
+    return {'score':round(score,4),'notation':round(notf,4),
+            'note':last[1],'pd_pit':last[2],'pd_ttc':last[3]}
+
+
+# ══════════════════════════════════════════════════════════════════
+# PIPELINE COMPLET
+# ══════════════════════════════════════════════════════════════════
+def pipeline_complet(client):
+    print("\n" + "="*55)
+    print("  ANALYSE DU DOSSIER EN COURS...")
+    print("="*55)
+
+    # ── ETAPE 1 : ELIGIBILITE ────────────────────────────────────
+    print("\n  [1/4] Verification eligibilite ABB...")
+    eligible, raisons = verifier_eligibilite(client)
+
+    if not eligible:
+        print(f"\n  {'='*55}")
+        print(f"  ❌  DOSSIER REFUSE — Client non eligible")
+        print(f"  {'='*55}")
+        for r in raisons:
+            print(f"    → {r}")
+        print(f"  {'='*55}")
+        return {'eligible': False, 'raisons': raisons}
+
+    print(f"  ✅ Eligible — 5 regles ABB respectees")
+
+    # ── ETAPE 2 : MODELE ML ──────────────────────────────────────
+    print(f"\n  [2/4] Calcul probabilite de defaut ML (LightGBM class_weight)...")
+    proba_ml    = 0.5
+    decision_ml = 'INCONNU'
+    seuil_ml    = 0.56
+
+    try:
+        lgbm_data = pickle.load(open('models/lgbm_cw.pkl', 'rb'))
+        model_ml  = lgbm_data['model']
+        seuil_ml  = lgbm_data['seuil']
+
+        # Colonnes dans le bon ordre
+        colonnes_ref = pd.read_csv('data/X_test.csv', nrows=0).columns.tolist()
+
+        # Encodeurs Label Encoding
+        encoders = pickle.load(open('models/label_encoders.pkl', 'rb'))
+
+        # Construire le vecteur client
+        row = {}
+        for col in colonnes_ref:
+            val = client.get(col, 0)
+            if col in encoders:
+                # Variable categorielle → encoder
+                le = encoders[col]
+                val_str = str(val)
+                if val_str in le.classes_:
+                    row[col] = int(le.transform([val_str])[0])
+                else:
+                    # Valeur inconnue → classe 0
+                    row[col] = 0
+            else:
+                # Variable numerique
+                try:
+                    row[col] = float(val) if val is not None else 0.0
+                except:
+                    row[col] = 0.0
+
+        X_client = pd.DataFrame([row])
+        proba_ml    = float(model_ml.predict_proba(X_client)[0, 1])
+        decision_ml = 'DEFAUT' if proba_ml >= seuil_ml else 'BON PAYEUR'
+
+        print(f"  Probabilite de defaut : {proba_ml:.1%}")
+        print(f"  Seuil ML              : {seuil_ml}")
+        print(f"  Decision ML           : {decision_ml}")
+
+    except Exception as e:
+        print(f"  ⚠️  Erreur ML : {e}")
+        print(f"  Probabilite par defaut : 50.0% (modele non disponible)")
+
+    # ── ETAPE 3 : SCORING ABB ────────────────────────────────────
+    print(f"\n  [3/4] Calcul scoring ABB officiel...")
+    type_credit = client.get('type_credit', 'immobilier')
+    res_abb = scorer_abb(client, type_credit)
+
+    print(f"  Score brut    : {res_abb['score']}")
+    print(f"  Notation      : {res_abb['notation']:.4f}")
+    print(f"  Note ABB      : {res_abb['note']}")
+    print(f"  PD-PIT        : {res_abb['pd_pit']}%")
+    print(f"  PD-TTC        : {res_abb['pd_ttc']}%")
+
+    # ── ETAPE 4 : DECISION HYBRIDE ───────────────────────────────
+    print(f"\n  [4/4] Decision hybride ML + ABB...")
+
+    notes_risque = ['CCC+', 'B-', 'B']
+    abb_risque   = res_abb['note'] in notes_risque
+    ml_refuse    = decision_ml == 'DEFAUT'
+
+    if not ml_refuse and not abb_risque:
+        decision = 'ACCORD'
+        icone    = '✅'
+        detail   = 'ML et ABB en accord — profil favorable'
+    elif ml_refuse and abb_risque:
+        decision = 'REFUSE'
+        icone    = '❌'
+        detail   = 'ML et ABB en accord — risque eleve confirme'
+    elif ml_refuse and not abb_risque:
+        decision = 'REFUSE'
+        icone    = '❌'
+        detail   = 'ML detecte un risque — ABB acceptable — prudence recommandee'
+    else:
+        decision = 'ALERTE'
+        icone    = '⚠️'
+        detail   = 'ABB signale un risque — ML acceptable — verifier le dossier'
+
+    # ── AFFICHAGE FINAL ───────────────────────────────────────────
+    print(f"\n  {'='*55}")
+    print(f"  DECISION FINALE : {icone}  {decision}")
+    print(f"  {'='*55}")
+    print(f"\n  Resume du dossier :")
+    print(f"    Type credit        : {type_credit.upper()}")
+    print(f"    Montant            : {client.get('montant_credit_mad',0):,.0f} MAD")
+    print(f"    Duree              : {client.get('duree_credit_mois',0)} mois")
+    print(f"    Mensualite         : {client.get('mensualite_estimee',0):,.0f} MAD")
+    print(f"    Taux endettement   : {client.get('taux_endettement',0):.1%}")
+    print(f"    Reste a vivre      : {client.get('reste_a_vivre',0):,.0f} MAD")
+    print(f"\n  Scoring :")
+    print(f"    Probabilite defaut : {proba_ml:.1%}  (seuil {seuil_ml})")
+    print(f"    Decision ML        : {decision_ml}")
+    print(f"    Note ABB           : {res_abb['note']}")
+    print(f"    PD-PIT officielle  : {res_abb['pd_pit']}%")
+    print(f"\n  Justification : {detail}")
+    print(f"  {'='*55}")
+
+    return {
+        'eligible':     True,
+        'proba_ml':     proba_ml,
+        'decision_ml':  decision_ml,
+        'seuil_ml':     seuil_ml,
+        'note_abb':     res_abb['note'],
+        'pd_pit':       res_abb['pd_pit'],
+        'pd_ttc':       res_abb['pd_ttc'],
+        'score_abb':    res_abb['score'],
+        'notation_abb': res_abb['notation'],
+        'decision':     decision,
+        'detail':       detail,
+        'type_credit':  type_credit,
+    }
+
+
+# ══════════════════════════════════════════════════════════════════
 # PARCOURS 1 — CLIENT EXISTANT
 # ══════════════════════════════════════════════════════════════════
 def formulaire_client_existant(base_clients=None):
-    """
-    Parcours client existant ABB.
-    Entre son ID → donnees recuperees automatiquement.
-    Saisit juste : type_credit, montant, duree.
-    """
     print("\n" + "="*55)
     print("  ESPACE CLIENT ABB — Deja Client")
     print("="*55)
 
     id_client = input("\n  Votre identifiant client ABB : ").strip()
 
-    # Recuperation depuis la base
     if base_clients is not None and 'ID_CLIENT' in base_clients.columns:
         mask = base_clients['ID_CLIENT'] == id_client
         if mask.sum() == 0:
@@ -266,53 +493,42 @@ def formulaire_client_existant(base_clients=None):
             return formulaire_nouveau_client()
         row = base_clients[mask].iloc[0]
     else:
-        print(f"\n  ⚠️  Base clients non disponible — mode demo")
-        # Donnees demo pour un client fictif
+        print(f"\n  ⚠️  Mode demo — donnees fictives")
         row = pd.Series({
-            'age_ans': 42,
-            'revenu_mensuel_MAD': 9500,
-            'anciennete_bancaire_ans': 7,
-            'anciennete_emploi_ans': 8,
-            'CODE_GENDER': 'M',
-            'csp_abb': 'G33',
-            'profession_groupe_immo': 'G35',
-            'profession_groupe_conso': 'Groupe 3',
-            'activite_groupe_conso': 'Groupe 3',
-            'CNT_FAM_MEMBERS': 4,
-            'EXT_SOURCE_MEAN': 0.55,
-            'SKIP_SCORE_1': 0.6,
-            'SKIP_SCORE_2': 0.58,
-            'flag_ext1_disponible': 1,
+            'age_ans':42,'revenu_mensuel_MAD':9500,
+            'anciennete_bancaire_ans':7,'anciennete_emploi_ans':8,
+            'CODE_GENDER':'M','csp_abb':'G33_Fonctionnaires',
+            'profession_groupe_immo':'G35_Professions_specifiques',
+            'profession_groupe_conso':'Groupe_3',
+            'activite_groupe_conso':'Groupe_3',
+            'CNT_FAM_MEMBERS':4,'EXT_SOURCE_MEAN':0.55,
+            'SKIP_SCORE_1':0.6,'SKIP_SCORE_2':0.58,
+            'flag_ext1_disponible':1,
         })
 
-    print(f"\n  ✅ Client trouve : {id_client}")
-    print(f"\n  Vos informations recuperees automatiquement :")
-    print(f"    Age                 : {row.get('age_ans', 'N/A')} ans")
-    print(f"    Revenu mensuel      : {row.get('revenu_mensuel_MAD', 'N/A'):,.0f} MAD")
-    print(f"    Anciennete bancaire : {row.get('anciennete_bancaire_ans', 'N/A'):.1f} ans")
-    print(f"    Anciennete emploi   : {row.get('anciennete_emploi_ans', 'N/A'):.1f} ans")
-    print(f"    Genre               : {row.get('CODE_GENDER', 'N/A')}")
-    print(f"    CSP                 : {row.get('csp_abb', 'N/A')}")
+    print(f"\n  ✅ Client : {id_client}")
+    print(f"\n  Informations recuperees automatiquement :")
+    print(f"    Age                 : {row.get('age_ans','N/A')} ans")
+    print(f"    Revenu mensuel      : {row.get('revenu_mensuel_MAD','N/A'):,.0f} MAD")
+    print(f"    Anciennete bancaire : {row.get('anciennete_bancaire_ans','N/A'):.1f} ans")
+    print(f"    Anciennete emploi   : {row.get('anciennete_emploi_ans','N/A'):.1f} ans")
+    print(f"    Genre               : {row.get('CODE_GENDER','N/A')}")
+    print(f"    CSP                 : {row.get('csp_abb','N/A')}")
 
-    print(f"\n  --- Questions complementaires ---")
-
-    # 3 questions pour le client existant
+    print(f"\n  --- 3 questions complementaires ---")
     print("\n  Type de credit souhaite :")
-    print("    1. Immobilier (BARID SAKANE)")
-    print("    2. Consommation")
+    print("    1. Immobilier (BARID SAKANE)   2. Consommation")
     choix = input("  Votre choix (1 ou 2) : ").strip()
     type_credit = 'immobilier' if choix == '1' else 'consommation'
-
     montant = float(input("\n  Montant souhaite (MAD) : ").strip())
-    duree   = int(input("  Duree souhaitee (mois) : ").strip())
+    duree   = int(input("  Duree souhaitee (mois)  : ").strip())
 
-    # Assembler les donnees
-    revenu = float(row.get('revenu_mensuel_MAD', 5000))
+    revenu     = float(row.get('revenu_mensuel_MAD', 5000))
     mensualite = montant / duree if duree > 0 else 0
+    age        = float(row.get('age_ans', 35))
 
     client = {
-        # Recupere automatiquement
-        'age_ans':                 float(row.get('age_ans', 35)),
+        'age_ans':                 age,
         'revenu_mensuel_MAD':      revenu,
         'anciennete_bancaire_ans': float(row.get('anciennete_bancaire_ans', 0)),
         'anciennete_emploi_ans':   float(row.get('anciennete_emploi_ans', 0)),
@@ -326,40 +542,35 @@ def formulaire_client_existant(base_clients=None):
         'SKIP_SCORE_1':            float(row.get('SKIP_SCORE_1', 0.5)),
         'SKIP_SCORE_2':            float(row.get('SKIP_SCORE_2', 0.5)),
         'flag_ext1_disponible':    int(row.get('flag_ext1_disponible', 0)),
-
-        # Saisi par le client
         'type_credit':             type_credit,
         'montant_credit_mad':      montant,
         'duree_credit_mois':       duree,
-
-        # Calcules automatiquement
         'AMT_CREDIT':              montant,
         'AMT_ANNUITY':             mensualite,
         'AMT_GOODS_PRICE':         montant,
         'mensualite_estimee':      round(mensualite, 2),
-        'taux_endettement':        round(mensualite / revenu, 4) if revenu > 0 else 1.0,
-        'reste_a_vivre':           round(revenu - mensualite, 2),
-        'ratio_credit_revenu':     round(montant / (revenu * 12), 4) if revenu > 0 else 99,
-        'charge_familiale':        round(int(row.get('CNT_FAM_MEMBERS', 2)) / revenu, 6),
-        'age_fin_credit':          round(float(row.get('age_ans', 35)) + duree / 12, 1),
-        'marge_age':               round(60 - float(row.get('age_ans', 35)) - duree / 12, 1),
-        'depasse_age_limite':      1 if float(row.get('age_ans', 35)) + duree / 12 > 60 else 0,
-        'stabilite_profil':        min(float(row.get('anciennete_emploi_ans', 0)) / 5, 1.0),
-        'revenu_stable':           1 if str(row.get('csp_abb', 'G34')) == 'G33' else 0,
-        'fidelite_vs_engagement':  float(row.get('anciennete_bancaire_ans', 0)) / (duree / 12) if duree > 0 else 0,
+        'taux_endettement':        round(mensualite/revenu,4) if revenu>0 else 1.0,
+        'reste_a_vivre':           round(revenu-mensualite, 2),
+        'ratio_credit_revenu':     round(montant/(revenu*12),4) if revenu>0 else 99,
+        'charge_familiale':        round(int(row.get('CNT_FAM_MEMBERS',2))/revenu,6),
+        'age_fin_credit':          round(age+duree/12, 1),
+        'marge_age':               round(60-age-duree/12, 1),
+        'depasse_age_limite':      1 if age+duree/12>60 else 0,
+        'stabilite_profil':        min(float(row.get('anciennete_emploi_ans',0))/5,1.0),
+        'revenu_stable':           1 if 'G33' in str(row.get('csp_abb','')) else 0,
+        'fidelite_vs_engagement':  float(row.get('anciennete_bancaire_ans',0))/(duree/12) if duree>0 else 0,
         'flag_no_job':             0,
-        'flag_instable':           1 if float(row.get('anciennete_emploi_ans', 0)) < 1 else 0,
-        'flag_surendette':         1 if mensualite / revenu > 0.40 else 0,
-        'flag_min_vital':          1 if revenu - mensualite < 1500 else 0,
-        'flag_age_ok':             1 if 20 <= float(row.get('age_ans', 35)) <= 70 else 0,
-        'cmc_3mois_proxy':         revenu * 3,
-        'soldes_3mois_proxy':      revenu * 2,
-        'charges_en_cours_MAD':    round(mensualite * 0.8, 2),
-        'charge_totale_revenu':    round((mensualite / revenu) * 1.1, 4) if revenu > 0 else 1.0,
-        'CNT_CHILDREN':            max(0, int(row.get('CNT_FAM_MEMBERS', 2)) - 1),
+        'flag_instable':           1 if float(row.get('anciennete_emploi_ans',0))<1 else 0,
+        'flag_surendette':         1 if mensualite/revenu>0.40 else 0,
+        'flag_min_vital':          1 if revenu-mensualite<1500 else 0,
+        'flag_age_ok':             1 if 20<=age<=70 else 0,
+        'cmc_3mois_proxy':         revenu*3,
+        'soldes_3mois_proxy':      revenu*2,
+        'charges_en_cours_MAD':    round(mensualite*0.8, 2),
+        'charge_totale_revenu':    round((mensualite/revenu)*1.1,4) if revenu>0 else 1.0,
+        'CNT_CHILDREN':            max(0, int(row.get('CNT_FAM_MEMBERS',2))-1),
     }
-
-    print(f"\n  ✅ Dossier pret pour analyse.")
+    print(f"\n  ✅ Dossier pret.")
     return client
 
 
@@ -367,132 +578,99 @@ def formulaire_client_existant(base_clients=None):
 # PARCOURS 2 — NOUVEAU CLIENT
 # ══════════════════════════════════════════════════════════════════
 def formulaire_nouveau_client():
-    """
-    Parcours nouveau client.
-    8 champs a saisir + calculs automatiques.
-    """
     print("\n" + "="*55)
     print("  NOUVEAU CLIENT — Formulaire de Demande")
     print("="*55)
     print("  Veuillez remplir les informations suivantes.\n")
-
     champs = {}
 
-    # ── CHAMP 1 : Date de naissance ──────────────────────
     print("  [1/8] Date de naissance")
     date_str = input("        Format JJ/MM/AAAA : ").strip()
-    try:
-        champs['date_naissance'] = datetime.strptime(date_str, "%d/%m/%Y").date()
-    except:
-        print("        Format invalide — utilisation date demo : 01/01/1985")
-        champs['date_naissance'] = date(1985, 1, 1)
+    try:    champs['date_naissance'] = datetime.strptime(date_str,"%d/%m/%Y").date()
+    except: champs['date_naissance'] = date(1985,1,1); print("        Demo: 01/01/1985")
 
-    # ── CHAMP 2 : Genre ──────────────────────────────────
     print("\n  [2/8] Genre")
     print("        1. Masculin   2. Feminin")
     choix = input("        Votre choix : ").strip()
-    champs['genre'] = 'M' if choix == '1' else 'F'
+    champs['genre'] = 'M' if choix=='1' else 'F'
 
-    # ── CHAMP 3 : Profession ─────────────────────────────
-    print("\n  [3/8] Profession / Secteur d'activite")
+    print("\n  [3/8] Profession")
     print("        1. Fonctionnaire / Agent public")
-    print("        2. Salarie secteur prive (employe, cadre)")
-    print("        3. Profession liberale (medecin, avocat, ingenieur)")
+    print("        2. Salarie secteur prive")
+    print("        3. Profession liberale")
     print("        4. Commercant / Artisan / Independant")
     print("        5. Retraite")
-    print("        6. Sans emploi / Inactif")
+    print("        6. Sans emploi")
     choix = input("        Votre choix (1-6) : ").strip()
-
     mapping_prof = {
-        '1': ('Fonctionnaire', 'G33', 'G35', 'Groupe 3', 'Groupe 3'),
-        '2': ('Salarie prive', 'G34', 'G35', 'Groupe 1', 'Groupe 1'),
-        '3': ('Profession liberale', 'G34', 'G35', 'Groupe 2', 'Groupe 2'),
-        '4': ('Commercant', 'G34', 'G36', 'Groupe 1', 'Groupe 1'),
-        '5': ('Retraite', 'G33', 'G35', 'Groupe 3', 'Groupe 3'),
-        '6': ('Sans emploi', 'G34', 'G36', 'Groupe 1', 'Groupe 1'),
+        '1': ('Fonctionnaire','G33',
+              'G33_Fonctionnaires','G35_Professions_specifiques',
+              'Groupe_3','Groupe_3'),
+        '2': ('Salarie prive','G34',
+              'G34_Commercants','G35_Professions_specifiques',
+              'Groupe_1','Groupe_1'),
+        '3': ('Profession liberale','G34',
+              'G34_Commercants','G35_Professions_specifiques',
+              'Groupe_2','Groupe_2'),
+        '4': ('Commercant','G34',
+              'G34_Commercants','G36_Inactifs_Artisans',
+              'Groupe_1','Groupe_1'),
+        '5': ('Retraite','G33',
+              'G33_Retraites','G35_Professions_specifiques',
+              'Groupe_3','Groupe_3'),
+        '6': ('Sans emploi','G34',
+              'G34_Commercants','G36_Inactifs_Artisans',
+              'Groupe_1','Groupe_1'),
     }
-    prof_data = mapping_prof.get(choix, mapping_prof['2'])
-    champs['profession']            = prof_data[0]
-    champs['csp_abb']               = prof_data[1]
-    champs['profession_groupe_immo']= prof_data[2]
-    champs['profession_groupe_conso']= prof_data[3]
-    champs['activite_groupe_conso'] = prof_data[4]
+    pd_ = mapping_prof.get(choix, mapping_prof['2'])
+    champs['profession']             = pd_[0]
+    champs['csp_abb']                = pd_[2]
+    champs['profession_groupe_immo'] = pd_[3]
+    champs['profession_groupe_conso']= pd_[4]
+    champs['activite_groupe_conso']  = pd_[5]
 
-    # ── CHAMP 4 : Date d'embauche ─────────────────────────
-    print("\n  [4/8] Date de debut d'emploi actuel")
-    if champs['profession'] in ['Sans emploi']:
-        print("        Non applicable — sans emploi")
-        champs['date_embauche'] = date.today()
+    print("\n  [4/8] Date debut emploi actuel")
+    if champs['profession']=='Sans emploi':
+        print("        Non applicable");  champs['date_embauche'] = date.today()
     else:
         date_str = input("        Format JJ/MM/AAAA : ").strip()
-        try:
-            champs['date_embauche'] = datetime.strptime(date_str, "%d/%m/%Y").date()
-        except:
-            print("        Format invalide — utilisation date demo : 01/01/2018")
-            champs['date_embauche'] = date(2018, 1, 1)
+        try:    champs['date_embauche'] = datetime.strptime(date_str,"%d/%m/%Y").date()
+        except: champs['date_embauche'] = date(2018,1,1); print("        Demo: 01/01/2018")
 
-    # ── CHAMP 5 : Revenu mensuel ──────────────────────────
     print("\n  [5/8] Revenu mensuel net (MAD)")
-    try:
-        champs['revenu_mensuel_mad'] = float(input("        Montant : ").strip())
-    except:
-        champs['revenu_mensuel_mad'] = 5000.0
+    try:    champs['revenu_mensuel_mad'] = float(input("        Montant : ").strip())
+    except: champs['revenu_mensuel_mad'] = 5000.0
 
-    # ── CHAMP 6 : Personnes a charge ─────────────────────
-    print("\n  [6/8] Nombre de personnes dans le foyer")
-    print("        (vous inclus)")
-    try:
-        champs['nb_personnes_charge'] = int(input("        Nombre : ").strip())
-    except:
-        champs['nb_personnes_charge'] = 2
+    print("\n  [6/8] Nombre de personnes dans le foyer (vous inclus)")
+    try:    champs['nb_personnes_charge'] = int(input("        Nombre : ").strip())
+    except: champs['nb_personnes_charge'] = 2
 
-    # ── CHAMP 7 : Type de credit ──────────────────────────
-    print("\n  [7/8] Type de credit souhaite")
-    print("        1. Immobilier (BARID SAKANE)")
-    print("        2. Consommation")
+    print("\n  [7/8] Type de credit")
+    print("        1. Immobilier (BARID SAKANE)   2. Consommation")
     choix = input("        Votre choix (1 ou 2) : ").strip()
-    champs['type_credit'] = 'immobilier' if choix == '1' else 'consommation'
+    champs['type_credit'] = 'immobilier' if choix=='1' else 'consommation'
 
-    # ── CHAMP 8 : Montant et duree ────────────────────────
     print("\n  [8/8] Details du credit")
-    try:
-        champs['montant_credit_mad'] = float(
-            input("        Montant souhaite (MAD) : ").strip())
-    except:
-        champs['montant_credit_mad'] = 300000.0
+    try:    champs['montant_credit_mad'] = float(input("        Montant (MAD)  : ").strip())
+    except: champs['montant_credit_mad'] = 300000.0
+    try:    champs['duree_credit_mois']  = int(input("        Duree (mois)   : ").strip())
+    except: champs['duree_credit_mois']  = 120
 
-    try:
-        champs['duree_credit_mois'] = int(
-            input("        Duree souhaitee (mois) : ").strip())
-    except:
-        champs['duree_credit_mois'] = 120
-
-    # Anciennete bancaire = 0 pour nouveau client
     champs['anciennete_bancaire'] = 0
-
-    # Calcul automatique de toutes les variables
     print("\n  Calcul des variables en cours...")
     client = calculer_variables_auto(champs)
-
-    # Variables ML non disponibles → valeurs neutres
-    client['EXT_SOURCE_MEAN']      = 0.50  # moyenne dataset
-    client['SKIP_SCORE_1']         = 0.50
-    client['SKIP_SCORE_2']         = 0.50
-    client['flag_ext1_disponible'] = 0     # score externe non disponible
-
-    print(f"\n  ✅ Dossier pret pour analyse.")
+    print(f"  ✅ Dossier pret.")
     return client
 
 
 # ══════════════════════════════════════════════════════════════════
-# AFFICHAGE RECAPITULATIF CLIENT
+# AFFICHAGE RECAPITULATIF
 # ══════════════════════════════════════════════════════════════════
 def afficher_recapitulatif(client):
-    """Affiche le recapitulatif des informations client."""
     print("\n" + "="*55)
     print("  RECAPITULATIF DU DOSSIER")
     print("="*55)
-    print(f"\n  Type de credit    : {client.get('type_credit','—').upper()}")
+    print(f"\n  Type credit       : {client.get('type_credit','—').upper()}")
     print(f"  Montant           : {client.get('montant_credit_mad',0):,.0f} MAD")
     print(f"  Duree             : {client.get('duree_credit_mois',0)} mois")
     print(f"  Mensualite est.   : {client.get('mensualite_estimee',0):,.0f} MAD")
@@ -504,84 +682,62 @@ def afficher_recapitulatif(client):
     print(f"\n  Taux endettement  : {client.get('taux_endettement',0):.1%}")
     print(f"  Reste a vivre     : {client.get('reste_a_vivre',0):,.0f} MAD")
     print(f"  Age fin credit    : {client.get('age_fin_credit',0):.0f} ans")
-    print(f"\n  CSP               : {client.get('csp_abb','—')}")
-    print(f"  Groupe profession : {client.get('profession_groupe_immo','—')} (immo)")
+    print(f"  CSP               : {client.get('csp_abb','—')}")
 
 
 # ══════════════════════════════════════════════════════════════════
 # POINT D'ENTREE PRINCIPAL
 # ══════════════════════════════════════════════════════════════════
 def accueil():
-    """
-    Page d'accueil — choix du parcours client.
-    Retourne le dict client pret pour eligibility + ML + ABB.
-    """
     print("\n" + "="*55)
-    print("  AL BARID BANK — Simulateur Credit Scoring")
-    print("  Plateforme Intelligente de Credit Scoring")
+    print("  AL BARID BANK — Scoring Credit Intelligent")
+    print("  Plateforme ML + Scoring ABB Officiel")
     print("="*55)
     print("\n  Bienvenue. Vous etes :")
     print("    1. Deja client Al Barid Bank")
     print("    2. Nouveau client")
-
     choix = input("\n  Votre choix (1 ou 2) : ").strip()
-
-    if choix == '1':
-        base = charger_base_clients()
+    if choix=='1':
+        base   = charger_base_clients()
         client = formulaire_client_existant(base)
     else:
         client = formulaire_nouveau_client()
-
     afficher_recapitulatif(client)
     return client
 
 
 # ══════════════════════════════════════════════════════════════════
-# TEST — DEMO SANS SAISIE (pour verifier que le code fonctionne)
+# TEST DEMO COMPLET
 # ══════════════════════════════════════════════════════════════════
 if __name__ == "__main__":
     print("\n" + "="*55)
-    print("  TEST DEMO — Client fictif sans saisie")
+    print("  TEST DEMO — Pipeline complet sans saisie")
     print("="*55)
 
-    # Simulation nouveau client
     champs_demo = {
-        'date_naissance':   date(1985, 3, 15),
-        'genre':            'M',
-        'profession':       'Fonctionnaire',
-        'csp_abb':          'G33',
-        'profession_groupe_immo':  'G35',
-        'profession_groupe_conso': 'Groupe 3',
-        'activite_groupe_conso':   'Groupe 3',
-        'date_embauche':    date(2010, 9, 1),
-        'revenu_mensuel_mad': 9000,
-        'nb_personnes_charge': 4,
-        'type_credit':      'immobilier',
-        'montant_credit_mad': 500000,
-        'duree_credit_mois':  240,
-        'anciennete_bancaire': 0,
+        'date_naissance':        date(1985,3,15),
+        'genre':                 'M',
+        'profession':            'Fonctionnaire',
+        'csp_abb':               'G33_Fonctionnaires',
+        'profession_groupe_immo':  'G35_Professions_specifiques',
+        'profession_groupe_conso': 'Groupe_3',
+        'activite_groupe_conso':   'Groupe_3',
+        'date_embauche':         date(2010,9,1),
+        'revenu_mensuel_mad':    9000,
+        'nb_personnes_charge':   4,
+        'type_credit':           'immobilier',
+        'montant_credit_mad':    500000,
+        'duree_credit_mois':     240,
+        'anciennete_bancaire':   0,
     }
 
     client_demo = calculer_variables_auto(champs_demo)
-    client_demo['EXT_SOURCE_MEAN']      = 0.50
-    client_demo['SKIP_SCORE_1']         = 0.50
-    client_demo['SKIP_SCORE_2']         = 0.50
-    client_demo['flag_ext1_disponible'] = 0
-
     afficher_recapitulatif(client_demo)
+    resultat = pipeline_complet(client_demo)
 
-    print("\n  Variables calculees automatiquement :")
-    variables_affichees = [
-        'age_ans', 'anciennete_emploi_ans', 'anciennete_bancaire_ans',
-        'taux_endettement', 'reste_a_vivre', 'mensualite_estimee',
-        'ratio_credit_revenu', 'depasse_age_limite', 'marge_age',
-        'flag_surendette', 'flag_min_vital', 'flag_instable',
-        'flag_no_job', 'flag_age_ok', 'cmc_3mois_proxy',
-    ]
-    for var in variables_affichees:
-        print(f"    {var:<30} : {client_demo.get(var, 'N/A')}")
-
-    print(f"\n Client pret pour eligibility + ML + scoring ABB")
-    print(f"   → eligibility.py   : verifier les 5 regles")
-    print(f"   → ML model         : predire probabilite defaut")
-    print(f"   → 07_notation_abb  : calculer note bancaire")
+    print(f"\n  Variables calculees :")
+    for var in ['age_ans','anciennete_emploi_ans','taux_endettement',
+                'reste_a_vivre','mensualite_estimee','age_fin_credit',
+                'depasse_age_limite','flag_surendette','flag_min_vital',
+                'flag_instable','flag_age_ok']:
+        print(f"    {var:<30} : {client_demo.get(var,'N/A')}")
