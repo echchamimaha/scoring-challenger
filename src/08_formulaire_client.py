@@ -7,7 +7,7 @@ PFE Master Data Science & IA — Al Barid Bank 2025/2026
   2. Nouveau client   → remplit 8 champs → calculs automatiques
 
 Pipeline complet :
-  Formulaire → Eligibilite → ML (lgbm_cw) → ABB → Decision hybride
+  Formulaire → Eligibilite → Recalibrage → ML (lgbm_cw) → ABB → Decision hybride
 """
 
 import pandas as pd
@@ -174,6 +174,211 @@ def verifier_eligibilite(client):
             f"R5 — Anciennete emploi {anc:.1f} an < 1 an minimum")
 
     return len(raisons) == 0, raisons
+
+
+# ══════════════════════════════════════════════════════════════════
+# ALERTES BORDERLINE — seuils proches (<5%)
+# ══════════════════════════════════════════════════════════════════
+def detecter_alertes_borderline(client):
+    """
+    Detecte les variables proches d'un seuil critique.
+    Retourne une liste d'alertes avec marge et conseil.
+    """
+    alertes = []
+
+    # Taux endettement : seuil 40%, alerte si entre 35% et 40%
+    ted = client.get('taux_endettement', 0)
+    if 0.35 < ted <= 0.40:
+        marge_mad = (0.40 - ted) * client.get('revenu_mensuel_MAD', 0)
+        alertes.append(
+            f"⚠️  Taux endettement {ted:.1%} — proche du plafond 40% "
+            f"(marge : {marge_mad:,.0f} MAD/mois)")
+
+    # Reste a vivre : seuil 1500 MAD, alerte si entre 1500 et 2000
+    rav = client.get('reste_a_vivre', 0)
+    if 1500 <= rav < 2000:
+        alertes.append(
+            f"⚠️  Reste a vivre {rav:,.0f} MAD — marge faible (seuil : 1 500 MAD)")
+
+    # Age fin credit : seuil 60 ans, alerte si entre 57 et 60
+    age_fin = client.get('age_fin_credit', 0)
+    if 57 < age_fin <= 60:
+        mois_restants = (60 - age_fin) * 12
+        alertes.append(
+            f"⚠️  Age fin credit {age_fin:.1f} ans — marge {mois_restants:.0f} mois "
+            f"avant limite ABB 60 ans")
+
+    # Anciennete emploi : seuil 1 an, alerte si entre 1 et 2 ans
+    anc_emp = client.get('anciennete_emploi_ans', 0)
+    if 1.0 <= anc_emp < 2.0:
+        alertes.append(
+            f"⚠️  Anciennete emploi {anc_emp:.1f} an — profil recemment stabilise")
+
+    return alertes
+
+
+# ══════════════════════════════════════════════════════════════════
+# SUGGESTIONS DE RECALIBRAGE — recalcul automatique
+# ══════════════════════════════════════════════════════════════════
+def suggerer_recalibrage(client, raisons):
+    """
+    Analyse les raisons de refus et propose des alternatives chiffrees.
+    Retourne un dict avec les suggestions par regle.
+    """
+    suggestions = []
+    age     = client.get('age_ans', 0)
+    revenu  = client.get('revenu_mensuel_MAD', 0)
+    montant = client.get('montant_credit_mad', 0)
+    duree   = client.get('duree_credit_mois', 0)
+
+    for raison in raisons:
+
+        # ── R1b : age fin credit > 60 ──────────────────────────
+        if 'R1b' in raison:
+            # Duree maximale autorisee
+            duree_max = int((60 - age) * 12)
+            if duree_max > 0:
+                mensualite_new = montant / duree_max
+                ted_new = mensualite_new / revenu if revenu > 0 else 1.0
+                suggestions.append({
+                    'regle': 'R1b — Age fin credit',
+                    'probleme': f"Duree actuelle {duree} mois → age fin credit {age + duree/12:.1f} ans",
+                    'option_1': {
+                        'titre': 'Reduire la duree',
+                        'detail': f"Duree max : {duree_max} mois ({duree_max//12} ans {duree_max%12} mois)",
+                        'impact': f"Mensualite : {mensualite_new:,.0f} MAD  |  Taux endettement : {ted_new:.1%}",
+                        'faisable': ted_new <= 0.40 and (revenu - mensualite_new) >= 1500,
+                    },
+                    'option_2': {
+                        'titre': 'Reduire le montant',
+                        'detail': None,
+                        'faisable': False,
+                        '_calcul': (duree, age, revenu),
+                    },
+                })
+
+                # Montant max pour garder la duree originale ET respecter les 2 regles
+                # => Mensualite max = min(revenu*0.40, revenu-1500)
+                mensualite_max = min(revenu * 0.40, revenu - 1500)
+                # Mais on doit aussi respecter l'age fin credit avec la duree demandee
+                # Si duree > duree_max, on ne peut pas garder la duree → on propose duree_max
+                montant_max_duree_max = mensualite_max * duree_max
+                if montant_max_duree_max > 0:
+                    suggestions[-1]['option_2']['detail'] = (
+                        f"Montant max (duree {duree_max} mois) : {montant_max_duree_max:,.0f} MAD")
+                    suggestions[-1]['option_2']['impact'] = (
+                        f"Mensualite : {mensualite_max:,.0f} MAD  |  Taux endettement : {min(0.40, mensualite_max/revenu):.1%}")
+                    suggestions[-1]['option_2']['faisable'] = montant_max_duree_max > 0
+            else:
+                suggestions.append({
+                    'regle': 'R1b — Age fin credit',
+                    'probleme': f"Age {age:.0f} ans — aucune duree possible avant 60 ans",
+                    'option_1': {
+                        'titre': 'Dossier non viable',
+                        'detail': "L'age du client ne permet pas de credit immobilier ABB",
+                        'impact': '—',
+                        'faisable': False,
+                    },
+                })
+
+        # ── R2 : taux endettement > 40% ────────────────────────
+        elif 'R2' in raison:
+            ted    = client.get('taux_endettement', 0)
+            # Mensualite max pour 40%
+            mens_max = revenu * 0.40
+            # Option A : reduire la mensualite → reduire le montant
+            montant_max = mens_max * duree
+            # Option B : allonger la duree (si age le permet)
+            duree_etendu = int((60 - age) * 12)
+            montant_duree_max = mens_max * duree_etendu if duree_etendu > duree else 0
+            suggestions.append({
+                'regle': 'R2 — Taux endettement',
+                'probleme': f"Taux {ted:.1%} > 40% — mensualite {client.get('mensualite_estimee',0):,.0f} MAD",
+                'option_1': {
+                    'titre': 'Reduire le montant demande',
+                    'detail': f"Montant max (duree {duree} mois) : {montant_max:,.0f} MAD",
+                    'impact': f"Mensualite cible : {mens_max:,.0f} MAD  |  Taux : 40.0%",
+                    'faisable': montant_max > 0,
+                },
+                'option_2': {
+                    'titre': 'Allonger la duree',
+                    'detail': f"Duree max possible : {duree_etendu} mois",
+                    'impact': f"Montant max a cette duree : {montant_duree_max:,.0f} MAD",
+                    'faisable': duree_etendu > duree and montant_duree_max >= montant,
+                } if duree_etendu > duree else {
+                    'titre': 'Allongement impossible',
+                    'detail': "Age fin credit deja en limite",
+                    'impact': '—', 'faisable': False,
+                },
+            })
+
+        # ── R3 : reste a vivre < 1500 ──────────────────────────
+        elif 'R3' in raison:
+            rav = client.get('reste_a_vivre', 0)
+            deficit = 1500 - rav
+            # Mensualite a reduire de 'deficit' MAD
+            montant_ajuste = (client.get('mensualite_estimee', 0) - deficit) * duree
+            suggestions.append({
+                'regle': 'R3 — Reste a vivre',
+                'probleme': f"Reste a vivre {rav:,.0f} MAD < 1 500 MAD",
+                'option_1': {
+                    'titre': 'Reduire le montant de {:.0f} MAD/mois'.format(deficit),
+                    'detail': f"Montant ajuste : {montant_ajuste:,.0f} MAD (duree inchangee)",
+                    'impact': f"Reste a vivre cible : 1 500 MAD",
+                    'faisable': montant_ajuste > 0,
+                },
+                'option_2': {
+                    'titre': 'Augmenter les revenus declares',
+                    'detail': f"Revenu minimum requis : {(client.get('mensualite_estimee',0) + 1500):,.0f} MAD",
+                    'impact': "Sous reserve de justificatifs (2e emploi, loyers, pensions...)",
+                    'faisable': True,
+                },
+            })
+
+        # ── R5 : anciennete emploi < 1 an ──────────────────────
+        elif 'R5' in raison:
+            anc = client.get('anciennete_emploi_ans', 0)
+            mois_manquants = int((1 - anc) * 12)
+            suggestions.append({
+                'regle': 'R5 — Anciennete emploi',
+                'probleme': f"Anciennete {anc:.1f} an < 1 an minimum",
+                'option_1': {
+                    'titre': 'Presenter le dossier apres stabilisation',
+                    'detail': f"Delai estimatif : {mois_manquants} mois",
+                    'impact': "Profil eligible apres validation 1 an d'anciennete",
+                    'faisable': True,
+                },
+            })
+
+    return suggestions
+
+
+# ══════════════════════════════════════════════════════════════════
+# AFFICHAGE RECALIBRAGE
+# ══════════════════════════════════════════════════════════════════
+def afficher_recalibrage(suggestions):
+    if not suggestions:
+        return
+    print(f"\n  {'─'*55}")
+    print(f"  💡 SUGGESTIONS DE RECALIBRAGE DU DOSSIER")
+    print(f"  {'─'*55}")
+    for s in suggestions:
+        print(f"\n  Regle : {s['regle']}")
+        print(f"  Probleme : {s['probleme']}")
+        for key in ['option_1', 'option_2']:
+            if key not in s:
+                continue
+            opt = s[key]
+            statut = "✅" if opt.get('faisable') else "❌"
+            print(f"\n    {statut}  {opt['titre']}")
+            if opt.get('detail'):
+                print(f"       → {opt['detail']}")
+            if opt.get('impact') and opt['impact'] != '—':
+                print(f"       → {opt['impact']}")
+    print(f"\n  {'─'*55}")
+    print(f"  ℹ️  Ces simulations sont indicatives.")
+    print(f"      Le dossier recalibre doit repasser en validation complete.")
+    print(f"  {'─'*55}")
 
 
 # ══════════════════════════════════════════════════════════════════
@@ -352,9 +557,22 @@ def pipeline_complet(client):
         for r in raisons:
             print(f"    → {r}")
         print(f"  {'='*55}")
-        return {'eligible': False, 'raisons': raisons}
+
+        # ── SUGGESTIONS DE RECALIBRAGE ───────────────────────────
+        suggestions = suggerer_recalibrage(client, raisons)
+        afficher_recalibrage(suggestions)
+
+        return {'eligible': False, 'raisons': raisons, 'suggestions': suggestions}
 
     print(f"  ✅ Eligible — 5 regles ABB respectees")
+
+    # ── ALERTES BORDERLINE (dossier eligible mais fragile) ───────
+    alertes = detecter_alertes_borderline(client)
+    if alertes:
+        print(f"\n  ┌─ POINTS D'ATTENTION ──────────────────────────────")
+        for a in alertes:
+            print(f"  │  {a}")
+        print(f"  └──────────────────────────────────────────────────")
 
     # ── ETAPE 2 : MODELE ML ──────────────────────────────────────
     print(f"\n  [2/4] Calcul probabilite de defaut ML (LightGBM class_weight)...")
@@ -367,27 +585,20 @@ def pipeline_complet(client):
         model_ml  = lgbm_data['model']
         seuil_ml  = lgbm_data['seuil']
 
-        # Colonnes dans le bon ordre
         colonnes_ref = pd.read_csv('data/X_test.csv', nrows=0).columns.tolist()
-
-        # Encodeurs Label Encoding
         encoders = pickle.load(open('models/label_encoders.pkl', 'rb'))
 
-        # Construire le vecteur client
         row = {}
         for col in colonnes_ref:
             val = client.get(col, 0)
             if col in encoders:
-                # Variable categorielle → encoder
                 le = encoders[col]
                 val_str = str(val)
                 if val_str in le.classes_:
                     row[col] = int(le.transform([val_str])[0])
                 else:
-                    # Valeur inconnue → classe 0
                     row[col] = 0
             else:
-                # Variable numerique
                 try:
                     row[col] = float(val) if val is not None else 0.0
                 except:
@@ -397,13 +608,19 @@ def pipeline_complet(client):
         proba_ml    = float(model_ml.predict_proba(X_client)[0, 1])
         decision_ml = 'DEFAUT' if proba_ml >= seuil_ml else 'BON PAYEUR'
 
+        # Marge par rapport au seuil ML
+        marge_ml = abs(proba_ml - seuil_ml)
+        statut_ml = "BORDERLINE" if marge_ml < 0.05 else ("SOLIDE" if proba_ml < seuil_ml else "RISQUE CONFIRME")
+
         print(f"  Probabilite de defaut : {proba_ml:.1%}")
         print(f"  Seuil ML              : {seuil_ml}")
-        print(f"  Decision ML           : {decision_ml}")
+        print(f"  Decision ML           : {decision_ml}  [{statut_ml} — marge {marge_ml:.1%}]")
 
     except Exception as e:
         print(f"  ⚠️  Erreur ML : {e}")
         print(f"  Probabilite par defaut : 50.0% (modele non disponible)")
+        marge_ml   = 0.06
+        statut_ml  = "INCONNU"
 
     # ── ETAPE 3 : SCORING ABB ────────────────────────────────────
     print(f"\n  [3/4] Calcul scoring ABB officiel...")
@@ -459,8 +676,17 @@ def pipeline_complet(client):
     print(f"\n  Justification : {detail}")
     print(f"  {'='*55}")
 
+    # ── ALERTES BORDERLINE POST-SCORING ──────────────────────────
+    # Si accord mais ML borderline, signaler
+    if decision == 'ACCORD' and marge_ml < 0.05:
+        print(f"\n  ┌─ AVERTISSEMENT ACCORD FRAGILE ────────────────────")
+        print(f"  │  ⚠️  Probabilite ML a {proba_ml:.1%} — marge seuil : {marge_ml:.1%}")
+        print(f"  │  Recommandation : suivi renforcé premier trimestre")
+        print(f"  └──────────────────────────────────────────────────")
+
     return {
         'eligible':     True,
+        'alertes':      alertes,
         'proba_ml':     proba_ml,
         'decision_ml':  decision_ml,
         'seuil_ml':     seuil_ml,
@@ -707,37 +933,82 @@ def accueil():
 
 
 # ══════════════════════════════════════════════════════════════════
-# TEST DEMO COMPLET
+# TEST DEMO COMPLET — 3 profils representatifs
 # ══════════════════════════════════════════════════════════════════
 if __name__ == "__main__":
-    print("\n" + "="*55)
-    print("  TEST DEMO — Pipeline complet sans saisie")
-    print("="*55)
 
-    champs_demo = {
-        'date_naissance':        date(1985,3,15),
-        'genre':                 'M',
-        'profession':            'Fonctionnaire',
-        'csp_abb':               'G33_Fonctionnaires',
+    # ── PROFIL 1 : Refus R1b + recalibrage ────────────────────────
+    print("\n" + "="*60)
+    print("  TEST DEMO — Profil 1 : Refus age fin credit + recalibrage")
+    print("="*60)
+    champs_p1 = {
+        'date_naissance':          date(1985, 3, 15),
+        'genre':                   'M',
+        'profession':              'Fonctionnaire',
+        'csp_abb':                 'G33_Fonctionnaires',
         'profession_groupe_immo':  'G35_Professions_specifiques',
         'profession_groupe_conso': 'Groupe_3',
         'activite_groupe_conso':   'Groupe_3',
-        'date_embauche':         date(2010,9,1),
-        'revenu_mensuel_mad':    9000,
-        'nb_personnes_charge':   4,
-        'type_credit':           'immobilier',
-        'montant_credit_mad':    500000,
-        'duree_credit_mois':     240,
-        'anciennete_bancaire':   0,
+        'date_embauche':           date(2010, 9, 1),
+        'revenu_mensuel_mad':      9000,
+        'nb_personnes_charge':     4,
+        'type_credit':             'immobilier',
+        'montant_credit_mad':      500000,
+        'duree_credit_mois':       240,
+        'anciennete_bancaire':     0,
     }
+    client_p1 = calculer_variables_auto(champs_p1)
+    afficher_recapitulatif(client_p1)
+    pipeline_complet(client_p1)
 
-    client_demo = calculer_variables_auto(champs_demo)
-    afficher_recapitulatif(client_demo)
-    resultat = pipeline_complet(client_demo)
+    # ── PROFIL 2 : Eligible borderline — ML proche seuil ──────────
+    print("\n\n" + "="*60)
+    print("  TEST DEMO — Profil 2 : Eligible borderline (taux endettement 37%)")
+    print("="*60)
+    champs_p2 = {
+        'date_naissance':          date(1990, 6, 20),
+        'genre':                   'F',
+        'profession':              'Salarie prive',
+        'csp_abb':                 'G34_Commercants',
+        'profession_groupe_immo':  'G35_Professions_specifiques',
+        'profession_groupe_conso': 'Groupe_1',
+        'activite_groupe_conso':   'Groupe_1',
+        'date_embauche':           date(2019, 3, 1),
+        'revenu_mensuel_mad':      8000,
+        'nb_personnes_charge':     2,
+        'type_credit':             'consommation',
+        'montant_credit_mad':      180000,
+        'duree_credit_mois':       60,
+        'anciennete_bancaire':     2,
+    }
+    client_p2 = calculer_variables_auto(champs_p2)
+    afficher_recapitulatif(client_p2)
+    pipeline_complet(client_p2)
 
-    print(f"\n  Variables calculees :")
-    for var in ['age_ans','anciennete_emploi_ans','taux_endettement',
-                'reste_a_vivre','mensualite_estimee','age_fin_credit',
-                'depasse_age_limite','flag_surendette','flag_min_vital',
-                'flag_instable','flag_age_ok']:
-        print(f"    {var:<30} : {client_demo.get(var,'N/A')}")
+    # ── PROFIL 3 : Accord solide ───────────────────────────────────
+    print("\n\n" + "="*60)
+    print("  TEST DEMO — Profil 3 : Accord solide")
+    print("="*60)
+    champs_p3 = {
+        'date_naissance':          date(1982, 11, 5),
+        'genre':                   'M',
+        'profession':              'Fonctionnaire',
+        'csp_abb':                 'G33_Fonctionnaires',
+        'profession_groupe_immo':  'G35_Professions_specifiques',
+        'profession_groupe_conso': 'Groupe_3',
+        'activite_groupe_conso':   'Groupe_3',
+        'date_embauche':           date(2005, 1, 1),
+        'revenu_mensuel_mad':      15000,
+        'nb_personnes_charge':     3,
+        'type_credit':             'immobilier',
+        'montant_credit_mad':      400000,
+        'duree_credit_mois':       144,
+        'anciennete_bancaire':     10,
+    }
+    client_p3 = calculer_variables_auto(champs_p3)
+    afficher_recapitulatif(client_p3)
+    pipeline_complet(client_p3)
+
+    print("\n\n" + "="*60)
+    print("  DEMO TERMINEE — 3 profils traites")
+    print("="*60)
