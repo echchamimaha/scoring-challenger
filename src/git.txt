@@ -1,6 +1,6 @@
 -----moi-------------------------------------------------------------------------- 
 : # 1. Toujours commencer par récupérer les derniers changements
-git pull origin yasmine/scoring
+git pull origin main
 
 # 2. Tu codes dans VS Code normalement
 
@@ -35,6 +35,6 @@ git pull origin yasmine/scoring --rebase
 ---
 
 ###########Règle d'or##############################################
-```
-Chaque matin avant de commencer → git pull
-Chaque soir après avoir fini    → git add + commit + push
+cd src/10_chatbot_abb/chatbot_abb
+streamlit run app_client.py --server.port 80
+streamlit run src\10_chatbot_abb\chatbot_abb\app_client.py
