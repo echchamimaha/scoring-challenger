@@ -10,12 +10,13 @@ Fallback local automatique si API indisponible.
 
 import os
 from core.fallback_engine import FallbackEngine, detecter_langue
-
+import os, httpx, json
+from core.detecter_langue import detecter_langue_chat
 # ── Clé API ───────────────────────────────────────────────────────
 # Priorité : variable d'environnement > fichier config > défaut vide
 GROQ_API_KEY = os.environ.get(
     'GROQ_API_KEY',
-    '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'   # ← remplacer par votre vraie clé
+    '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'   # ← remplacer par votre vraie clé
 )
 
 try:
@@ -288,68 +289,226 @@ def appel_groq(
     
 
 
-# ══════════════════════════════════════════════════════════════════
-# POINT D'ENTRÉE PRINCIPAL — remplace ClaudeClient.repondre()
-# ══════════════════════════════════════════════════════════════════
-
-
+_LANG_RULES = {
+    "darija": {
+        "prefix": "QAEIDA MOTLAQA: Jib jawab GHER b darija marocaine latinisée (kifach, 3lach, daba,f,oula, hitach, khasek tjib , mzyan, bezzaf). MANGELICH bl français.\n",
+        "suffix": "\n[RAPPEL: Darija marocaine uniquement]",
+    },
+    "ar": {
+        "prefix": "قاعدة مطلقة: أجب فقط وحصراً باللغة العربية الفصحى.\n",
+        "suffix": "\n[تذكير: العربية فقط]",
+    },
+    "en": {
+        "prefix": "ABSOLUTE RULE: Respond ONLY in English. Never use French.\n",
+        "suffix": "\n[REMINDER: English only]",
+    },
+    "fr": {
+        "prefix": "Réponds uniquement en français.\n",
+        "suffix": "",
+    },
+}
+ 
+# ══════════════════════════════════════════════════════════════════════
+#  NOMS LISIBLES DES VARIABLES SHAP
+# ══════════════════════════════════════════════════════════════════════
+_SHAP_FR = {
+    "EXT_SOURCE_MEAN":        "Historique crédit externe",
+    "AMT_GOODS_PRICE":        "Valeur du bien financé",
+    "duree_credit_mois":      "Durée du crédit",
+    "flag_ext1_disponible":   "Disponibilité historique externe",
+    "SKIP_SCORE_1":           "Score alternatif 1",
+    "SKIP_SCORE_2":           "Score alternatif externe",
+    "AMT_ANNUITY":            "Mensualité du crédit",
+    "CODE_GENDER":            "Profil démographique",
+    "profession_groupe_conso":"Groupe professionnel",
+    "AMT_CREDIT":             "Montant total du crédit",
+    "age_ans":                "Âge du demandeur",
+    "anciennete_emploi_ans":  "Ancienneté dans l'emploi",
+    "anciennete_bancaire_ans":"Ancienneté bancaire",
+    "taux_endettement":       "Taux d'endettement",
+    "reste_a_vivre":          "Reste à vivre",
+}
+ 
+def _nom_var(feature: str) -> str:
+    return _SHAP_FR.get(feature, feature.replace("_", " ").title())
+ 
+ 
+# ══════════════════════════════════════════════════════════════════════
+#  BASE DE CONNAISSANCES ABB (anti-hallucination)
+# ══════════════════════════════════════════════════════════════════════
+_KNOWLEDGE_BASE = """
+=== BASE DE CONNAISSANCES BANCAIRE ===
+Réponds DIRECTEMENT aux questions suivantes depuis ici, SANS inventer :
+ 
+NOTES ABB (du meilleur au moins bon) :
+  A+ / A / A-   = Excellent profil. Risque très faible.
+  BB+ / BB / BB- = Bon profil. Risque faible à modéré.
+  BBB+ / BBB / BBB- = Profil moyen. Risque modéré.
+  B+ / B / B-   = Profil acceptable. Risque modéré-élevé.
+  CCC / CC / C  = Profil fragile. Risque élevé.
+ 
+SHAP (facteurs RISQUE vs PROTECTEUR) :
+  RISQUE (+valeur) = ce facteur augmente le risque de refus/défaut.
+  PROTECTEUR (-valeur) = ce facteur réduit le risque. Joue en faveur du client.
+  Plus la valeur absolue est grande, plus l'impact est fort.
+ 
+AMÉLIORER SON DOSSIER :
+  - Taux d'endettement trop élevé → réduire le montant ou la durée
+  - Ancienneté emploi < 1 an → attendre ou fournir un CDI
+  - Historique crédit externe faible → régulariser les incidents
+  - Âge en fin de crédit > 65 ans → réduire la durée
+ 
+DOCUMENTS REQUIS EN AGENCE :
+  Consommation : CIN, 3 bulletins de salaire, attestation travail, relevés 3 mois.
+  Immobilier   : + promesse de vente + titre foncier.
+=== FIN BASE DE CONNAISSANCES ===
+"""
+ 
+# ══════════════════════════════════════════════════════════════════════
+#  CONSTRUCTION DU CONTEXTE CLIENT
+# ══════════════════════════════════════════════════════════════════════
+def _contexte(decision, shap_v, cli, docs, ctx_rag, lang) -> str:
+    """Construit le contexte avec noms de variables traduits."""
+    lines = [f"[Décision] {decision}"]
+ 
+    if shap_v:
+        lines.append("[Facteurs clés]:")
+        for v in shap_v[:5]:
+            feat = v.get("feature", "")
+            nom  = _nom_var(feat)           # ← nom lisible, PAS AMT_GOODS_PRICE
+            val  = v.get("shap_value", 0)
+            sens = "RISQUE" if val > 0 else "PROTECTEUR"
+            lines.append(f"  • {nom}: {sens} ({val:+.3f})")
+ 
+    champs_affiches = {
+        "montant_credit_mad":  "Montant crédit",
+        "duree_credit_mois":   "Durée (mois)",
+        "taux_endettement":    "Taux endettement",
+        "revenu_mensuel_MAD":  "Revenu mensuel",
+        "type_credit":         "Type crédit",
+        "age_ans":             "Âge",
+    }
+    profil = [(lbl, cli[k]) for k, lbl in champs_affiches.items() if k in cli]
+    if profil:
+        lines.append("[Profil client]:")
+        for lbl, val in profil:
+            lines.append(f"  {lbl}: {val}")
+ 
+    docs_list = docs.get("tous", [])
+    if docs_list:
+        lines.append(f"[Documents requis]: {', '.join(docs_list[:5])}")
+ 
+    if ctx_rag and len(ctx_rag.strip()) > 20:
+        lines.append(f"[Info bancaire complémentaire]:\n{ctx_rag[:400]}")
+ 
+    return "\n".join(lines)
+ 
+ 
+# ══════════════════════════════════════════════════════════════════════
+#  FONCTION PRINCIPALE
+# ══════════════════════════════════════════════════════════════════════
 def repondre(
     message: str,
     historique: list,
-    decision: str = 'ALERTE',
+    decision:           str  = "ALERTE",
     variables_critiques: list = None,
-    client_data: dict = None,
-    documents_requis: dict = None,
-    contexte_rag: str = '',
-    langue_override: str = None,
-) -> dict:
+    client_data:        dict = None,
+    documents_requis:   dict = None,
+    contexte_rag:       str  = "",
+    langue_override:    str  = None,   # ignoré
+) -> dict | None:
     """
-    Point d'entrée unique depuis app_client.py.
-
-    1. Construit le contexte anonymisé
-    2. Essaie Groq API
-    3. Si échec → fallback local automatique
+    Appelle Groq/Llama3 avec :
+    - Détection langue depuis le MESSAGE
+    - Noms de variables traduits (plus AMT_GOODS_PRICE)
+    - Base de connaissances ABB intégrée (anti-hallucination)
     """
     variables_critiques = variables_critiques or []
-    client_data         = client_data or {}
-    documents_requis    = documents_requis or {'base': [], 'specifiques': [], 'tous': []}
-
-    # Détecter la langue
-    langue = langue_override or detecter_langue(message)
-    
-
-    # Construire le contexte anonymisé
-    contexte = construire_contexte(
+    client_data         = client_data         or {}
+    documents_requis    = documents_requis    or {}
+ 
+    # ── Langue du message ──────────────────────────────────────────
+    lang  = detecter_langue_chat(message)       # darija|ar|en|fr
+    rules = _LANG_RULES.get(lang, _LANG_RULES["fr"])
+ 
+    # ── Contexte client ────────────────────────────────────────────
+    contexte = _contexte(
         decision, variables_critiques, client_data,
-        documents_requis, contexte_rag
+        documents_requis, contexte_rag, lang,
     )
-
-    # Essayer Groq
-    result = appel_groq(message, historique, contexte, langue)
-
-    if result['ok'] and result['reponse']:
-        return {
-            'reponse':  result['reponse'],
-            'source':   'groq_llama3',
-            'tokens':   result.get('tokens', 0),
-            'fallback': False,
-        }
-
-    # Fallback local intelligent
-    rep_locale = _fallback.generer_reponse(
-        message             = message,
-        decision            = decision,
-        variables_critiques = variables_critiques,
-        client_data         = client_data,
-        documents_requis    = documents_requis,
-        langue_override     = langue,
-    )
-    return {
-        'reponse':  rep_locale,
-        'source':   'fallback_local',
-        'tokens':   0,
-        'fallback': True,
-    }
+ 
+    # ── System prompt ──────────────────────────────────────────────
+    system = f"""{rules['prefix']}
+Tu es un assistant bancaire expert d'Al Barid Bank Maroc.
+Tu réponds aux questions sur les dossiers de crédit.
+Tes réponses : COURTES (2-4 phrases), claires, empathiques.
+ 
+RÈGLES STRICTES :
+1. Utilise la base de connaissances ci-dessous pour les questions générales.
+2. Utilise le contexte dossier pour les questions spécifiques au client.
+3. NE mentionne JAMAIS de noms de variables techniques (AMT_, SKIP_, EXT_).
+4. Si tu ne sais pas, dis-le simplement. Ne devine pas.
+5. Ne réponds PAS sur le hal madani ou des sujets hors crédit bancaire.
+ 
+{_KNOWLEDGE_BASE}
+ 
+NOTE TECHNIQUE : Le contexte ci-dessous est en français. Ta réponse doit être
+en {lang.upper()} uniquement.
+ 
+=== CONTEXTE DOSSIER ===
+{contexte}
+=== FIN CONTEXTE ===
+ 
+RÈGLE FINALE : Réponds SEULEMENT dans la langue : {lang.upper()}."""
+ 
+    # ── Historique ─────────────────────────────────────────────────
+    hist_msgs = [
+        {"role": h["role"], "content": h["content"]}
+        for h in (historique or [])[-6:]
+        if h.get("role") in ("user", "assistant") and h.get("content")
+    ]
+ 
+    messages_api = [
+        {"role": "system", "content": system},
+        *hist_msgs,
+        {"role": "user", "content": message + rules["suffix"]},
+    ]
+ 
+    # ── Clé API ────────────────────────────────────────────────────
+    api_key = os.environ.get("GROQ_API_KEY", "")
+    try:
+        import streamlit as st
+        api_key = st.session_state.get("api_key", "") or api_key
+    except Exception:
+        pass
+    if not api_key:
+        return None
+ 
+    # ── Appel Groq ─────────────────────────────────────────────────
+    try:
+        resp = httpx.post(
+            "https://api.groq.com/openai/v1/chat/completions",
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type":  "application/json",
+            },
+            json={
+                "model":       "llama-3.3-70b-versatile",
+                "messages":    messages_api,
+                "temperature": 0.25,    # bas = réponses cohérentes
+                "max_tokens":  350,
+                "top_p":       0.85,
+            },
+            timeout=20.0,
+        )
+        data = resp.json()
+        if "choices" in data and data["choices"]:
+            rep = data["choices"][0]["message"]["content"].strip()
+            return {"reponse": rep, "langue": lang}
+    except Exception:
+        pass
+ 
+    return None
 
 
 # ══════════════════════════════════════════════════════════════════
