@@ -7,6 +7,109 @@ Visible depuis app_conseiller.py
 
 import os, json
 from datetime import datetime
+import os
+import pytesseract
+ 
+# Chemins possibles du binaire Tesseract sur Windows
+_TESSERACT_PATHS = [
+    r"C:\Program Files\Tesseract-OCR\tesseract.exe",
+    r"C:\Program Files (x86)\Tesseract-OCR\tesseract.exe",
+    os.path.expanduser(r"~\AppData\Local\Tesseract-OCR\tesseract.exe"),
+]
+for _p in _TESSERACT_PATHS:
+    if os.path.exists(_p):
+        pytesseract.pytesseract.tesseract_cmd = _p
+        break
+ 
+ 
+# ═══════════════════════════════════════════════════════════════════
+# ÉTAPE 3 — Lire la CIN en français + arabe
+# ═══════════════════════════════════════════════════════════════════
+# Dans la fonction qui fait l'OCR, utilise lang="fra+ara" :
+#
+#   texte = pytesseract.image_to_string(image, lang="fra+ara")
+#
+# Sans "fra+ara", Tesseract lit en anglais par défaut et rate
+# les accents français et tout l'arabe de la CIN.
+ 
+def extraire_texte_ocr(chemin_image: str) -> dict:
+    """
+    Version corrigée — lit FR + AR, retourne texte + confiance.
+    Remplace ta fonction OCR actuelle par celle-ci.
+    """
+    from PIL import Image
+ 
+    try:
+        img = Image.open(chemin_image)
+ 
+        # Conversion en niveaux de gris améliore la lecture
+        img = img.convert("L")
+ 
+        # OCR français + arabe
+        texte = pytesseract.image_to_string(img, lang="fra+ara")
+ 
+        # Données détaillées pour estimer la confiance
+        data = pytesseract.image_to_data(
+            img, lang="fra+ara",
+            output_type=pytesseract.Output.DICT,
+        )
+        confs = [int(c) for c in data.get("conf", []) if str(c).isdigit() and int(c) > 0]
+        confiance = round(sum(confs) / len(confs)) if confs else 0
+ 
+        # Détection simple du type de document
+        t_low = texte.lower()
+        if "carte nationale" in t_low or "بطاقة" in texte or "cin" in t_low:
+            type_doc = "CIN"
+        elif "bulletin" in t_low or "salaire" in t_low or "paie" in t_low:
+            type_doc = "Bulletin de salaire"
+        elif "attestation" in t_low and "travail" in t_low:
+            type_doc = "Attestation de travail"
+        elif "relevé" in t_low or "releve" in t_low or "compte" in t_low:
+            type_doc = "Relevé de compte"
+        else:
+            type_doc = "inconnu"
+ 
+        return {
+            "texte":     texte.strip(),
+            "type_doc":  type_doc,
+            "confiance": confiance,
+            "succes":    bool(texte.strip()),
+        }
+ 
+    except pytesseract.TesseractNotFoundError:
+        return {
+            "texte":     "",
+            "type_doc":  "inconnu",
+            "confiance": 0,
+            "succes":    False,
+            "erreur":    "Tesseract non installé — voir ÉTAPE 1.",
+        }
+    except Exception as e:
+        return {
+            "texte":     "",
+            "type_doc":  "inconnu",
+            "confiance": 0,
+            "succes":    False,
+            "erreur":    str(e),
+        }
+ 
+ 
+# ═══════════════════════════════════════════════════════════════════
+# ÉTAPE 4 — Vérifier que ça marche
+# ═══════════════════════════════════════════════════════════════════
+# Ouvre un terminal et tape :
+#
+#     tesseract --version
+#
+# Si ça affiche une version → installé ✓
+# Si "commande introuvable" → redémarre le PC après l'install,
+# ou ajoute C:\Program Files\Tesseract-OCR au PATH Windows.
+#
+# Pour vérifier les langues installées :
+#
+#     tesseract --list-langs
+#
+# Tu dois voir "fra" et "ara" dans la liste.
 
 
 def _uploads_dir(dossier_id: str) -> str:
