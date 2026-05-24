@@ -72,7 +72,7 @@ def _identifier(id_raw: str):
     df_path = None
     cur = os.path.dirname(os.path.abspath(__file__))
     for _ in range(10):
-        p = os.path.join(cur, "data", "X_test.csv")
+        p = os.path.join(cur, "data", "application_train_features.csv")
         if os.path.isfile(p):
             df_path = p; break
         cur = os.path.dirname(cur)
@@ -82,13 +82,16 @@ def _identifier(id_raw: str):
         return
 
     try:
+        
         df = pd.read_csv(df_path)
-        df["ID_CLIENT"] = ["ABB" + str(100000+i) for i in range(len(df))]
-        mask = df["ID_CLIENT"] == id_clean
-
+        
+        df["SK_ID_CURR"] = df["SK_ID_CURR"].astype(str)
+        id_num = id_clean.replace("ABB", "")
+        mask = df["SK_ID_CURR"] == id_num
+        
         if mask.sum() == 0:
             st.error(f"ID '{id_clean}' non trouvé. "
-                     f"Essayez entre ABB100000 et ABB{100000+len(df)-1}.")
+                     f"Essayez par exemple : ABB100002, ABB100003, ABB100004")
             return
 
         row = df[mask].iloc[0]
