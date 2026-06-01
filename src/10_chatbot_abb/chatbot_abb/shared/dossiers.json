@@ -1,5 +1,134 @@
 [
   {
+    "id": "ABB134566",
+    "timestamp": "2026-05-28 19:56:16",
+    "heure": "19:56",
+    "date": "28/05/2026",
+    "decision": "REFUSE_ELIG",
+    "type_credit": "immobilier",
+    "montant": 300000.0,
+    "duree": 81,
+    "mensualite": 3703.7,
+    "age": 34.0,
+    "revenu": 6750.0,
+    "ted": 0.5487,
+    "rav": 3046.3,
+    "age_fin": 40.8,
+    "csp": "G33_Employes_Ouvriers",
+    "anc_emp": 0.65,
+    "anc_banc": 1.77,
+    "proba_ml": 0,
+    "decision_ml": "N/A",
+    "seuil_ml": 0.56,
+    "marge_ml": 0,
+    "note_abb": "N/A",
+    "pd_pit": 0,
+    "pd_ttc": 0,
+    "score_abb": 0,
+    "notation_abb": 0,
+    "shap_vars": [],
+    "raisons": [
+      "R2 — Taux d'endettement 54.9% > 40% (BAM)",
+      "R5 — Ancienneté emploi 0.7 an < 1 an minimum"
+    ],
+    "suggestions": [
+      {
+        "regle": "R2 — Taux endettement",
+        "options": [
+          {
+            "label": "Réduire le montant à 218,700 MAD",
+            "detail": "Mensualité cible : 2,700 MAD | Taux : 40.0%",
+            "ok": true
+          }
+        ]
+      },
+      {
+        "regle": "R5 — Ancienneté emploi",
+        "options": [
+          {
+            "label": "Redéposer dans 4 mois",
+            "detail": "Après validation 1 an d'ancienneté",
+            "ok": true
+          }
+        ]
+      }
+    ],
+    "detail": "",
+    "alertes": [],
+    "traite": false,
+    "decision_conseiller": null,
+    "note_interne": "",
+    "rappel_heure": null
+  },
+  {
+    "id": "ABB100004",
+    "timestamp": "2026-05-28 13:09:33",
+    "heure": "13:09",
+    "date": "28/05/2026",
+    "decision": "REFUSE_ELIG",
+    "type_credit": "consommation",
+    "montant": 145670.0,
+    "duree": 76,
+    "mensualite": 1916.71,
+    "age": 52.0,
+    "revenu": 5625.0,
+    "ted": 0.3407,
+    "rav": 3708.29,
+    "age_fin": 58.3,
+    "csp": "G33_Employes_Ouvriers",
+    "anc_emp": 0.62,
+    "anc_banc": 11.67,
+    "proba_ml": 0,
+    "decision_ml": "N/A",
+    "seuil_ml": 0.56,
+    "marge_ml": 0,
+    "note_abb": "N/A",
+    "pd_pit": 0,
+    "pd_ttc": 0,
+    "score_abb": 0,
+    "notation_abb": 0,
+    "shap_vars": [],
+    "raisons": [
+      "R5 — Ancienneté emploi 0.6 an < 1 an minimum"
+    ],
+    "suggestions": [
+      {
+        "regle": "R5 — Ancienneté emploi",
+        "options": [
+          {
+            "label": "Redéposer dans 4 mois",
+            "detail": "Après validation 1 an d'ancienneté",
+            "ok": true
+          }
+        ]
+      }
+    ],
+    "detail": "",
+    "alertes": [],
+    "traite": false,
+    "decision_conseiller": null,
+    "note_interne": "",
+    "rappel_heure": null,
+    "escalade": true,
+    "escalade_motif": "les documents ne sont pas en accords avec le dossier",
+    "escalade_par": "Sara Alami",
+    "escalade_date": "28/05/2026 17:12",
+    "historique_actions": [
+      {
+        "timestamp": "28/05/2026 16:23",
+        "conseiller": "Sara Alami",
+        "action": "ESCALADE",
+        "motif": "Dossier sensible"
+      },
+      {
+        "timestamp": "28/05/2026 17:12",
+        "conseiller": "Sara Alami",
+        "action": "ESCALADE",
+        "motif": "les documents ne sont pas en accords avec le dossier"
+      }
+    ]
+  },
+  {
     "id": "ABB123000",
     "timestamp": "2026-05-18 12:22:41",
     "heure": "12:22",
@@ -436,10 +565,19 @@
     "suggestions": [],
     "detail": "ML et ABB en accord — profil favorable",
     "alertes": [],
-    "traite": false,
-    "decision_conseiller": null,
+    "traite": true,
+    "decision_conseiller": "VALIDE",
     "note_interne": "",
-    "rappel_heure": null
+    "rappel_heure": null,
+    "conseiller_id": "sara",
+    "historique_actions": [
+      {
+        "timestamp": "24/05/2026 23:02",
+        "conseiller": "Sara Alami",
+        "action": "VALIDE",
+        "motif": ""
+      }
+    ]
   },
   {
     "id": "DEMO-ACCORD-5378",

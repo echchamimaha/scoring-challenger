@@ -10,7 +10,12 @@ try:
 except ImportError:
     PLOTLY_OK = False
 
-from core.shared_store import charger_dossiers, mettre_a_jour_dossier
+from core.shared_store import (
+    charger_dossiers,
+    mettre_a_jour_dossier,
+    ajouter_action,
+    escalader_dossier
+)
 
 _SHAP_FR = {
     "EXT_SOURCE_MEAN":         "Historique crédit externe",
@@ -105,8 +110,8 @@ def _tab_scoring(d: dict):
 <div style="font-size:12px;color:#7A8899;margin-bottom:16px;">Score : {score:.1f}</div>
 """, unsafe_allow_html=True)
         c1, c2 = st.columns(2)
-        c1.metric("PD-PIT", f"{pd_pit_aff:.3f}%")
-        c2.metric("PD-TTC", f"{pd_ttc_aff:.3f}%")
+        c1.metric("PD-PIT", f"{pd_pit_aff:.2f}%")
+        c2.metric("PD-TTC", f"{pd_ttc_aff:.2f}%")
         
 
     st.subheader("👤 Profil client complet")
@@ -167,7 +172,35 @@ def _tab_scoring(d: dict):
     if PLOTLY_OK and proba > 0:
         st.markdown("---")
         st.subheader("📊 Positionnement dans le portefeuille")
+        if proba < 0.30:
+            risque_txt = "🟢 Risque faible"
+            risque_color = "#0A7540"
 
+        elif proba < 0.60:
+            risque_txt = "🟠 Risque modéré"
+            risque_color = "#B45309"
+
+        else:   
+            risque_txt = "🔴 Risque élevé"
+            risque_color = "#991B1B"
+
+        st.markdown(f"""
+    <div style="
+        background:#F8FAFC;
+        border:1px solid #E2E8F0;
+        border-radius:10px;
+        padding:10px 14px;
+        margin-bottom:14px;
+    ">
+        <div style="
+        font-size:15px;
+        font-weight:700;
+        color:{risque_color};
+    ">
+        {risque_txt}
+    </div>
+</div>
+""", unsafe_allow_html=True)
         try:
             tous_dossiers = charger_dossiers() or []
         except Exception:
@@ -331,8 +364,9 @@ def _tab_scoring(d: dict):
             padding:12px 16px;font-size:13px;color:{col};">
     📍 {txt}
 </div>
-""", unsafe_allow_html=True)   
-
+""", unsafe_allow_html=True)  
+                st.markdown("---")
+            
 # ══════════════════════════════════════════════════════════════════════
 #  ONGLET 2 — SHAP
 # ══════════════════════════════════════════════════════════════════════
@@ -624,10 +658,12 @@ def _tab_decision(d: dict):
         "", "Documents manquants", "Validation superviseur",
         "Rappel client", "Vérification complémentaire"])
 
-    col1, col2, col3 = st.columns(3)
-    valider = col1.button("✅ Valider", width="stretch")
-    refuser = col2.button("❌ Refuser", width="stretch")
-    attente = col3.button("⏸️ Mettre en attente", width="stretch")
+    col1, col2, col3, col4 = st.columns(4)
+    valider  = col1.button("✅ Valider",            use_container_width=True)
+    refuser  = col2.button("❌ Refuser",            use_container_width=True)
+    attente  = col3.button("⏸️ En attente",         use_container_width=True)
+    escalade = col4.button("🔺 Escalader",          use_container_width=True)
+    
 
     decision_choisie = None
     motif_final      = ""
@@ -649,13 +685,88 @@ def _tab_decision(d: dict):
 
     mapping_ia = {"ACCORD":"VALIDE","REFUSE":"REFUSE","ALERTE":"EN_ATTENTE"}
 
+
+    # ── ESCALADE SUPERVISEUR ─────────────────────────────────────────
+       
+    if "show_escalade" not in st.session_state:
+        st.session_state.show_escalade = False
+
+    if escalade:
+        st.session_state.show_escalade = True
+
+    if st.session_state.show_escalade:
+        motif_esc = st.selectbox(
+            "Motif d'escalade",
+            [
+                "",
+                "Désaccord avec l'IA",
+                "Marge trop faible",
+                "Dossier sensible",
+                "Montant élevé",
+                "Autre"
+            ],
+            key="motif_escalade"
+        )
+        motif_autre = ""
+
+        if motif_esc == "Autre":
+            motif_autre = st.text_area(
+                "Préciser le motif",
+                placeholder="Ex: suspicion fraude documentaire, incohérence déclarative...",
+                key="motif_autre_esc"
+            )
+
+        if st.button("✅ Confirmer l'escalade", key="confirm_esc"):
+            if not motif_esc:
+                st.warning("Veuillez choisir un motif.")
+            else:
+                try:
+                    escalader_dossier(
+                        dossier_id=dossier_id,
+                        motif=motif_autre if motif_esc == "Autre" else motif_esc,
+                    
+                        conseiller=st.session_state.get("conseiller_nom", "?"),
+                    )
+
+                    ajouter_action(
+                        dossier_id=dossier_id,
+                        action="ESCALADE",
+                        conseiller=st.session_state.get("conseiller_nom", "?"),
+                        motif=motif_autre if motif_esc == "Autre" else motif_esc,
+                    )
+
+                    st.session_state.dossier_ouvert["escalade"] = True
+                    st.session_state.show_escalade = False
+
+                    st.success("🔺 Dossier escaladé au superviseur")
+                    st.rerun()
+
+                except Exception as e:
+                    st.error(f"Erreur : {e}")
+
+    # Affichage si déjà escaladé
+    if d.get("escalade"):
+        st.markdown(f"""
+<div style="background:#FFF7ED;border-left:4px solid #F59E0B;
+            border-radius:8px;padding:12px 16px;margin-top:12px;">
+  <div style="font-size:13px;font-weight:600;color:#B45309;">
+    🔺 Dossier escaladé au superviseur
+  </div>
+  <div style="font-size:12px;color:#64748B;margin-top:4px;">
+    Par : {d.get('escalade_par','')} · 
+    Le : {d.get('escalade_date','')} · 
+    Motif : {d.get('escalade_motif','')}
+  </div>
+</div>
+""", unsafe_allow_html=True)
+
     if decision_choisie:
         decision_ia_norm = mapping_ia.get(decision_ia, "")
         if decision_ia_norm and decision_ia_norm != decision_choisie:
             st.warning("⚠️ Cette décision contredit la recommandation IA. "
                        "Une justification est fortement recommandée.")
         try:
-            from core.shared_store import ajouter_action  # ← ajout
+            
             note_complete = f"[{motif_final}] {note}" if motif_final else note
             mettre_a_jour_dossier(
                 dossier_id=dossier_id,
@@ -692,8 +803,21 @@ def _tab_decision(d: dict):
             ts      = h.get("timestamp", "")
             cons    = h.get("conseiller", "")
 
-            couleurs = {"VALIDE": "#0A7540", "REFUSE": "#991B1B", "EN_ATTENTE": "#7C3AED"}
-            icones   = {"VALIDE": "✅", "REFUSE": "❌", "EN_ATTENTE": "⏸️"}
+            
+            couleurs = {
+                "VALIDE": "#0A7540",
+                "REFUSE": "#991B1B",
+                "EN_ATTENTE": "#7C3AED",
+                 "ESCALADE": "#F59E0B"
+            }
+
+            icones = {
+                "VALIDE": "✅",
+                "REFUSE": "❌",
+                "EN_ATTENTE": "⏸️",
+                "ESCALADE": "🔺"
+            }
+          
             c = couleurs.get(action, "#1E2A3A")
             i = icones.get(action, "📋")
 
@@ -713,7 +837,68 @@ def _tab_decision(d: dict):
 # ══════════════════════════════════════════════════════════════════════
 #  PAGE PRINCIPALE
 # ══════════════════════════════════════════════════════════════════════
+def _tab_timeline(d: dict):
+    st.subheader("📅 Timeline dossier")
 
+    historique = d.get("historique_actions", [])
+
+    events = []
+
+    # Création dossier
+    if d.get("timestamp"):
+        events.append({
+            "timestamp": d.get("timestamp"),
+            "icon": "📥",
+            "title": "Dossier créé",
+            "detail": f"Dossier {d.get('id', '')}"
+        })
+
+    # Historique actions
+    for h in historique:
+        action = h.get("action", "")
+        cons   = h.get("conseiller", "")
+        motif  = h.get("motif", "")
+        ts     = h.get("timestamp", "")
+
+        icons = {
+            "VALIDE": "✅",
+            "REFUSE": "❌",
+            "EN_ATTENTE": "⏸️",
+            "ESCALADE": "🔺"
+        }
+
+        events.append({
+            "timestamp": ts,
+            "icon": icons.get(action, "📌"),
+            "title": action,
+            "detail": f"{cons} · {motif}" if motif else cons
+        })
+
+    # Tri chronologique
+    events = sorted(events, key=lambda x: x["timestamp"])
+
+    # Affichage timeline
+    for ev in events:
+        st.markdown(f"""
+<div style="
+    border-left:3px solid #C49A2C;
+    margin-left:12px;
+    padding-left:18px;
+    padding-bottom:18px;
+">
+  <div style="font-size:13px;font-weight:600;color:#1E2A3A;">
+    {ev['icon']} {ev['title']}
+  </div>
+
+  <div style="font-size:12px;color:#64748B;margin-top:2px;">
+    {ev['detail']}
+  </div>
+
+  <div style="font-size:11px;color:#94A3B8;margin-top:4px;">
+    {ev['timestamp']}
+  </div>
+</div>
+""", unsafe_allow_html=True)
 
 def page_dossier():
     d = st.session_state.get("dossier_ouvert")
@@ -739,12 +924,13 @@ def page_dossier():
 
     
     label_dec = f"⚖️ Décision{'  ✅' if d.get('traite') else ''}"
-    tab1, tab2, tab3, tab4, tab5 = st.tabs([
+    tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs([
         "📊 Scoring",
         "🔍 Explication SHAP",
         "📎 Documents",
         "💬 Conversation",
         label_dec,
+        "📅 Timeline",
     ])
 
     with tab1: _tab_scoring(d)
@@ -752,3 +938,4 @@ def page_dossier():
     with tab3: _tab_documents(d)
     with tab4: _tab_conversation(d)
     with tab5: _tab_decision(d)
+    with tab6: _tab_timeline(d)

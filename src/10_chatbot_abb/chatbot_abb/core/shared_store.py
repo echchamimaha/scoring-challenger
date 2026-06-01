@@ -113,3 +113,15 @@ def ajouter_action(dossier_id: str, action: str, conseiller: str, motif: str = "
             d['historique_actions'] = historique
             break
     _ecrire(dossiers)
+
+def escalader_dossier(dossier_id: str, motif: str, conseiller: str):
+    """Escalade un dossier vers le superviseur."""
+    dossiers = _lire()
+    for d in dossiers:
+        if d['id'] == dossier_id:
+            d['escalade']       = True
+            d['escalade_motif'] = motif
+            d['escalade_par']   = conseiller
+            d['escalade_date']  = datetime.now().strftime('%d/%m/%Y %H:%M')
+            break
+    _ecrire(dossiers)
