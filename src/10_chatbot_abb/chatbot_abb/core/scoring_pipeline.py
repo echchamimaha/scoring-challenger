@@ -171,16 +171,17 @@ def verifier_eligibilite(client):
 # CONSTRUCTION VECTEUR ML
 # ══════════════════════════════════════════════════════════════════
 def construire_vecteur(champs: dict) -> dict:
-    rev   = champs.get('revenu_mensuel_MAD',5000)
-    age   = champs.get('age_ans',35)
-    anc_e = champs.get('anciennete_emploi_ans',0)
-    anc_b = champs.get('anciennete_bancaire_ans',0)
-    mont  = champs.get('montant_credit_mad',0)
-    dur   = champs.get('duree_credit_mois',1)
-    foyer = int(champs.get('CNT_FAM_MEMBERS',2))
-    mens  = mont/dur if dur>0 else 0
-    ted   = mens/rev if rev>0 else 1.0
-    rav   = rev-mens
+    rev      = champs.get('revenu_mensuel_MAD',5000)
+    age      = champs.get('age_ans',35)
+    anc_e    = champs.get('anciennete_emploi_ans',0)
+    anc_b    = champs.get('anciennete_bancaire_ans',0)
+    mont     = champs.get('montant_credit_mad',0)
+    dur      = champs.get('duree_credit_mois',1)
+    foyer    = int(champs.get('CNT_FAM_MEMBERS',2))
+    mens_ext = float(champs.get('mensualite_externe',0))
+    mens     = mont/dur if dur>0 else 0
+    ted      = (mens + mens_ext)/rev if rev>0 else 1.0
+    rav      = rev - mens - mens_ext
     age_f = age+dur/12
     return {
         **champs,
@@ -288,63 +289,81 @@ def decision_hybride(ml_result: dict, abb_result: dict) -> dict:
 # SUGGESTIONS RECALIBRAGE
 # ══════════════════════════════════════════════════════════════════
 def suggestions_recalibrage(client: dict, raisons: list) -> list:
-    suggestions=[]
-    age=client.get('age_ans',0)
-    rev=client.get('revenu_mensuel_MAD',0)
-    mont=client.get('montant_credit_mad',0)
-    dur=client.get('duree_credit_mois',1)
-    mens=client.get('mensualite_estimee',0)
+    """Returns structured suggestion data (language-agnostic). Formatted by page_resultat.py."""
+    suggestions = []
+    age  = client.get('age_ans', 0)
+    rev  = client.get('revenu_mensuel_MAD', 0)
+    mont = client.get('montant_credit_mad', 0)
+    dur  = client.get('duree_credit_mois', 1)
+    mens = client.get('mensualite_estimee', 0)
 
     for r in raisons:
         if 'R1b' in r:
-            dmax=int((60-age)*12)
-            if dmax>0:
-                mens_max=min(rev*0.40,rev-1500)
-                mont_max=mens_max*dmax
-                mens_new=mont/dmax if dmax>0 else 0
-                ted_new=mens_new/rev if rev>0 else 1
+            dmax = int((60 - age) * 12)
+            if dmax > 0:
+                mens_max = min(rev * 0.40, rev - 1500)
+                mont_max = mens_max * dmax
+                mens_new = mont / dmax if dmax > 0 else 0
+                ted_new  = mens_new / rev if rev > 0 else 1
                 suggestions.append({
-                    'regle':'R1b — Âge fin crédit',
-                    'options':[
-                        {'label':f'Réduire la durée à {dmax} mois ({dmax//12}a {dmax%12}m)',
-                         'detail':f'Mensualité : {mens_new:,.0f} MAD | Taux : {ted_new:.1%}',
-                         'ok': ted_new<=0.40 and (rev-mens_new)>=1500},
-                        {'label':f'Réduire le montant à {mont_max:,.0f} MAD',
-                         'detail':f'Sur {dmax} mois | Mensualité : {mens_max:,.0f} MAD',
-                         'ok': mont_max>0},
+                    'type': 'R1b',
+                    'options': [
+                        {
+                            'type':       'reduire_duree',
+                            'dmax':       dmax,
+                            'mensualite': round(mens_new, 2),
+                            'taux':       round(ted_new, 4),
+                            'ok':         ted_new <= 0.40 and (rev - mens_new) >= 1500,
+                        },
+                        {
+                            'type':       'reduire_montant',
+                            'mont_max':   round(mont_max, 2),
+                            'dmax':       dmax,
+                            'mensualite': round(mens_max, 2),
+                            'ok':         mont_max > 0,
+                        },
                     ]
                 })
         if 'R2' in r:
-            mens_max=rev*0.40
-            mont_max=mens_max*dur
+            mens_max = rev * 0.40
+            mont_max = mens_max * dur
             suggestions.append({
-                'regle':'R2 — Taux endettement',
-                'options':[
-                    {'label':f'Réduire le montant à {mont_max:,.0f} MAD',
-                     'detail':f'Mensualité cible : {mens_max:,.0f} MAD | Taux : 40.0%',
-                     'ok': mont_max>0},
+                'type': 'R2',
+                'options': [
+                    {
+                        'type':       'reduire_montant',
+                        'mont_max':   round(mont_max, 2),
+                        'dmax':       dur,
+                        'mensualite': round(mens_max, 2),
+                        'ok':         mont_max > 0,
+                    },
                 ]
             })
         if 'R3' in r:
-            deficit=1500-client.get('reste_a_vivre',0)
-            mont_cible=(mens-deficit)*dur
+            deficit    = 1500 - client.get('reste_a_vivre', 0)
+            mont_cible = (mens - deficit) * dur
             suggestions.append({
-                'regle':'R3 — Reste à vivre',
-                'options':[
-                    {'label':f'Réduire la mensualité de {deficit:,.0f} MAD',
-                     'detail':f'Montant ajusté : {mont_cible:,.0f} MAD',
-                     'ok': mont_cible>0},
+                'type': 'R3',
+                'options': [
+                    {
+                        'type':       'reduire_mensualite',
+                        'deficit':    round(deficit, 2),
+                        'mont_cible': round(mont_cible, 2),
+                        'ok':         mont_cible > 0,
+                    },
                 ]
             })
         if 'R5' in r:
-            anc=client.get('anciennete_emploi_ans',0)
-            mois_m=int((1-anc)*12)
+            anc    = client.get('anciennete_emploi_ans', 0)
+            mois_m = max(0, int((1 - anc) * 12))
             suggestions.append({
-                'regle':'R5 — Ancienneté emploi',
-                'options':[
-                    {'label':f'Redéposer dans {mois_m} mois',
-                     'detail':'Après validation 1 an d\'ancienneté',
-                     'ok': True},
+                'type': 'R5',
+                'options': [
+                    {
+                        'type': 'redeposer',
+                        'mois': mois_m,
+                        'ok':   True,
+                    },
                 ]
             })
     return suggestions
@@ -377,6 +396,11 @@ def executer_scoring_complet(champs: dict) -> dict:
 
     if not eligible:
         suggestions = suggestions_recalibrage(client, raisons)
+        # Calcul ABB même pour REFUSE_ELIG — la note s'affiche dans la jauge
+        try:
+            abb_elig = scorer_abb(client, champs.get('type_credit', 'consommation'))
+        except Exception:
+            abb_elig = None
         return {
             'eligible':    False,
             'raisons':     raisons,
@@ -384,7 +408,7 @@ def executer_scoring_complet(champs: dict) -> dict:
             'decision':    'REFUSE_ELIG',
             'client':      client,
             'ml':          None,
-            'abb':         None,
+            'abb':         abb_elig,
             'shap':        [],
         }
 

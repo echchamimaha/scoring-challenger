@@ -292,12 +292,24 @@ class RAGEngine:
                 # Confidence score : distance cosine → similarité 0-1
                 # ChromaDB distance cosine : 0=identique, 2=opposé
                 scored = []
-                for doc, meta, dist in zip(docs, metas, distances):
-                    score = max(0, 1 - dist / 2)  # Convertir en similarité
-                    if score >= 0.35:              # Seuil minimum qualité
-                        scored.append((score, doc, meta.get('source', ''),
-                                      meta.get('type', '')))
 
+                for doc, meta, dist in zip(docs, metas, distances):
+
+                    # distance ChromaDB :
+                    # 0 = très proche
+                    # 2 = très loin
+                    similarity = max(0, 1 - dist / 2)
+
+                    # Filtre plus strict
+                    if similarity >= 0.60:
+                        scored.append((
+                            similarity,
+                            doc,
+                            meta.get('source', ''),
+                            meta.get('type', '')
+                        ))
+
+                
                 if not scored:
                     return self._recherche_keywords(question)
 
@@ -339,7 +351,7 @@ class RAGEngine:
                 scored = []
                 for doc, meta, dist in zip(docs, metas, distances):
                     score = max(0, 1 - dist / 2)
-                    if score >= 0.35:
+                    if score >= 0.60:
                         scored.append((score, doc, meta.get('source', '')))
 
                 scored.sort(key=lambda x: x[0], reverse=True)

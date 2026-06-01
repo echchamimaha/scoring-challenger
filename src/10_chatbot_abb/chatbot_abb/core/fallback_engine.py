@@ -35,7 +35,6 @@ SHAP_NOMS = {
     'taux_endettement':         'Taux d endettement',
     'reste_a_vivre':            'Reste a vivre mensuel',
     'revenu_mensuel_MAD':       'Revenu mensuel',
-    'AMT_GOODS_PRICE':          'Valeur du bien',
     'stabilite_profil':         'Stabilite du profil emploi',
     'charge_familiale':         'Charge familiale',
     'ratio_credit_revenu':      'Ratio credit / revenu annuel',
@@ -81,6 +80,86 @@ def detecter_langue(message: str) -> str:
     if any(m in msg for m in ENGLISH_MARKERS):
         return 'en'
     return 'fr'
+
+
+# ══════════════════════════════════════════════════════════════════
+# [AMÉLIORATION 3] GARDE HORS-SCOPE
+# Détecte les sujets hors du périmètre crédit et redirige proprement
+# sans halluciner de réponse inventée.
+# ══════════════════════════════════════════════════════════════════
+
+# Mots-clés qui signalent une question HORS périmètre crédit
+_HORS_SCOPE_KEYWORDS = [
+    # Clôture compte
+    'clôturer', 'cloture', 'cloturer', 'fermer mon compte',
+    'fermeture compte', 'tsrd l-compte', 'serd compte',
+    # Cartes bancaires (détail offres)
+    'carte gold', 'carte premium', 'carte visa', 'carte mastercard',
+    'carte infinite', 'carte prépayée', 'carte prepayee',
+    'les cartes', 'quelle carte', 'quel type de carte',
+    'offres de cartes', 'carte bancaire',
+    # Packages / offres commerciales hors crédit
+    'package', 'offre jeunes', 'offre etudiant', 'offre entreprise',
+    'ezy', 'hssab', 'tawfir', 'compte épargne', 'compte epargne',
+    # Transferts / Western Union
+    'western union', 'transfert international', 'mandat',
+    'virement international',
+    # GAB / ATM
+    'gab', 'distributeur', 'retrait especes', 'depot especes',
+    # Sujets hors banque
+    'politique', 'religion', 'sport', 'météo', 'crypto', 'bitcoin',
+]
+
+# Mots-clés qui confirment que c'est DANS le périmètre crédit
+_IN_SCOPE_KEYWORDS = [
+    'crédit', 'credit', 'qard', 'pret', 'prêt',
+    'dossier', 'scoring', 'note', 'b+', 'b-', 'bb',
+    'mensualité', 'mensualite', 9, 'taux endettement',
+    'document', 'wra9', 'bulletin', 'cin', 'attestation',
+    'accord', 'refus', 'alerte', 'approuvé', 'approuve',
+    'rendez-vous', 'rdv', 'agence', 'conseiller',
+    'remboursement', 'khlass', 'montant', 'durée', 'duree',
+    'salaflik', 'barid sakane', 'immobilier', 'consommation',
+    'rappel', 'téléphone', 'callback',
+    'upload', 'uploader', 'envoyer', 'déposer',
+    'shap', 'facteur', 'risque', 'protecteur',
+    'imta', 'wa9tach', 'nhar', 'nji',  # darija crédit
+]
+
+def _est_hors_scope(message: str) -> bool:
+    """
+    Retourne True si le message est clairement hors du périmètre crédit.
+    Logique : hors-scope détecté ET aucun mot crédit présent.
+    """
+    msg = message.lower()
+    # Si un mot crédit est présent, on reste dans le scope
+    if any(str(k) in msg for k in _IN_SCOPE_KEYWORDS):
+        return False
+    # Sinon on vérifie si hors-scope
+    return any(k in msg for k in _HORS_SCOPE_KEYWORDS)
+
+_HORS_SCOPE_REPONSES = {
+    'fr': (
+        "Je suis spécialisé dans le parcours crédit Al Barid Bank. "
+        "Pour cette demande, je vous invite à contacter le "
+        "📞 080 200 32 32 ou à vous rendre dans votre agence Al Barid Bank."
+    ),
+    'darija': (
+        "Ana mkhassas f-les crédits d-Al Barid Bank. "
+        "Had l-su2al, 3awd 3la 📞 080 200 32 32 "
+        "wla nji l-agence dyalek."
+    ),
+    'ar': (
+        "أنا متخصص في مسار القرض لدى بنك البريد. "
+        "لهذا الطلب، تواصل مع 📞 080 200 32 32 "
+        "أو زُر وكالتك."
+    ),
+    'en': (
+        "I specialise in Al Barid Bank credit applications. "
+        "For this request, please contact 📞 080 200 32 32 "
+        "or visit your nearest Al Barid Bank branch."
+    ),
+}
 
 
 # ══════════════════════════════════════════════════════════════════
@@ -439,7 +518,6 @@ def traiter_rdv_flow(message: str, historique: list, langue: str,
         if not agence:
             agence = AGENCES_ABB[0]  # Défaut Belvedere
 
-        creneaux_str = ' | '.join(CRENEAUX_DISPO[:4])
         adr = agence['adresse']
         con = agence['conseiller']
         c0,c1,c2,c3 = CRENEAUX_DISPO[0],CRENEAUX_DISPO[1],CRENEAUX_DISPO[2],CRENEAUX_DISPO[3]
@@ -523,9 +601,7 @@ def traiter_rdv_flow(message: str, historique: list, langue: str,
 def _detect_rdv_state(historique: list) -> str:
     """Détecte l'état actuel du flow RDV depuis l'historique."""
     msgs = [m.get('content','').lower() for m in historique[-8:]]
-    roles = [m.get('role','') for m in historique[-8:]]
 
-    # Cherche les étapes dans l'historique
     asked_location  = any('ville' in m or 'quartier' in m or 'situé' in m
                           or 'fin nta' in m or 'أي مدينة' in m for m in msgs)
     showed_agence   = any('agence' in m and 'adresse' in m or 'créneau' in m
@@ -552,7 +628,6 @@ def _trouver_agence(message: str) -> dict:
         if (agence['ville'].lower() in msg or
                 agence['quartier'].lower() in msg):
             return agence
-    # Défaut : première agence
     return AGENCES_ABB[0]
 
 
@@ -564,6 +639,7 @@ def _trouver_agence_depuis_historique(historique: list) -> dict:
             if agence['quartier'] in content or agence['adresse'] in content:
                 return agence
     return AGENCES_ABB[0]
+
 
 class FallbackEngine:
     """
@@ -598,15 +674,42 @@ class FallbackEngine:
         langue = langue_override or detecter_langue(message)
         intent = classifier_intention(message)
 
+        # ── [AMÉLIORATION 3] GARDE HORS-SCOPE ─────────────────────
+        # Vérifie AVANT tout intent si le message est hors périmètre crédit.
+        # Si oui, on redirige proprement sans répondre avec des infos inventées.
+        if _est_hors_scope(message):
+            # On tente quand même le RAG pour voir si on a une info officielle
+            try:
+                from core.rag_engine import RAGEngine
+                _rag = RAGEngine()
+                rag_result = _rag.rechercher_avec_sources(message)
+                if (rag_result
+                        and rag_result.get("contexte")
+                        and not rag_result.get("low_conf", True)
+                        and len(rag_result["contexte"].strip()) > 50):
+                    # On a une réponse RAG fiable → on la retourne avec numéro
+                    reponse_rag = rag_result["contexte"][:400].strip()
+                    suffixe = {
+                        'fr':     "\n\n📞 Pour plus de détails : 080 200 32 32 ou votre agence.",
+                        'darija': "\n\n📞 Zid 3la 9adar : 080 200 32 32 wla l-agence.",
+                        'ar':     "\n\n📞 للمزيد : 080 200 32 32 أو وكالتك.",
+                        'en':     "\n\n📞 For more details: 080 200 32 32 or your branch.",
+                    }
+                    return reponse_rag + _t(suffixe, langue)
+            except Exception:
+                pass
+            # Pas de RAG fiable → redirection simple
+            return _HORS_SCOPE_REPONSES.get(langue, _HORS_SCOPE_REPONSES['fr'])
+        # ── FIN GARDE HORS-SCOPE ───────────────────────────────────
+
         # Enrichir l'intent avec le contexte conversationnel
         if historique and intent == 'general':
-            # Regarder le dernier intent de l'utilisateur
             last_msgs = [m.get('content','') for m in historique[-4:]
                          if m.get('role') == 'user']
             for prev_msg in reversed(last_msgs):
                 prev_intent = classifier_intention(prev_msg)
                 if prev_intent != 'general':
-                    intent = prev_intent  # Continuer sur le même sujet
+                    intent = prev_intent
                     break
 
         # Donnes client
@@ -649,7 +752,7 @@ class FallbackEngine:
                     rep = {
                         'fr':     "Votre dossier ne remplit pas encore les criteres suivants :\n\n",
                         'darija': "Dossier dyalek ma tqabbalnach hada 3lach :\n\n",
-                        'ar':     "\u0644\u0645 \u064a\u062a\u0645 \u0642\u0628\u0648\u0644 \u0645\u0644\u0641\u0643 \u0644\u0644\u0623\u0633\u0628\u0627\u0628 \u0627\u0644\u062a\u0627\u0644\u064a\u0629:\n\n",
+                        'ar':     "لم يتم قبول ملفك للأسباب التالية:\n\n",
                         'en':     "Your file could not be validated for these reasons:\n\n",
                     }.get(langue, "Votre dossier ne remplit pas encore les criteres suivants :\n\n")
                     for r in raisons:
@@ -657,7 +760,7 @@ class FallbackEngine:
                     rep += {
                         'fr':     "\nJe peux vous aider a recalibrer votre dossier. Souhaitez-vous explorer des alternatives ?",
                         'darija': "\nN9der n3awnek tbeddel f-dossier dyalek. Bghi nshuf m3ak les options ?",
-                        'ar':     "\n\u064a\u0645\u0643\u0646\u0646\u064a \u0645\u0633\u0627\u0639\u062f\u062a\u0643 \u0641\u064a \u062a\u062d\u0633\u064a\u0646 \u0645\u0644\u0641\u0643.",
+                        'ar':     "\nيمكنني مساعدتك في تحسين ملفك.",
                         'en':     "\nI can help you recalibrate your file. Would you like to explore alternatives?",
                     }.get(langue, "Je peux vous aider a recalibrer votre dossier.")
                     return rep
@@ -936,19 +1039,16 @@ class FallbackEngine:
         h_user    = [m for m in historique if m.get('role') == 'user']
         n_msgs    = len(h_user)
 
-        # Signaux de frustration
         FRUSTRATION = [
             'nul', 'scandaleux', 'honte', 'inadmissible', 'avocat',
             'plainte', 'tribunal', 'direction', 'banque nulle',
             'incompetent', 'chib', 'hmar', 'mzeyen',
         ]
-        # Signaux de refus contesté
         CONTESTATION = [
             'pas juste', 'injuste', 'erreur', 'faux', 'incorrect',
             'pas normal', 'conteste', 'comprends pas pourquoi',
             'mabghitch', 'hada ghalt',
         ]
-        # Incompréhensions répétées (même question 3 fois)
         if n_msgs >= 3:
             last_3 = [m['content'].lower() for m in h_user[-3:]]
             if len(set(last_3)) == 1:
