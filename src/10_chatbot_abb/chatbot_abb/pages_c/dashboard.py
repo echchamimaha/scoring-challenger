@@ -214,6 +214,13 @@ def page_dashboard():
     n_accord  = sum(1 for d in dossiers if d.get("decision") == "ACCORD")
     n_alerte  = sum(1 for d in dossiers if d.get("decision") == "ALERTE")
     n_refuse  = sum(1 for d in dossiers if d.get("decision") == "REFUSE")
+    n_escalade = sum(1 for d in dossiers if d.get("escalade", False))
+
+    est_superviseur = (
+        st.session_state.get("conseiller_role", "") == "superviseur"
+    )
+
+
 
     # ── Header ────────────────────────────────────────────────────────
     nom = st.session_state.get("conseiller_nom", "Conseiller")
@@ -233,13 +240,15 @@ def page_dashboard():
     st.markdown("<div style='padding:24px 32px 0;'>", unsafe_allow_html=True)
 
     # ── KPIs ──────────────────────────────────────────────────────────
-    c1, c2, c3, c4, c5 = st.columns(5)
-    kpis = [
-        (c1, n_total,   "Total dossiers",  "#1E2A3A"),
-        (c2, n_attente, "⏳ Non traités",  "#7C3AED"),
-        (c3, n_accord,  "✅ Accord",       "#0A7540"),
-        (c4, n_alerte,  "⚠️ Alerte",       "#B45309"),
-        (c5, n_refuse,  "❌ Refus",        "#991B1B"),
+    c1, c2, c3, c4, c5, c6 = st.columns(6)
+    
+    kpis = [     
+        (c1, n_total,    "Total dossiers", "#1E2A3A"),
+        (c2, n_attente,  "⏳ Non traités", "#7C3AED"),
+        (c3, n_accord,   "✅ Accord",      "#0A7540"),
+        (c4, n_alerte,   "⚠️ Alerte",      "#B45309"),
+        (c5, n_refuse,   "❌ Refus",       "#991B1B"),
+        (c6, n_escalade, "🔺 Escaladés",   "#F59E0B"),
     ]
     for col, val, lbl, color in kpis:
         with col:
@@ -262,9 +271,20 @@ def page_dashboard():
         # ── Filtres ───────────────────────────────────────────────────
         fc, fr, _ = st.columns([2, 2, 4])
         with fc:
+            options_filtre = [
+                "Tous",
+                "ACCORD",
+                "ALERTE",
+                "REFUSE",
+                "Non traités"
+            ]
+
+            if est_superviseur:
+                options_filtre.append("🔺 Escaladés")
+
             filtre_dec = st.selectbox(
                 "Décision",
-                ["Tous", "ACCORD", "ALERTE", "REFUSE", "Non traités"],
+                options_filtre,
                 label_visibility="collapsed",
             )
         with fr:
@@ -280,14 +300,29 @@ def page_dashboard():
 
         # ── Filtrage ──────────────────────────────────────────────────
         doss_filtres = dossiers
+
         if filtre_dec == "Non traités":
-            doss_filtres = [d for d in dossiers if not d.get("traite", False)]
+            doss_filtres = [
+                d for d in dossiers
+                if not d.get("traite", False)
+            ]
+
+        elif filtre_dec == "🔺 Escaladés":
+            doss_filtres = [
+                d for d in dossiers
+                if d.get("escalade", False)
+            ]
+
         elif filtre_dec in ("ACCORD", "ALERTE", "REFUSE"):
-            doss_filtres = [d for d in dossiers if d.get("decision") == filtre_dec]
-
-        doss_filtres = sorted(doss_filtres,
-                              key=lambda d: d.get("timestamp", 0), reverse=True)
-
+            doss_filtres = [
+                d for d in dossiers
+                if d.get("decision") == filtre_dec
+            ]
+        doss_filtres = sorted(
+            doss_filtres,
+            key=lambda d: d.get("timestamp", 0),
+            reverse=True
+        )    
         # ── Tableau ───────────────────────────────────────────────────
         if not doss_filtres:
             st.info("Aucun dossier pour ce filtre.")
@@ -367,10 +402,14 @@ padding:2px 10px;font-size:12px;font-weight:500;'>{dec}</span>
                             sla_txt   = f"{h}h"
                             sla_color = "#B45309"
                         elif h < 48:
-                            sla_txt   = f"{h//24}j"
+                            jours  = h // 24
+                            heures = h % 24
+                            sla_txt   = f"{jours}j {heures}h"
                             sla_color = "#EF4444"
                         else:
-                            sla_txt   = f"🔴 {h//24}j"
+                            jours  = h // 24
+                            heures = h % 24
+                            sla_txt   = f"🔴 {jours}j {heures}h"
                             sla_color = "#991B1B"
                     except Exception:
                         sla_txt   = "⏳"
