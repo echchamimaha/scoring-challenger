@@ -1,5 +1,55 @@
 [
   {
+    "id": "ABB123000",
+    "timestamp": "2026-05-18 12:22:41",
+    "heure": "12:22",
+    "date": "18/05/2026",
+    "decision": "REFUSE_ELIG",
+    "type_credit": "immobilier",
+    "montant": 233596.0,
+    "duree": 124,
+    "mensualite": 1883.84,
+    "age": 40.0,
+    "revenu": 4500.0,
+    "ted": 0.4186,
+    "rav": 2616.16,
+    "age_fin": 50.3,
+    "csp": "1",
+    "anc_emp": 14.11,
+    "anc_banc": 19.97,
+    "proba_ml": 0,
+    "decision_ml": "N/A",
+    "seuil_ml": 0.56,
+    "marge_ml": 0,
+    "note_abb": "N/A",
+    "pd_pit": 0,
+    "pd_ttc": 0,
+    "score_abb": 0,
+    "notation_abb": 0,
+    "shap_vars": [],
+    "raisons": [
+      "R2 — Taux d'endettement 41.9% > 40% (BAM)"
+    ],
+    "suggestions": [
+      {
+        "regle": "R2 — Taux endettement",
+        "options": [
+          {
+            "label": "Réduire le montant à 223,200 MAD",
+            "detail": "Mensualité cible : 1,800 MAD | Taux : 40.0%",
+            "ok": true
+          }
+        ]
+      }
+    ],
+    "detail": "",
+    "alertes": [],
+    "traite": false,
+    "decision_conseiller": null,
+    "note_interne": "",
+    "rappel_heure": null
+  },
+  {
     "id": "ABB111111",
     "timestamp": "2026-05-17 17:36:54",
     "heure": "17:36",
@@ -174,10 +224,19 @@
     "suggestions": [],
     "detail": "ML et ABB en accord — profil favorable",
     "alertes": [],
-    "traite": false,
-    "decision_conseiller": null,
+    "traite": true,
+    "decision_conseiller": "VALIDE",
     "note_interne": "",
-    "rappel_heure": null
+    "rappel_heure": null,
+    "conseiller_id": "sara",
+    "historique_actions": [
+      {
+        "timestamp": "23/05/2026 17:45",
+        "conseiller": "Sara Alami",
+        "action": "VALIDE",
+        "motif": ""
+      }
+    ]
   },
   {
     "id": "DEMO-REFUSE-9230",
@@ -1405,10 +1464,19 @@
     "suggestions": [],
     "detail": "ML détecte un risque — ABB acceptable — prudence recommandée",
     "alertes": [],
-    "traite": false,
-    "decision_conseiller": null,
-    "note_interne": "",
-    "rappel_heure": null
+    "traite": true,
+    "decision_conseiller": "EN_ATTENTE",
+    "note_interne": "[Rappel client] ",
+    "rappel_heure": "14h00",
+    "conseiller_id": "sara",
+    "historique_actions": [
+      {
+        "timestamp": "23/05/2026 18:55",
+        "conseiller": "Sara Alami",
+        "action": "EN_ATTENTE",
+        "motif": "Rappel client"
+      }
+    ]
   },
   {
     "id": "ABB100160",
