@@ -11,6 +11,7 @@ from ui.helpers       import repondre_chat
 
 from core.scoring_pipeline import executer_scoring_complet
 from core.shared_store     import sauvegarder_dossier
+from ui.format_utils       import format_anciennete
 
 
 def page_3q(engines: dict):
@@ -36,9 +37,9 @@ def page_3q(engines: dict):
           <div style="font-size:12px;color:#5A4F3E;display:grid;
                       grid-template-columns:1fr 1fr;gap:4px;">
             <span>{t('f_age')} : <b>{age:.0f} ans</b></span>
-            <span>Revenu : <b>{revenu:,.0f} MAD</b></span>
-            <span>Anc. emploi : <b>{anc_e:.1f} ans</b></span>
-            <span>Anc. bancaire : <b>{anc_b:.1f} ans</b></span>
+            <span>{t('f_revenu')} : <b>{revenu:,.0f} MAD</b></span>
+            <span>{t('f_anc')} : <b>{format_anciennete(anc_e)}</b></span>
+            <span>{t('f_anc_bancaire')} : <b>{format_anciennete(anc_b)}</b></span>
           </div>
         </div>
         """, unsafe_allow_html=True)
@@ -62,9 +63,9 @@ def page_3q(engines: dict):
                            value=lim[0], key="d_3q")
 
         # Lancer le scoring
-        if st.button("🚀 Lancer analyse IA", use_container_width=True, key="bs"):
+        if st.button(t('btn_score'), use_container_width=True, key="bs"):
             if montant <= 0:
-                st.warning("Entrez un montant valide.")
+                st.warning(t('err_montant'))
             else:
                 ch = {**champs,
                       'type_credit':        tc,

@@ -23,25 +23,25 @@ SHAP_TO_DOCS = {
         'docs': ['Attestation de travail', 'Contrat de travail', '3 derniers bulletins de salaire'],
         'raison': 'Votre ancienneté professionnelle nécessite vérification',
         'raison_ar': 'أقدميتك المهنية تستلزم التحقق',
-        'raison_darija': 'L3mel dyalek khass nta2akkadu minuh',
+        'raison_darija': 'L3amal dyalek khass nta2akkadu minuh',
     },
     'taux_endettement': {
         'docs': ['Justificatifs de revenus complémentaires', 'Déclaration fiscale', 'Relevés de crédits en cours'],
         'raison': 'Votre taux d\'endettement nécessite des justificatifs supplémentaires',
         'raison_ar': 'نسبة مديونيتك تستوجب وثائق إضافية',
-        'raison_darija': 'Nssba dyal l\'duyun dyalek 3andha mouchkil',
+        'raison_darija': 'Nissba dyal l\'duyun dyalek fiha mouchkil',
     },
     'reste_a_vivre': {
         'docs': ['Justificatifs de charges mensuelles', 'Relevés de compte récents'],
         'raison': 'Votre reste à vivre après mensualité doit être justifié',
         'raison_ar': 'ما يتبقى لك بعد القسط يجب تبريره',
-        'raison_darija': 'Chi li kayb9a 3andek b3d l\'qist khasso ytkharaj',
+        'raison_darija': 'Chi li kayb9a 3andek b3d l\'qist khasso ytberer  ',
     },
     'EXT_SOURCE_MEAN': {
         'docs': ['Attestation de bonne conduite bancaire', 'Extrait de centrale des risques BAM'],
         'raison': 'Votre historique de crédit externe nécessite vérification',
         'raison_ar': 'تاريخ ائتمانك الخارجي يحتاج إلى تحقق',
-        'raison_darija': 'L\'historique dyal l\'credit dyalek barra khasso ytkharaj',
+        'raison_darija': 'L\'historique dyal l\'credit dyalek barra khasso ytberer',
     },
     'revenu_mensuel_MAD': {
         'docs': ['3 derniers bulletins de salaire', 'Attestation de salaire', 'Avis d\'imposition'],
@@ -53,31 +53,31 @@ SHAP_TO_DOCS = {
         'docs': ['Compromis de vente (si immobilier)', 'Devis fournisseur (si consommation)'],
         'raison': 'Le montant demandé nécessite des justificatifs du bien financé',
         'raison_ar': 'المبلغ المطلوب يستلزم وثائق المال الممول',
-        'raison_darija': 'L\'mablagh li t9der 3lieh khasso l\'wra9 dyal chi li biti t9red 3lih',
+        'raison_darija': 'L\'mablagh li tlebti khasso l\'wra9 ywed7o beli t9red 3lih',
     },
     'age_ans': {
         'docs': ['Copie CIN', 'Acte de naissance'],
         'raison': 'Votre profil d\'âge nécessite une vérification',
         'raison_ar': 'ملفك العمري يحتاج إلى تحقق',
-        'raison_darija': 'L\'3omr dyalek 3andu shi ta2wil',
+        'raison_darija': 'L\'3omr khasna net7a9o menou',
     },
     'CODE_GENDER': {
         'docs': ['Copie CIN', 'Acte de mariage (si applicable)'],
         'raison': 'Complément de dossier civil requis',
         'raison_ar': 'استكمال الملف المدني مطلوب',
-        'raison_darija': 'Khass tkmmel l\'wra9 dyal l\'hal l\'madani',
+        'raison_darija': 'Khass tkmmel l\'wra9 dyal l\'hal l\'madania',
     },
     'duree_credit_mois': {
         'docs': ['Simulation crédit signée', 'Accord sur les conditions'],
         'raison': 'La durée de votre crédit doit être revalidée',
         'raison_ar': 'مدة قرضك يجب إعادة التحقق منها',
-        'raison_darija': 'Mudda dyal l\'qard dyalek khassa t3awad',
+        'raison_darija': 'Mudda dyal l\'qard dyalek khassa t3awad t7e9e9 menha ',
     },
     'flag_ext1_disponible': {
         'docs': ['Attestation bancaire d\'un autre établissement', 'Relevés d\'autres banques'],
         'raison': 'Aucun historique externe disponible — documents tiers requis',
         'raison_ar': 'لا يوجد تاريخ خارجي — وثائق الأطراف الثالثة مطلوبة',
-        'raison_darija': 'Mkayn ta historique men barra — khasso wra9 men bank okhra',
+        'raison_darija': 'Mkayn ta tarikh men barra — khasso wra9 men bank okhra',
     },
 }
 
@@ -280,12 +280,12 @@ PD-PIT              : {pd_pit}%
         elif langue == 'darija':
             if decision == 'ACCORD':
                 return (f"Mabrook! L-taleb dyalek dial {type_credit} "
-                        f"dial {montant:,.0f} dirham tqabbal. "
-                        f"Ana hna besh n3awnek tkammel.")
+                        f"dial {montant:,.0f} dirham te9bbal. "
+                        f"Ana hna besh n3awnek tkammel lmilaf dyalk .")
             elif decision == 'REFUSE':
                 return (f"B3d ma drna l-analysis dyal dossier dyalek, "
-                        f"mabghiinach n9dru nwaf9u 3la taleb dyalek daba. "
-                        f"Khassni nshrhlek wash momkin dir.")
+                        f"maghadich n9edro nwaf9o  3la taleb dyalek daba. "
+                        f"Khassni neshre7 lik achn momkin dir.")
             else:
                 return (f"Dossier dyalek kayt7a9a9 daba men 3and fari9na. "
                         f"Khassna nkamlu shi 7wayej. "

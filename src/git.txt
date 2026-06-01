@@ -42,3 +42,7 @@ streamlit run app_conseiller.py --server.port 8502
 
 
 Login → 3 comptes : karim/abb123, sara/abb456, superviseur/abbadmin. Rôles différents.
+
+pour afficher toute la structure du chatbot : tree /F
+
+/understand-chat   ----> explorateur intelligent du code
