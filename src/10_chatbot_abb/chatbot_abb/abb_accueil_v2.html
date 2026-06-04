@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Al Barid Bank — Simulation de Crédit & Scoring IA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Naskh+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navbar:#3A2700; --navbar-2:#5A3D08;
+    --gold:#C9A020; --gold-2:#E8C94A; --gold-3:#F5E7B0; --gold-tint:#FFF3C4;
+    --yellow:#F5C800;
+    --cream:#FBF6E9; --cream-2:#FFFCF2;
+    --ink:#1A1200; --ink-soft:#7A5E0E; --ink-mute:#A8895A;
+    --green:#1A6B3C; --green-2:#2EA05A;
+    --red:#8B1A1A; --red-2:#C0392B;
+    --line:rgba(201,160,32,0.22); --line-strong:rgba(201,160,32,0.45);
+    --glass:rgba(255,253,244,0.72);
+    --shadow-sm:0 1px 2px rgba(58,39,0,0.04), 0 2px 8px rgba(201,160,32,0.06);
+    --shadow-md:0 4px 16px rgba(58,39,0,0.06), 0 10px 30px rgba(201,160,32,0.08);
+    --shadow-lg:0 20px 60px rgba(58,39,0,0.18), 0 6px 20px rgba(201,160,32,0.12);
+    --grad-gold:linear-gradient(135deg,#E8C94A 0%, #C9A020 50%, #8B6D00 100%);
+    --grad-dark:linear-gradient(135deg,#3A2700 0%, #5A3D08 60%, #2A1B00 100%);
+    --grad-cream:linear-gradient(180deg,#FFFCF2 0%, #FBF6E9 100%);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--cream);color:var(--ink);font-family:'Inter',sans-serif;font-size:14px;line-height:1.55;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+  body{
+    background:
+      radial-gradient(1200px 700px at 80% -10%, rgba(245,200,0,0.14), transparent 60%),
+      radial-gradient(900px 600px at -10% 30%, rgba(201,160,32,0.12), transparent 55%),
+      radial-gradient(700px 500px at 50% 110%, rgba(139,109,0,0.06), transparent 60%),
+      var(--cream);
+    min-height:100vh;position:relative;overflow-x:hidden;
+  }
+  body::before{
+    content:'';position:fixed;inset:0;pointer-events:none;z-index:1;opacity:0.30;mix-blend-mode:multiply;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.55  0 0 0 0 0.42  0 0 0 0 0.08  0 0 0 0.07 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  }
+  .mono{font-family:'JetBrains Mono',monospace;font-feature-settings:"tnum"}
+  .display{font-family:'Manrope',sans-serif}
+  button,input,select{font-family:inherit;color:inherit}
+  button{cursor:pointer;border:none;background:none}
+  a{color:inherit;text-decoration:none}
+  :focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:6px}
+
+  /* ===== NAVBAR ===== */
+  .navbar{position:sticky;top:0;z-index:100;background:var(--grad-dark);height:68px;display:flex;align-items:center;justify-content:space-between;padding:0 40px;color:#fff;border-bottom:1px solid rgba(201,160,32,0.35);box-shadow:0 1px 0 rgba(245,231,176,0.08) inset, 0 8px 30px rgba(58,39,0,0.25)}
+  .navbar::after{content:'';position:absolute;left:0;right:0;bottom:0;height:1px;background:linear-gradient(90deg,transparent,rgba(232,201,74,0.55),transparent)}
+  .brand{display:flex;align-items:center;gap:14px}
+  .brand-mark{width:38px;height:38px;border-radius:11px;background:var(--grad-gold);display:flex;align-items:center;justify-content:center;color:#3A2700;font-family:'Manrope',sans-serif;font-weight:800;font-size:19px;box-shadow:0 4px 14px rgba(232,201,74,0.45), inset 0 1px 0 rgba(255,255,255,0.4)}
+  .brand-text{display:flex;flex-direction:column;line-height:1.1}
+  .brand-text .t1{font-family:'Manrope',sans-serif;font-size:17px;font-weight:700;letter-spacing:0.01em}
+  .brand-text .t2{font-size:10px;letter-spacing:0.2em;text-transform:uppercase;color:#E8C94A;margin-top:2px}
+  .brand .ar{font-family:'Noto Naskh Arabic',serif;font-size:16px;color:#E8C94A;opacity:0.9;margin-left:6px;border-left:1px solid rgba(232,201,74,0.3);padding-left:14px}
+  .nav-status{display:flex;align-items:center;gap:18px}
+  .nav-pill{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:rgba(0,0,0,0.25);border:1px solid rgba(232,201,74,0.22);font-size:11.5px;color:rgba(255,253,244,0.9);font-weight:500;letter-spacing:0.04em}
+  .nav-pill .pdot{width:6px;height:6px;border-radius:50%;background:#4ADE80;box-shadow:0 0 0 3px rgba(74,222,128,0.22);animation:pulseDot 1.6s infinite}
+  .nav-pill svg{width:13px;height:13px;color:var(--gold-2)}
+  .nav-cta{background:var(--yellow);color:var(--ink);padding:10px 20px;border-radius:999px;font-size:13px;font-weight:600;letter-spacing:0.02em;display:inline-flex;align-items:center;gap:8px;transition:all 200ms;box-shadow:0 4px 14px rgba(245,200,0,0.4), inset 0 1px 0 rgba(255,255,255,0.55)}
+  .nav-cta:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(245,200,0,0.55)}
+
+  /* ===== TOP LANG BAR (platform) ===== */
+  .top-lang-wrap{position:fixed;top:52px;right:32px;z-index:200;padding:0}
+  .lang-bar{display:inline-flex;align-items:center;gap:12px;background:none;border:none;box-shadow:none;height:auto;padding:0}
+  .lang-bar .label{display:none}
+  .lang-bar button{padding:4px 14px;height:auto;border-radius:20px;font-size:13px;font-weight:600;color:#7A6035;background:none;letter-spacing:0.04em;transition:color 220ms,background 220ms;display:inline-flex;align-items:center;gap:0}
+  .lang-bar button .flag{display:none}
+  .lang-bar button.active{background:#C49A2C;color:#fff}
+  .lang-indicator{display:none}
+
+  /* ===== HERO ===== */
+  .hero{position:relative;padding:44px 40px 8px;text-align:center;z-index:2;max-width:1000px;margin:0 auto}
+  .hero .eyebrow{display:inline-flex;align-items:center;gap:14px;font-size:11px;letter-spacing:0.24em;text-transform:uppercase;color:var(--ink-soft);font-weight:700;margin-bottom:20px}
+  .hero .eyebrow::before,.hero .eyebrow::after{content:'';width:36px;height:1px;background:var(--gold)}
+  .hero .eyebrow .lock{width:14px;height:14px;color:var(--gold)}
+  .hero h1{font-family:'Manrope',sans-serif;font-weight:800;font-size:52px;letter-spacing:-0.03em;line-height:1.08;color:var(--ink);margin-bottom:18px}
+  .hero h1 .accent{background:linear-gradient(135deg,#C9A020 0%,#8B6D00 45%,#E8C94A 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+  .hero .lede{font-size:16.5px;color:var(--ink-soft);max-width:620px;margin:0 auto;line-height:1.55;text-align:center;width:100%}
+  .hero .lede strong{color:var(--ink);font-weight:600}
+
+  /* ===== ACCESS GRID (Nouveau / Déjà client) ===== */
+  .access{max-width:1000px;margin:34px auto 0;padding:0 36px;display:grid;grid-template-columns:1fr 1fr;gap:28px;position:relative;z-index:2}
+  .acard{position:relative;background:linear-gradient(145deg,#FFFFFF 60%,#FDF6E3 100%);border:1.5px solid #D4B97A;border-top:3px solid #C49A2C;border-radius:24px;padding:38px 34px;box-shadow:0 8px 32px rgba(196,154,44,0.15),0 2px 8px rgba(196,154,44,0.08);overflow:hidden;transition:transform 260ms, box-shadow 260ms, border-color 260ms;animation:cardIn 700ms cubic-bezier(.2,.7,.2,1) both;display:flex;flex-direction:column}
+  .acard:nth-child(2){animation-delay:140ms}
+  .acard:hover{transform:translateY(-4px);box-shadow:var(--shadow-lg);border-color:var(--gold)}
+  .acard::before{display:none}
+  .acard::after{content:'';position:absolute;top:-20px;right:-20px;width:80px;height:80px;border-radius:50%;background:radial-gradient(circle,rgba(196,154,44,0.12),transparent);pointer-events:none}
+  .acard .badge-mini{display:inline-flex;align-items:center;gap:6px;font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.16em;text-transform:uppercase;color:var(--ink-soft);background:linear-gradient(90deg,#FDF0D0,#FFF8E7);padding:5px 10px;border-radius:6px;font-weight:600;border:1px solid #C49A2C;margin-bottom:18px;align-self:flex-start}
+  .acard .ico{width:66px;height:66px;border-radius:18px;background:var(--grad-gold);display:flex;align-items:center;justify-content:center;color:#3A2700;margin-bottom:20px;box-shadow:0 12px 28px rgba(201,160,32,0.4), inset 0 1px 0 rgba(255,255,255,0.5);position:relative;z-index:1}
+  .acard .ico svg{width:32px;height:32px;stroke-width:2}
+  .acard.new .ico{background:var(--grad-dark);color:var(--gold-2)}
+  .acard h2{font-family:'Manrope',sans-serif;font-size:28px;font-weight:700;color:var(--ink);letter-spacing:-0.02em;line-height:1.1;margin-bottom:8px}
+  .acard .desc{font-size:14.5px;color:var(--ink-soft);line-height:1.55;margin-bottom:24px;max-width:420px}
+  .acard .spacer{flex:1}
+  .acard .btn{width:100%;height:54px;border-radius:14px;background:var(--ink);color:var(--gold-2);font-family:'Inter',sans-serif;font-size:14px;font-weight:600;letter-spacing:0.04em;display:flex;align-items:center;justify-content:center;gap:10px;transition:all 200ms;box-shadow:0 6px 20px rgba(58,39,0,0.25), inset 0 1px 0 rgba(232,201,74,0.2);border:1px solid rgba(232,201,74,0.3)}
+  .acard .btn:hover{background:var(--navbar-2);transform:translateY(-1px);box-shadow:0 10px 30px rgba(58,39,0,0.35)}
+  .acard.new .btn{background:var(--grad-gold);color:#3A2700;border-color:transparent;box-shadow:0 8px 24px rgba(232,201,74,0.5), inset 0 1px 0 rgba(255,255,255,0.5)}
+  .acard.new .btn:hover{box-shadow:0 12px 32px rgba(232,201,74,0.65)}
+  .acard .btn svg{width:18px;height:18px;transition:transform 200ms}
+  .acard .btn:hover svg{transform:translateX(3px)}
+  .acard .form-mini{display:flex;flex-direction:column;gap:8px;margin-bottom:24px}
+  .acard .form-mini label{font-size:10.5px;letter-spacing:0.18em;text-transform:uppercase;color:var(--ink-soft);font-weight:700}
+  .acard .form-mini input{height:50px;border-radius:12px;border:1px solid var(--line-strong);background:#fff;padding:0 16px;font-size:14px;color:var(--ink);font-family:'JetBrains Mono',monospace;letter-spacing:0.06em;transition:all 180ms}
+  .acard .form-mini input:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(201,160,32,0.18)}
+  /* elegant select */
+  .select-wrap{position:relative}
+  .select-wrap select{appearance:none;-webkit-appearance:none;width:100%;height:50px;border-radius:12px;border:1px solid var(--line-strong);background:#fff;padding:0 44px 0 16px;font-size:14px;font-weight:600;color:var(--ink);transition:all 180ms;cursor:pointer}
+  .select-wrap.dark select{background:rgba(255,253,244,0.08);border-color:rgba(232,201,74,0.3);color:var(--cream-2)}
+  .select-wrap select:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(201,160,32,0.18)}
+  .select-wrap .chev{position:absolute;right:16px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:var(--gold);pointer-events:none}
+  .acard.new .desc{color:var(--ink-soft)}
+
+  /* ===== BADGES (sous les cartes) ===== */
+  .badge-row{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;max-width:1140px;margin:26px auto 0;padding:0 36px;position:relative;z-index:2}
+  .badge-row .b{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:600;padding:9px 16px;border-radius:999px;background:rgba(255,253,244,0.85);border:1px solid var(--line-strong);color:var(--ink);box-shadow:var(--shadow-sm)}
+  .badge-row .b svg{width:14px;height:14px;color:var(--gold)}
+  .badge-row .b.live{background:linear-gradient(135deg,rgba(46,160,90,0.12),rgba(46,160,90,0.04));border-color:rgba(46,160,90,0.35);color:var(--green)}
+  .badge-row .b.live::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--green-2);box-shadow:0 0 0 3px rgba(46,160,90,0.22);animation:pulseDot 1.6s infinite}
+
+  /* ===== FEATURES STRIP (3 premium) ===== */
+  .features-strip{max-width:1140px;margin:46px auto 0;padding:0 36px;display:grid;grid-template-columns:repeat(3,1fr);gap:20px;position:relative;z-index:2}
+  .fs{padding:26px;background:rgba(255,253,244,0.6);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:18px;transition:all 220ms}
+  .fs:hover{background:var(--cream-2);border-color:var(--gold);transform:translateY(-3px);box-shadow:var(--shadow-md)}
+  .fs .ic{width:44px;height:44px;border-radius:13px;background:var(--gold-tint);color:var(--gold);display:flex;align-items:center;justify-content:center;margin-bottom:14px;border:1px solid var(--line)}
+  .fs .ic svg{width:22px;height:22px}
+  .fs .t{font-family:'Manrope',sans-serif;font-size:18px;font-weight:700;color:var(--ink);margin-bottom:6px;letter-spacing:-0.01em}
+  .fs .d{font-size:13px;color:var(--ink-soft);line-height:1.5}
+
+  /* ===== FOOTER ===== */
+  .foot-strip{max-width:1140px;margin:62px auto 0;padding:18px 24px;border-radius:16px;background:var(--grad-dark);color:#fff;display:flex;justify-content:space-between;align-items:center;font-size:12px;border:1px solid rgba(232,201,74,0.25);box-shadow:var(--shadow-md);flex-wrap:wrap;gap:12px;position:relative;z-index:2}
+  .foot-strip .grp{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+  .foot-strip .item{display:flex;align-items:center;gap:8px;color:rgba(255,253,244,0.85)}
+  .foot-strip .item svg{width:14px;height:14px;color:var(--gold-2)}
+  .foot-strip .mono{font-family:'JetBrains Mono',monospace;color:var(--gold-2);letter-spacing:0.08em}
+  .footer-bot{max-width:1140px;margin:14px auto 30px;padding:0 36px;font-size:11px;color:var(--ink-mute);text-align:center;letter-spacing:0.04em}
+
+  /* ===== ANIMATIONS ===== */
+  @keyframes cardIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes pulseDot{0%,100%{opacity:1}50%{opacity:0.35}}
+
+  /* ===== RESPONSIVE ===== */
+  @media (max-width:980px){
+    .access{grid-template-columns:1fr}
+    .hero h1{font-size:40px}
+    .features-strip{grid-template-columns:1fr}
+  }
+  @media (max-width:640px){
+    .navbar{padding:12px 18px;height:auto;flex-wrap:wrap;gap:10px}
+    .nav-status{order:3;width:100%;justify-content:center}
+    .hero{padding:30px 20px 6px}
+    .hero h1{font-size:30px}
+    .hero .lede{font-size:14.5px}
+    .access{padding:0 18px;gap:16px}
+    .acard{padding:28px 22px}
+    .badge-row{padding:0 18px}
+    .features-strip{padding:0 18px}
+    .foot-strip{margin:30px 18px 0;flex-direction:column;align-items:flex-start}
+    .top-lang-wrap{padding:14px 18px 0}
+    .lang-bar{flex-wrap:wrap;height:auto}
+  }
+</style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar">
+  <div class="brand">
+    <div class="brand-mark">ب</div>
+    <div class="brand-text">
+      <span class="t1">Al Barid Bank</span>
+      <span class="t2">Espace Client · Crédit IA</span>
+    </div>
+    <span class="ar">البريد بنك</span>
+  </div>
+  <div class="nav-status">
+    <div class="nav-pill"><span class="pdot"></span> Plateforme en ligne</div>
+    <div class="nav-pill">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      Sécurisé · TLS 1.3
+    </div>
+    <a href="#" class="nav-cta">
+      Espace agent
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+    </a>
+  </div>
+</nav>
+
+<!-- TOP LANG BAR (platform language) -->
+<div class="top-lang-wrap">
+  <div class="lang-bar" id="langBar">
+    <span class="label">Langue plateforme</span>
+    <button data-lang="AUTO" class="active"><span class="flag">🌐</span> AUTO</button>
+    <button data-lang="FR"><span class="flag">🇫🇷</span> FR</button>
+    <button data-lang="AR"><span class="flag">🇲🇦</span> AR</button>
+    <button data-lang="EN"><span class="flag">🇬🇧</span> EN</button>
+    <button data-lang="DRJ"><span class="flag">🇲🇦</span> DRJ</button>
+    <span class="lang-indicator" id="langIndicator"></span>
+  </div>
+</div>
+
+<!-- HERO -->
+<header class="hero">
+  <div class="eyebrow">
+    <span>Al Barid Bank</span>
+    <svg class="lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+    <span>Notation Officielle · Sécurisé</span>
+  </div>
+  <h1>Plateforme d'Éligibilité au Crédit<br/>et <span class="accent">Scoring IA</span></h1>
+  <p class="lede">Obtenez une estimation de votre éligibilité en quelques secondes.</p>
+</header>
+
+<!-- ACCESS GRID -->
+<section class="access">
+
+  <!-- NOUVEAU CLIENT (gauche) -->
+  <div class="acard new">
+    <span class="badge-mini" style="background:rgba(232,201,74,0.25);border-color:var(--gold)">✦ Nouveau client</span>
+    <div class="ico">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15 8 22 9 17 14 18 21 12 17 6 21 7 14 2 9 9 8 12 2"/></svg>
+    </div>
+    <h2>Nouveau client</h2>
+    <p class="desc">Simulez votre crédit et découvrez votre éligibilité en quelques secondes.</p>
+
+    <div class="form-mini">
+      <label for="credType">Type de crédit</label>
+      <div class="select-wrap">
+        <select id="credType">
+          <option>Crédit Immobilier</option>
+          <option>Crédit Consommation</option>
+          <option>Crédit Automobile</option>
+          <option>Crédit Équipement</option>
+        </select>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+      </div>
+    </div>
+
+    <div class="spacer"></div>
+    <button class="btn" onclick="window.location.href='abb_scoring_v3.html'">
+      Commencer la simulation
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+    </button>
+  </div>
+
+  <!-- DÉJÀ CLIENT (droite) -->
+  <div class="acard">
+    <span class="badge-mini">● Client existant</span>
+    <div class="ico">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>
+    </div>
+    <h2>Déjà client</h2>
+    <p class="desc">Accédez à votre espace personnel avec votre numéro client ABB.</p>
+
+    <div class="form-mini">
+      <label for="cliN">Numéro client ABB</label>
+      <input id="cliN" type="text" placeholder="ABB-XXXX-XXXX" value="ABB-2025-04821" />
+    </div>
+
+    <div class="spacer"></div>
+    <button class="btn" onclick="window.location.href='abb_scoring_v3.html'">
+      Accéder à mon espace
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+    </button>
+  </div>
+
+</section>
+
+<!-- BADGES (sous les deux cartes) -->
+<div class="badge-row">
+  <span class="b live">Service actif</span>
+  <span class="b">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+    Sécurisé
+  </span>
+  <span class="b">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="9"/></svg>
+    IA + Notation ABB
+  </span>
+  <span class="b">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+    Réponse instantanée
+  </span>
+</div>
+
+<!-- FEATURES STRIP (3 premium) -->
+<section class="features-strip">
+  <div class="fs">
+    <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+    <div class="t">Sécurité</div>
+    <div class="d">Protection des données et conformité bancaire.</div>
+  </div>
+  <div class="fs">
+    <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="9"/></svg></div>
+    <div class="t">Intelligence Artificielle</div>
+    <div class="d">Analyse avancée et aide à la décision.</div>
+  </div>
+  <div class="fs">
+    <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
+    <div class="t">Explicabilité</div>
+    <div class="d">Justification claire des décisions.</div>
+  </div>
+</section>
+
+<!-- FOOTER STRIP -->
+<div class="foot-strip">
+  <div class="grp">
+    <div class="item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Conforme Bank Al-Maghrib · Loi 09-08</div>
+    <div class="item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> Chiffrement TLS 1.3 · Audit ANRT</div>
+  </div>
+  <div class="grp">
+    <div class="item mono">© ABB · Crédit Intelligence 2026</div>
+  </div>
+</div>
+
+<div class="footer-bot">Al Barid Bank · Société Anonyme à Conseil d'Administration · Capital 1 187 000 000 DH · Siège : Avenue Annakhil, Hay Riad, Rabat</div>
+
+<script>
+  // ===== LANG PILL =====
+  const langBar = document.getElementById('langBar');
+  const indicator = document.getElementById('langIndicator');
+  function moveIndicator(btn){
+    indicator.style.left = btn.offsetLeft + 'px';
+    indicator.style.width = btn.offsetWidth + 'px';
+  }
+  langBar.querySelectorAll('button').forEach(b => {
+    b.addEventListener('click', () => {
+      langBar.querySelectorAll('button').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      moveIndicator(b);
+    });
+  });
+  window.addEventListener('load', () => moveIndicator(langBar.querySelector('.active')));
+  window.addEventListener('resize', () => moveIndicator(langBar.querySelector('.active')));
+</script>
+</body>
+</html>

@@ -229,13 +229,14 @@ def render_chat_fab(repondre_fn, init_msg: str = ""):
 
     if not st.session_state.get("messages"):
         _MESSAGES_BIENVENU = {
-            "fr":     "Bonjour ! Je peux vous expliquer votre dossier, les documents requis ou vous aider à améliorer votre profil.",
-            "darija": "Mrhba ! Nqder nechre7 lik lmilaf dyalek, wra9 li ghadi te7taj  aw n3awnek t7esen profil dyalek.",
-            "ar":     "مرحباً ! يمكنني شرح ملفك أو مساعدتك في تحسين ملفك الائتماني.",
-            "en":     "Hello! I can explain your file, required documents or help you improve your profile.",
-            "auto":   "Bonjour ! Je peux vous expliquer votre dossier, les documents requis ou vous aider à améliorer votre profil.",
+            "fr":   "Bonjour ! Je peux vous expliquer votre dossier, les documents requis ou vous aider à améliorer votre profil.",
+            "ar":   "مرحباً ! يمكنني شرح ملفك أو مساعدتك في تحسين ملفك الائتماني.",
+            "en":   "Hello! I can explain your file, required documents or help you improve your profile.",
+            "auto": "Bonjour ! Je peux vous expliquer votre dossier, les documents requis ou vous aider à améliorer votre profil.",
         }
-        _lang = st.session_state.get("chatbot_lang_mode", "auto").lower()
+        _lang_raw = st.session_state.get("chatbot_lang_mode", "auto").lower()
+        # darija → ar : responses always in standard Arabic
+        _lang = "ar" if _lang_raw == "darija" else _lang_raw
         _add_msg("assistant", _MESSAGES_BIENVENU.get(_lang, _MESSAGES_BIENVENU["auto"]))
 
     rtl     = is_rtl()
@@ -487,10 +488,12 @@ div[data-testid="stRadio"] > label { display: none; }
 </style>""", unsafe_allow_html=True)
 
     with st.container(key="abb_lang_radio_bar"):
-        _options  = ["AUTO", "FR", "DRJ", "AR", "EN"]
-        _LANG_MAP = {"AUTO": "AUTO", "FR": "fr", "DRJ": "darija", "AR": "ar", "EN": "en"}
-        _REV_MAP  = {"AUTO": "AUTO", "fr": "FR", "darija": "DRJ", "ar": "AR", "en": "EN"}
-        _default_label = _REV_MAP.get(cb_mode, "AUTO")
+        _options  = ["FR", "AR", "EN"]
+        _LANG_MAP = {"FR": "fr", "AR": "ar", "EN": "en"}
+        _REV_MAP  = {"fr": "FR", "ar": "AR", "en": "EN", "darija": "FR", "AUTO": "FR"}
+        _default_label = _REV_MAP.get(cb_mode, "FR")
+        if _default_label not in _options:
+            _default_label = "FR"
         _sel = st.radio(
             "LANGUE DU CHATBOT",
             _options,
@@ -499,8 +502,8 @@ div[data-testid="stRadio"] > label { display: none; }
             key="chatbot_langue_radio",
             label_visibility="collapsed",
         )
-        _new_mode = _LANG_MAP.get(_sel, "AUTO")
-        if _new_mode != st.session_state.get("chatbot_lang_mode", "AUTO"):
+        _new_mode = _LANG_MAP.get(_sel, "fr")
+        if _new_mode != st.session_state.get("chatbot_lang_mode", "fr"):
             st.session_state["chatbot_lang_mode"] = _new_mode
             st.session_state["conversation_lang"] = None
 
