@@ -79,6 +79,37 @@ SHAP_TO_DOCS = {
         'raison_ar': 'لا يوجد تاريخ خارجي — وثائق الأطراف الثالثة مطلوبة',
         'raison_darija': 'Mkayn ta tarikh men barra — khasso wra9 men bank okhra',
     },
+    # Variables ABB (scoring officiel)
+    'cmc_3mois_cc_MAD': {
+        'docs': ['Relevés de compte courant des 3 derniers mois'],
+        'raison': 'Votre activité sur compte courant est un indicateur de risque ABB',
+        'raison_ar': 'نشاطك على الحساب الجاري هو مؤشر مخاطر ABB',
+        'raison_darija': 'L-activité dyalek f compte courant hiya indicator d-lkhatar',
+    },
+    'cmc_3mois_epargne_MAD': {
+        'docs': ['Relevés de compte épargne des 3 derniers mois'],
+        'raison': 'Votre épargne est un indicateur de stabilité financière ABB',
+        'raison_ar': 'مدخراتك مؤشر للاستقرار المالي لدى ABB',
+        'raison_darija': 'L-idikhar dyalek hiya indicator d-lstikrar mali',
+    },
+    'somme_soldes_3mois_MAD': {
+        'docs': ['Relevés de compte (3 derniers mois — tous comptes)'],
+        'raison': 'La somme de vos soldes bancaires impacte votre notation ABB',
+        'raison_ar': 'مجموع أرصدتك البنكية يؤثر على تصنيفك ABB',
+        'raison_darija': 'Majmou3 les soldes dyalek kaythatr f notation ABB dyalek',
+    },
+    'anciennete_bancaire_ans': {
+        'docs': ['Relevés de compte (date d\'ouverture du compte le plus ancien)'],
+        'raison': 'Votre ancienneté bancaire chez ABB influence votre notation',
+        'raison_ar': 'أقدميتك البنكية لدى ABB تؤثر على تصنيفك',
+        'raison_darija': 'Lancienneté dyalek f bank ABB kathatr f notation dyalek',
+    },
+    'mode_reglement': {
+        'docs': ['Attestation de domiciliation de salaire (si prélèvement à la source)'],
+        'raison': 'Le mode de prélèvement de vos échéances influence le risque ABB',
+        'raison_ar': 'طريقة سداد أقساطك تؤثر على مخاطر ABB',
+        'raison_darija': 'Tariqat sidad l-aqsat dyalek kathatr f lkhatar ABB',
+    },
 }
 
 # Documents de base — toujours requis

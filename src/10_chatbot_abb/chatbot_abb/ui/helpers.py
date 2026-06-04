@@ -207,23 +207,36 @@ def _is_meta(rep: str) -> bool:
     return any(p in rl for p in _META_PATTERNS)
 
 
+# Darija is understood as input but responses are always delivered in Arabic.
+_OUTPUT_LANG_MAP = {"darija": "ar"}
+
+
+def _map_output_lang(lang: str) -> str:
+    return _OUTPUT_LANG_MAP.get(lang, lang)
+
+
 def resolve_chatbot_language(msg: str) -> str:
     """
-    Résout la langue du chatbot selon le mode sélectionné dans le header.
+    Résout la langue de RÉPONSE du chatbot.
 
-    MODE MANUEL (fr / darija / ar / en) :
-      → Retourne toujours cette langue. Zéro détection automatique.
-      → Mode recommandé : stable, prévisible, zéro contamination.
+    Mapping de sortie :
+      French  → fr   |  English → en  |  Arabic → ar  |  Darija → ar
+
+    La Darija est comprise en entrée mais la réponse est toujours
+    rendue en arabe standard (jamais en Darija).
+
+    MODE MANUEL (fr / ar / en / darija) :
+      → Retourne la langue sélectionnée (darija remappée → ar).
 
     MODE AUTO :
-      → Détecte la langue à chaque message pour suivre les changements de langue.
-      → Fallback sur la dernière langue connue si la détection échoue.
+      → Détecte la langue du message courant puis applique le mapping.
+      → Fallback sur la dernière langue connue.
     """
     mode = st.session_state.get("chatbot_lang_mode", "AUTO")
 
-    # Manuel — aucune détection
+    # Manuel — aucune détection automatique
     if mode != "AUTO":
-        return mode
+        return _map_output_lang(mode)
 
     # AUTO — détecter depuis le message courant
     try:
@@ -231,12 +244,12 @@ def resolve_chatbot_language(msg: str) -> str:
         lang = detecter_langue_chat(msg)
         if lang:
             st.session_state.conversation_lang = lang
-            return lang
+            return _map_output_lang(lang)
     except Exception:
         pass
 
     # Fallback sur la dernière langue connue ou français
-    return st.session_state.get("conversation_lang", "fr")
+    return _map_output_lang(st.session_state.get("conversation_lang", "fr"))
 
 
 def init_session():

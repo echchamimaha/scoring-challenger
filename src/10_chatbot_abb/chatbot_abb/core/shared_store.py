@@ -97,31 +97,3 @@ def mettre_a_jour_dossier(dossier_id: str, updates: dict):
             d.update(updates)
             break
     _ecrire(dossiers)
-
-def ajouter_action(dossier_id: str, action: str, conseiller: str, motif: str = ""):
-    """Ajoute une entrée dans l'historique des actions d'un dossier."""
-    dossiers = _lire()
-    for d in dossiers:
-        if d['id'] == dossier_id:
-            historique = d.get('historique_actions', [])
-            historique.append({
-                'timestamp': datetime.now().strftime('%d/%m/%Y %H:%M'),
-                'conseiller': conseiller,
-                'action': action,
-                'motif': motif,
-            })
-            d['historique_actions'] = historique
-            break
-    _ecrire(dossiers)
-
-def escalader_dossier(dossier_id: str, motif: str, conseiller: str):
-    """Escalade un dossier vers le superviseur."""
-    dossiers = _lire()
-    for d in dossiers:
-        if d['id'] == dossier_id:
-            d['escalade']       = True
-            d['escalade_motif'] = motif
-            d['escalade_par']   = conseiller
-            d['escalade_date']  = datetime.now().strftime('%d/%m/%Y %H:%M')
-            break
-    _ecrire(dossiers)
