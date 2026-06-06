@@ -248,8 +248,9 @@ def resolve_chatbot_language(msg: str) -> str:
     except Exception:
         pass
 
-    # Fallback sur la dernière langue connue ou français
-    return _map_output_lang(st.session_state.get("conversation_lang", "fr"))
+    # Fallback : langue UI sélectionnée (sync_langue() la synchronise) plutôt que "fr" en dur
+    ui_langue = st.session_state.get("langue", "fr")
+    return _map_output_lang(st.session_state.get("conversation_lang", ui_langue))
 
 
 def init_session():
@@ -301,6 +302,20 @@ def add_msg(role: str, content: str):
         "content": content,
         "time":    datetime.now().strftime("%H:%M"),
     })
+
+
+def _rdv_continuation(langue: str) -> str:
+    """
+    Retourne une offre de reprise du RDV si le flow a été interrompu.
+    Appelé après avoir répondu à une question hors-sujet.
+    """
+    offers = {
+        "fr":     "\n\nOn reprend votre rendez-vous ? Vous en étiez à choisir l'agence / le créneau.",
+        "ar":     "\n\nهل نستأنف حجز موعدك؟ توقفنا عند اختيار الفرع / الموعد.",
+        "darija": "\n\nN3awdo f rdv dyalek? Kont daba takhtar l-agence / l-wa9t.",
+        "en":     "\n\nShall we get back to your appointment? You were at the branch / slot selection.",
+    }
+    return offers.get(langue, offers["fr"])
 
 
 def repondre_chat(msg: str, engines: dict) -> str:
@@ -372,19 +387,138 @@ def repondre_chat(msg: str, engines: dict) -> str:
     # STEP 0b : Message trop court / incompréhensible → rephrase
     # ══════════════════════════════════════════════════════════
     _msg_stripped = msg.strip()
-    _is_gibberish = (
-        len(_msg_stripped) <= 2
-        and _msg_stripped.isalpha()
-        and _msg_stripped.lower() not in {"si", "no", "ok", "ar", "fr", "en"}
-    )
-    if _is_gibberish or len(_msg_stripped) == 0:
+    # ── Validation INPUT — détecte les saisies accidentelles ────
+    # Toujours valides (réponses courtes légitimes dans un flow) :
+    _VALID_SHORT = {
+        "oui", "non", "ok", "yes", "no", "si", "iyeh", "wakha", "waxxa",
+        "safi", "mzyan", "1", "2", "3", "4", "5",
+        "lundi", "mardi", "mercredi", "jeudi", "vendredi",
+        "fr", "ar", "en", "darija",
+        "a", "b", "c", "d",      # sélection de créneau
+        "9h", "10h", "11h", "14h", "15h", "16h",
+    }
+    _s = _msg_stripped
+    _sl = _s.lower()
+    _VOWELS = set("aeiouyàâäéèêëîïôùûüæœ")
+
+    def _is_gibberish_input(s: str) -> bool:
+        if not s:
+            return True
+        sl = s.lower()
+        # Whitelisted short answers
+        if sl in _VALID_SHORT:
+            return False
+        # Contains digits → likely meaningful (time, amount, slot)
+        if any(c.isdigit() for c in s):
+            return False
+        # Contains Arabic → meaningful
+        if any('؀' <= c <= 'ۿ' for c in s):
+            return False
+        # Pure punctuation / whitespace only
+        if all(not c.isalnum() for c in s):
+            return True
+        # Single char (not digit, not whitelisted above)
+        if len(s) == 1:
+            return True
+        # 2-5 chars: no Latin vowel AND all alpha → keyboard mash ("hj", "qsd", "zrx")
+        if 2 <= len(s) <= 5 and s.replace("'", "").replace("-", "").isalpha():
+            if not any(c in _VOWELS for c in sl):
+                return True
+        # Repeated single char ("aaaa", "zzz", "!!!!")
+        if len(set(sl)) == 1:
+            return True
+        return False
+
+    if _is_gibberish_input(_s):
         _rephrase = {
             "darija": "Ma fhemtch mzyan. Tqdar t3awd tkteb su2alek b-soura okhra?",
-            "fr":     "Je n'ai pas bien compris. Pourriez-vous reformuler votre question ?",
-            "en":     "I didn't quite understand that. Could you rephrase your question?",
-            "ar":     "لم أفهم جيداً. هل يمكنك إعادة صياغة سؤالك؟",
+            "fr":     "Je n'ai pas bien compris votre message. Pourriez-vous reformuler votre demande ?",
+            "en":     "I didn't clearly understand your message. Could you rephrase your request?",
+            "ar":     "لم أفهم رسالتك بشكل واضح. هل يمكنك إعادة صياغة طلبك؟",
         }
         return _rephrase.get(langue, _rephrase["fr"])
+
+    # ══════════════════════════════════════════════════════════
+    # STEP 0c : Urgences bancaires — priorité absolue (RULE 3)
+    # Carte perdue, fraude, phishing, compte bloqué → hotline avant tout
+    # ══════════════════════════════════════════════════════════
+    _urgent_card = [
+        "perdu ma carte", "carte perdue", "carte volee", "carte volée",
+        "carte bloquee", "carte bloquée", "perdu la carte",
+        "ma carte est perdue", "j ai perdu ma carte", "jai perdu ma carte",
+        "ma carte est bloquee", "ma carte est bloquée", "vol de carte",
+        "carte disparue", "carte vole",
+    ]
+    _urgent_fraud = [
+        "fraude", "fraude bancaire", "virement inconnu", "operation inconnue",
+        "opération inconnue", "transaction inconnue", "paiement inconnu",
+        "mouvement suspect", "transaction suspecte", "debit inconnu",
+        "argent disparu", "argent vole", "argent volé", "vol sur mon compte",
+        "piratage", "pirate", "piraté", "phishing", "faux sms",
+        "sms frauduleux", "lien frauduleux", "fausse banque",
+        "ils ont eu mes donnees", "donnees volees", "identite volee",
+        "j ai pas fait ce virement", "j'ai pas fait", "j ai pas autorise",
+    ]
+    _urgent_account = [
+        "compte bloque", "compte bloqué", "compte inaccessible",
+        "je peux pas acceder", "acces bloque", "compte suspendu",
+        "virement bloque", "paiement bloque", "application bloquee",
+        "compte msdoud", "compte msdod", "hsab msdud", "compte ferme",
+    ]
+
+    if any(p in msg_lower for p in _urgent_card):
+        _urgence_reps = {
+            "fr": ("C'est urgent — appelez **0800 00 11 00** maintenant (gratuit, 24h/7j) "
+                   "pour bloquer votre carte immédiatement. "
+                   "Vous pouvez aussi vous rendre dans n'importe quelle agence Al Barid Bank avec votre CIN. "
+                   "Est-ce que la carte est déjà bloquée, ou faut-il agir maintenant ?"),
+            "ar": ("هذا أمر عاجل — اتصل بـ **0800 00 11 00** الآن (مجاني، 24/7) لحجب بطاقتك فوراً. "
+                   "يمكنك أيضاً زيارة أي وكالة Al Barid Bank مع بطاقة التعريف. "
+                   "هل البطاقة محجوبة أم تحتاج للتصرف الآن؟"),
+            "en": ("This is urgent — call **0800 00 11 00** right now (free, 24/7) to block your card. "
+                   "You can also visit any Al Barid Bank branch with your national ID. "
+                   "Has the card been blocked yet, or do you need to act now?"),
+            "darija": ("Hada 7al daba — 3ayet 3la **0800 00 11 00** daba (blach, 24/7) "
+                       "bach t7ujub carte dyalek f-l-7in. "
+                       "T9der kman tmchi l-ay agence d-Al Barid Bank m3a CIN dyalek. "
+                       "Wach carte mhujuba wla khask t3mel chi 7aja daba?"),
+        }
+        return _urgence_reps.get(langue, _urgence_reps["fr"])
+
+    if any(p in msg_lower for p in _urgent_fraud):
+        _fraud_reps = {
+            "fr": ("⚠️ Signalez immédiatement au **0800 00 11 00** (gratuit, 24h/7j). "
+                   "Ne cliquez sur aucun lien reçu par SMS ou email. "
+                   "Conservez toutes les preuves (SMS, relevés, captures d'écran) — elles sont indispensables pour la plainte. "
+                   "Votre compte peut être temporairement gelé pour protection en attendant l'enquête."),
+            "ar": ("⚠️ أبلغ فوراً على **0800 00 11 00** (مجاني، 24/7). "
+                   "لا تضغط على أي رابط وصلك. "
+                   "احتفظ بكل الأدلة (رسائل، كشوف) لتقديم الشكوى."),
+            "en": ("⚠️ Report this immediately to **0800 00 11 00** (free, 24/7). "
+                   "Do not click any links you received. "
+                   "Keep all evidence (SMS, statements, screenshots) — essential for the complaint."),
+            "darija": ("⚠️ Bleg daba 3la **0800 00 11 00** (blach, 24/7). "
+                       "Ma t9der 3la ay lien wsellek. "
+                       "Khli 3andek les preuves (SMS, releves) — ghad t7tajhom l-plaint."),
+        }
+        return _fraud_reps.get(langue, _fraud_reps["fr"])
+
+    if any(p in msg_lower for p in _urgent_account):
+        _account_reps = {
+            "fr": ("Appelez le **0800 00 11 00** (gratuit, 24h/7j) — ils peuvent débloquer votre compte "
+                   "ou vous expliquer la raison du blocage. "
+                   "Vous pouvez aussi passer en agence avec votre CIN pour une résolution immédiate. "
+                   "Qu'est-ce qui se passe exactement — vous ne pouvez pas retirer, payer, ou accéder à l'appli ?"),
+            "ar": ("اتصل بـ **0800 00 11 00** (مجاني، 24/7) — يمكنهم رفع الحجب أو توضيح السبب. "
+                   "يمكنك أيضاً زيارة وكالتك مع بطاقة التعريف لحل سريع."),
+            "en": ("Call **0800 00 11 00** (free, 24/7) — they can unblock your account or explain why it's blocked. "
+                   "You can also visit your branch with your CIN for immediate resolution. "
+                   "What exactly is the issue — can't withdraw, pay, or access the app?"),
+            "darija": ("3ayet 3la **0800 00 11 00** (blach, 24/7) — ghadi yft7u compte dyalek wla yshrhulak l-sabab. "
+                       "T9der kman tmchi l-agence m3a CIN dyalek. "
+                       "Chno b-dab9 — ma t9der t7el, t9la3, wla tdkhol l-application?"),
+        }
+        return _account_reps.get(langue, _account_reps["fr"])
 
     # ══════════════════════════════════════════════════════════
     # STEP 1 : Salutation pure
@@ -545,21 +679,79 @@ def repondre_chat(msg: str, engines: dict) -> str:
             "chno nota", "chno note", "c koi b", "c quoi b",
             "ach ma3na", "ma3na had", "explain note", "chno bb",
             "chno b+", "chno b-", "nota abb", "note abb",
+            # French triggers
+            "veut dire quoi b", "ca veut dire quoi b", "c'est quoi b",
+            "c est quoi b", "que signifie b", "signifie b+", "signifie b-",
         ]
         if any(t in msg_lower for t in _note_triggers) or intent == "note_abb":
             abb = sc.get("abb") or {}
             note = abb.get("note", "")
             if note:
                 expl = _expliquer_note_abb(note, langue)
+                _rdv_suffix = _rdv_continuation(langue) if st.session_state.get("_rdv_interrupted_step", 0) > 0 else ""
+                if _rdv_suffix:
+                    st.session_state["_rdv_interrupted_step"] = 0
                 reps = {
                     "darija": (f"Nota ABB dyalek hiya **{note}**. {expl}\n"
-                               f"Bghiti n3awnek t7sna?"),
+                               f"Bghiti n3awnek t7sna?{_rdv_suffix}"),
                     "fr":     (f"Votre note ABB est **{note}**. {expl}\n"
-                               f"Voulez-vous qu'on l'améliore ensemble ?"),
+                               f"Voulez-vous qu'on l'améliore ensemble ?{_rdv_suffix}"),
                     "en":     (f"Your ABB rating is **{note}**. {expl}\n"
-                               f"Would you like to improve it?"),
+                               f"Would you like to improve it?{_rdv_suffix}"),
                     "ar":     (f"تنقيطك ABB هو **{note}**. {expl}\n"
-                               f"هل تريد تحسينه؟"),
+                               f"هل تريد تحسينه؟{_rdv_suffix}"),
+                }
+                return reps.get(langue, reps["fr"])
+
+        # ── EXPLICATION TAUX D'ENDETTEMENT ────────────────────
+        # "ca veut dire quoi 13.8" / "ca veut dire quoi mon taux d endettement"
+        _taux_expl_q = [
+            "veut dire", "signifie", "ca veut", "que veut",
+            "ça veut", "c'est quoi", "c est quoi",
+            "what does", "what is", "explain",
+        ]
+        _taux_expl_ctx = [
+            "taux d'endettement", "taux endettement", "endettement",
+            "taux de", "13.", "14.", "15.", "16.", "17.", "18.", "19.", "20.",
+            "21.", "22.", "23.", "24.", "25.", "26.", "27.", "28.", "29.",
+            "30.", "31.", "32.", "33.", "34.", "35.",
+        ]
+        if (any(q in msg_lower for q in _taux_expl_q) and
+                any(c in msg_lower for c in _taux_expl_ctx) and
+                "b+" not in msg_lower and "b-" not in msg_lower):
+            _ted_raw = cli.get("taux_endettement", 0)
+            try:
+                _ted_raw = float(_ted_raw)
+            except (TypeError, ValueError):
+                _ted_raw = 0.0
+            _ted_pct = _ted_raw if _ted_raw > 1 else _ted_raw * 100
+            _rev_ted = float(cli.get("revenu_mensuel_MAD", 0))
+            if _ted_pct > 0:
+                if _ted_pct <= 40:
+                    _status_fr = (f"vous êtes **bien en dessous** de la limite légale de 40% "
+                                  f"— c'est l'un des points les plus forts de votre dossier")
+                    _status_ar = "أنت بعيد عن الحد الأقصى 40% — نقطة قوية جداً في ملفك"
+                    _status_en = f"you're well below the 40% legal limit — one of the strongest points in your file"
+                    _status_drj = f"nta machi 7ta l 40% — hada 7ayyed bzzaf f dossier dyalek"
+                else:
+                    _gap = _ted_pct - 40
+                    _status_fr = (f"vous dépassez de **{_gap:.1f}%** la limite de 40% "
+                                  f"fixée par Bank Al-Maghrib — c'est l'obstacle principal à régler")
+                    _status_ar = f"تتجاوز الحد الأقصى 40% بمقدار {_gap:.1f}% — هذا هو العائق الرئيسي"
+                    _status_en = f"you're {_gap:.1f}% over the 40% Bank Al-Maghrib limit — the main obstacle to resolve"
+                    _status_drj = f"nta fot l 40% b {_gap:.1f}% — had l-mochkil l-kbir li khasna n7ello"
+                _rdv_sfx = _rdv_continuation(langue) if st.session_state.get("_rdv_interrupted_step", 0) > 0 else ""
+                if _rdv_sfx:
+                    st.session_state["_rdv_interrupted_step"] = 0
+                reps = {
+                    "fr":     (f"{_ted_pct:.1f}% veut dire que votre mensualité représente "
+                               f"{_ted_pct:.1f}% de votre salaire mensuel — {_status_fr}.{_rdv_sfx}"),
+                    "ar":     (f"{_ted_pct:.1f}% تعني أن قسطك الشهري يمثل "
+                               f"{_ted_pct:.1f}% من راتبك — {_status_ar}.{_rdv_sfx}"),
+                    "en":     (f"{_ted_pct:.1f}% means your monthly repayment "
+                               f"takes up {_ted_pct:.1f}% of your salary — {_status_en}.{_rdv_sfx}"),
+                    "darija": (f"{_ted_pct:.1f}% ka3ni l-qist dyalek kayan fih "
+                               f"{_ted_pct:.1f}% men dakhl dyalek — {_status_drj}.{_rdv_sfx}"),
                 }
                 return reps.get(langue, reps["fr"])
 
@@ -641,6 +833,11 @@ def repondre_chat(msg: str, engines: dict) -> str:
             "max li t9dro", "mablagh maximum", "montant maximum",
             "ch7al te3twni", "shhal te3twni", "ch7al n9der nakhod",
             "combien pouvez", "montant max", "maximum que",
+            # RULE 2: French "how much can I borrow?" patterns
+            "je peux prendre combien", "combien je peux", "combien puis-je",
+            "combien puis je", "prendre combien", "emprunter combien",
+            "je peux emprunter", "je peux obtenir combien", "combien pourrais",
+            "augmenter le montant", "augmenter mon montant", "augmentar",
         ]
         if any(t in msg_lower for t in _montant_max_triggers) or intent == "montant_max":
             revenu  = float(cli.get("revenu_mensuel_MAD", 0))
@@ -667,6 +864,158 @@ def repondre_chat(msg: str, engines: dict) -> str:
                 }
                 return reps.get(langue, reps["fr"])
 
+        # ── SIMULATIONS AVANCÉES ─────────────────────────────
+        # "si je réduis", "si mon salaire", "durée optimale", "co-emprunteur"
+        # → calculer et répondre avec de vrais chiffres (RULE 2 + RULE 6)
+        _sim_rev     = float(cli.get("revenu_mensuel_MAD", 0))
+        _sim_dur     = int(cli.get("duree_credit_mois", 0)) or 60
+        _sim_mont    = float(cli.get("montant_credit_mad", 0))
+        _sim_ted_raw = float(cli.get("taux_endettement", 0))
+        _sim_ted_pct = _sim_ted_raw if _sim_ted_raw > 1 else _sim_ted_raw * 100
+        _sim_age     = float(cli.get("age_ans") or cli.get("age_actuel") or 0)
+
+        # ── Scenario: "si je réduis de / à X MAD" ──────────
+        import re as _re_sim
+        _reduire_match = _re_sim.search(
+            r'(?:r[ée]duis?|baisse?|diminu|moins|n9[ae]s)\w*\s+'
+            r'(?:de\s+)?(\d[\d\s]*(?:\.\d+)?)\s*(?:mad|dh|dirham)?',
+            msg_lower, _re_sim.IGNORECASE
+        )
+        if not _reduire_match:
+            _reduire_match = _re_sim.search(
+                r'(\d[\d\s]{2,8})\s*(?:mad|dh)?\s*(?:de moins|en moins|de r[ée]duction)',
+                msg_lower, _re_sim.IGNORECASE
+            )
+        if _reduire_match and _sim_rev > 0 and _sim_dur > 0:
+            try:
+                _delta = float(_reduire_match.group(1).replace(" ", ""))
+                _new_mont = _sim_mont - _delta
+                if _new_mont > 0:
+                    _new_mens  = _new_mont / _sim_dur
+                    _new_ted   = (_new_mens / _sim_rev) * 100
+                    _ok_str    = "✓ sous la limite" if _new_ted <= 40 else "⚠ encore au-dessus"
+                    reps = {
+                        "fr": (f"Si vous réduisez de **{_delta:,.0f} MAD**, "
+                               f"le nouveau montant serait **{_new_mont:,.0f} MAD** "
+                               f"— mensualité : {_new_mens:,.0f} MAD, "
+                               f"taux d'endettement : **{_new_ted:.1f}%** ({_ok_str} des 40%). "
+                               f"Voulez-vous qu'on explore cette option ?"),
+                        "darija": (f"Ila n9esti b **{_delta:,.0f} MAD**, "
+                                   f"l-mablagh jdid ghadi ykun **{_new_mont:,.0f} MAD** "
+                                   f"— qist: {_new_mens:,.0f} MAD, nssba: **{_new_ted:.1f}%** ({_ok_str}). "
+                                   f"Bghiti n3awdo b had l-mablagh?"),
+                        "ar": (f"إذا خفضت بـ **{_delta:,.0f} درهم**، "
+                               f"المبلغ الجديد سيكون **{_new_mont:,.0f} درهم** "
+                               f"— القسط: {_new_mens:,.0f} درهم، نسبة المديونية: **{_new_ted:.1f}%** ({_ok_str})."),
+                        "en": (f"If you reduce by **{_delta:,.0f} MAD**, "
+                               f"the new amount would be **{_new_mont:,.0f} MAD** "
+                               f"— payment: {_new_mens:,.0f} MAD/month, "
+                               f"debt ratio: **{_new_ted:.1f}%** ({_ok_str} of 40%)."),
+                    }
+                    return reps.get(langue, reps["fr"])
+            except (ValueError, ZeroDivisionError):
+                pass
+
+        # ── Scenario: "si mon salaire passe à / augmente à X" ──
+        _salaire_match = _re_sim.search(
+            r'(?:salaire|revenu|dakhl|salary|income)\s*'
+            r'(?:passe?s?\s*[àa]|augmente\s*[àa]|devient?|sera|serait|di|tkun)\s*'
+            r'(\d[\d\s]{2,8})\s*(?:mad|dh|dirham)?',
+            msg_lower, _re_sim.IGNORECASE
+        )
+        if not _salaire_match:
+            _salaire_match = _re_sim.search(
+                r'(\d[\d\s]{2,8})\s*(?:mad|dh)\s*'
+                r'(?:de salaire|de revenu|dakhl|d\'augmentation)',
+                msg_lower, _re_sim.IGNORECASE
+            )
+        if _salaire_match and _sim_mont > 0 and _sim_dur > 0:
+            try:
+                _new_rev   = float(_salaire_match.group(1).replace(" ", ""))
+                _cur_mens  = _sim_mont / _sim_dur
+                _new_ted   = (_cur_mens / _new_rev) * 100
+                _new_max   = _new_rev * 0.40 * _sim_dur
+                _ok_str    = "✓ sous la limite de 40%" if _new_ted <= 40 else f"⚠ encore à {_new_ted:.1f}%"
+                reps = {
+                    "fr": (f"Avec un salaire de **{_new_rev:,.0f} MAD/mois**, "
+                           f"votre taux d'endettement serait **{_new_ted:.1f}%** ({_ok_str}). "
+                           f"Et votre capacité d'emprunt maximum passerait à **{_new_max:,.0f} MAD** "
+                           f"sur {_sim_dur} mois."),
+                    "darija": (f"B dakhl dyal **{_new_rev:,.0f} MAD/chhour**, "
+                               f"nssba d-dyun dyalek ghadya tkun **{_new_ted:.1f}%** ({_ok_str}). "
+                               f"Mablagh max dyalek ghadi ywsal l **{_new_max:,.0f} MAD**."),
+                    "ar": (f"براتب **{_new_rev:,.0f} درهم/شهر**، "
+                           f"ستصبح نسبة مديونيتك **{_new_ted:.1f}%** ({_ok_str}). "
+                           f"وحدّك الأقصى سيصل إلى **{_new_max:,.0f} درهم**."),
+                    "en": (f"With a salary of **{_new_rev:,.0f} MAD/month**, "
+                           f"your debt ratio would be **{_new_ted:.1f}%** ({_ok_str}). "
+                           f"Your maximum borrowing capacity would reach **{_new_max:,.0f} MAD** "
+                           f"over {_sim_dur} months."),
+                }
+                return reps.get(langue, reps["fr"])
+            except (ValueError, ZeroDivisionError):
+                pass
+
+        # ── Scenario: "durée optimale" ────────────────────────
+        _duree_opt_triggers = [
+            "durée optimale", "duree optimale", "meilleure durée", "quelle durée",
+            "durée idéale", "duree ideale", "combien de mois", "mudda mzyana",
+            "ash l-mudda", "optimal duration", "best duration",
+        ]
+        if any(t in msg_lower for t in _duree_opt_triggers) and _sim_rev > 0 and _sim_mont > 0:
+            _mens_max_opt = _sim_rev * 0.40
+            _dur_min      = max(12, int(_sim_mont / _mens_max_opt) + 1)
+            _age_dur_max  = int((60 - _sim_age) * 12) if _sim_age > 0 else 300
+            _dur_max      = min(300, _age_dur_max)
+            _dur_opt      = min(_dur_max, max(_dur_min, _sim_dur))
+            _mens_opt     = _sim_mont / _dur_opt if _dur_opt > 0 else 0
+            _ted_opt      = (_mens_opt / _sim_rev) * 100 if _sim_rev > 0 else 0
+            reps = {
+                "fr": (f"Pour votre montant de {_sim_mont:,.0f} MAD avec votre revenu de {_sim_rev:,.0f} MAD/mois, "
+                       f"la durée minimum pour rester sous 40% est **{_dur_min} mois**. "
+                       f"Sur **{_dur_opt} mois**, votre mensualité serait {_mens_opt:,.0f} MAD "
+                       f"— taux d'endettement : {_ted_opt:.1f}%. "
+                       f"Quelle durée préférez-vous ?"),
+                "darija": (f"L-mablagh dyalek {_sim_mont:,.0f} MAD m3a dakhl {_sim_rev:,.0f} MAD, "
+                           f"l-mudda l-d9i9a bach tbqa t7t 40% hiya **{_dur_min} chhour**. "
+                           f"3la **{_dur_opt} chhour**: qist {_mens_opt:,.0f} MAD — nssba {_ted_opt:.1f}%."),
+                "ar": (f"لمبلغ {_sim_mont:,.0f} درهم براتب {_sim_rev:,.0f} درهم/شهر، "
+                       f"الحد الأدنى للمدة للبقاء تحت 40% هو **{_dur_min} شهراً**. "
+                       f"على **{_dur_opt} شهراً**: قسط {_mens_opt:,.0f} درهم — نسبة {_ted_opt:.1f}%."),
+                "en": (f"For {_sim_mont:,.0f} MAD with your income of {_sim_rev:,.0f} MAD/month, "
+                       f"the minimum term to stay under 40% is **{_dur_min} months**. "
+                       f"Over **{_dur_opt} months**: payment {_mens_opt:,.0f} MAD — ratio {_ted_opt:.1f}%."),
+            }
+            return reps.get(langue, reps["fr"])
+
+        # ── Scenario: "co-emprunteur / caution" ───────────────
+        _co_triggers = [
+            "co-emprunteur", "co emprunteur", "coemprunteur",
+            "conjoint", "avec quelqu'un", "avec ma femme", "avec mon mari",
+            "avec mon père", "avec ma mère", "garant", "caution",
+            "modawin", "kafil", "kafala", "avec un garant",
+        ]
+        if any(t in msg_lower for t in _co_triggers) and _sim_rev > 0:
+            reps = {
+                "fr": ("Un co-emprunteur permet de combiner les deux revenus pour le calcul du taux d'endettement. "
+                       "Par exemple, si votre co-emprunteur gagne 5 000 MAD/mois, votre revenu combiné serait "
+                       f"{_sim_rev:,.0f} + 5 000 = {_sim_rev + 5000:,.0f} MAD — et votre capacité d'emprunt augmenterait significativement. "
+                       "Quelle est la situation de votre co-emprunteur potentiel (revenu stable, CDI) ?"),
+                "darija": ("Co-emprunteur ka3ni n7sesbu l-qist 3la dakhl dyal jouj. "
+                           f"Ila dakhl l-modawin dyalek 5 000 MAD, l-dakhl l-majmu3 ghadi ykun {_sim_rev + 5000:,.0f} MAD "
+                           "— l-mablagh li t9dro t9edro 3lih ghadi yzid bzzaf. "
+                           "Ash l-7al dyal had l-modawin (3andu CDI, dakhl mwakked)?"),
+                "ar": ("المقترض المشارك يتيح جمع الدخلين لحساب نسبة المديونية. "
+                       f"مثلاً إذا كان دخله 5,000 درهم، يصبح الدخل المجمع {_sim_rev + 5000:,.0f} درهم "
+                       "وستزداد قدرتك الاقتراضية بشكل ملحوظ. "
+                       "ما وضع المقترض المشارك المحتمل؟"),
+                "en": ("A co-borrower allows combining both incomes for the debt ratio calculation. "
+                       f"For example, if they earn 5,000 MAD/month, your combined income would be {_sim_rev + 5000:,.0f} MAD "
+                       "and your borrowing capacity would increase significantly. "
+                       "What is the co-borrower's financial situation (stable income, permanent contract)?"),
+            }
+            return reps.get(langue, reps["fr"])
+
         # ── CHANGER TYPE CRÉDIT ───────────────────────────────
         _change_triggers = [
             "wach ila 7ewelt", "ila beddelt naw3", "7ewwel l istihlaki",
@@ -692,25 +1041,40 @@ def repondre_chat(msg: str, engines: dict) -> str:
             }
             return reps.get(langue, reps["fr"])
 
-        # ── SIMULATION ───────────────────────────────────────
-        # Toute demande de simulation (changer montant, durée, salaire) →
-        # inviter à utiliser le bouton "Nouvelle simulation" déjà présent dans l'interface.
+        # ── SIMULATION — RULE 2: calculer, jamais rediriger vers un bouton ──
         if intent == "simulation":
-            reps = {
-                "darija": ("Wakha! Bach tsimuli b-mablagh wla mudda jdida, "
-                           "n9der l-bouton **Simulation Jdida** l-li kayn f-l-bas — "
-                           "l-conseiller dyalek ghadi yra dossier dyalek l-jdid u y3tik jawab dqiq."),
-                "fr":     ("Bien sûr ! Pour tester un nouveau montant ou une nouvelle durée, "
-                           "utilisez le bouton **Nouvelle simulation** ci-dessous — "
-                           "votre conseiller examinera ensuite la demande mise à jour."),
-                "en":     ("Sure! To test a new amount or duration, "
-                           "use the **New Simulation** button below — "
-                           "your advisor will review the updated request."),
-                "ar":     ("بالطبع! لاختبار مبلغ أو مدة جديدة، "
-                           "استخدم زر **محاكاة جديدة** أدناه — "
-                           "سيراجع مستشارك الطلب المحدث ويعطيك إجابة دقيقة."),
-            }
-            return reps.get(langue, reps["fr"])
+            _rev_sim  = float(cli.get("revenu_mensuel_MAD", 0))
+            _dur_cur  = int(cli.get("duree_credit_mois", 0)) or 60
+            _mont_cur = float(cli.get("montant_credit_mad", 0))
+            if _rev_sim > 0:
+                _mens_max  = _rev_sim * 0.40
+                _mont_max_cur = _mens_max * _dur_cur
+                # Durée alternative utile pour contexte
+                _dur_alt = 84 if _dur_cur <= 60 else 60
+                _mont_max_alt = _mens_max * _dur_alt
+                reps = {
+                    "darija": (f"B dakhl dyalek ({_rev_sim:,.0f} MAD/chhour), "
+                               f"mensualité maximum dyalek hiya **{_mens_max:,.0f} MAD** (7add 40%). "
+                               f"3la {_dur_cur} chhour: max **{_mont_max_cur:,.0f} MAD** — "
+                               f"3la {_dur_alt} chhour: max **{_mont_max_alt:,.0f} MAD**. "
+                               f"Ash l-mablagh aw l-mudda li bghiti t9der 3lihom?"),
+                    "fr":     (f"Avec votre revenu de {_rev_sim:,.0f} MAD/mois, "
+                               f"votre mensualité maximum est **{_mens_max:,.0f} MAD** (limite de 40%). "
+                               f"Sur {_dur_cur} mois : max **{_mont_max_cur:,.0f} MAD** — "
+                               f"sur {_dur_alt} mois : max **{_mont_max_alt:,.0f} MAD**. "
+                               f"Quel montant ou quelle durée souhaitez-vous tester ?"),
+                    "en":     (f"With your income of {_rev_sim:,.0f} MAD/month, "
+                               f"your maximum monthly payment is **{_mens_max:,.0f} MAD** (40% cap). "
+                               f"Over {_dur_cur} months: max **{_mont_max_cur:,.0f} MAD** — "
+                               f"over {_dur_alt} months: max **{_mont_max_alt:,.0f} MAD**. "
+                               f"Which amount or duration do you want to test?"),
+                    "ar":     (f"بدخلك ({_rev_sim:,.0f} درهم/شهر)، "
+                               f"قسطك الأقصى هو **{_mens_max:,.0f} درهم** (حد 40%). "
+                               f"على {_dur_cur} شهر: أقصى **{_mont_max_cur:,.0f} درهم** — "
+                               f"على {_dur_alt} شهر: أقصى **{_mont_max_alt:,.0f} درهم**. "
+                               f"ما المبلغ أو المدة التي تريد اختبارهما؟"),
+                }
+                return reps.get(langue, reps["fr"])
 
         # ── INSULTE / FRUSTRATION ────────────────────────────
         _insult_markers = [
@@ -814,13 +1178,86 @@ def repondre_chat(msg: str, engines: dict) -> str:
                 }
                 return reps.get(langue, reps["fr"])
 
+        # ── ÉMOTION / FRUSTRATION ────────────────────────────────
+        if intent == "emotion_frustration":
+            reps = {
+                "darija": ("Fahmt lik wa normal tzhar haka. "
+                           "Dossier dyalek mhemm w kayn 7lul. "
+                           "Golili ash bghiti n3awlk bih."),
+                "fr":     ("Je comprends votre frustration, et c'est tout à fait légitime. "
+                           "Votre dossier mérite une vraie attention. "
+                           "Que souhaitez-vous explorer ensemble ?"),
+                "en":     ("I completely understand your frustration. "
+                           "Your file deserves proper attention — I'm here for that. "
+                           "What would you like to explore?"),
+                "ar":     ("أفهم إحساسك تماماً، وهذا طبيعي. "
+                           "ملفك مهم ونحن هنا لمساعدتك. "
+                           "أخبرني ماذا تريد أن نستكشف معاً."),
+            }
+            return reps.get(langue, reps["fr"])
+
+        # ── INFO BANCAIRE GÉNÉRALE ────────────────────────────────
+        if intent == "info_bancaire":
+            reps = {
+                "darija": ("L-ma3lumat 3la les produits (comptes, taux, services) "
+                           "kawtlhom f agence wla f albaridbank.ma. "
+                           "Bghiti n3awnek t7jez rdv?"),
+                "fr":     ("Pour les informations sur nos produits (comptes, taux, services), "
+                           "contactez votre agence Al Barid Bank ou visitez albaridbank.ma. "
+                           "Souhaitez-vous prendre rendez-vous ?"),
+                "en":     ("For details on our products (accounts, rates, services), "
+                           "contact your Al Barid Bank branch or visit albaridbank.ma. "
+                           "Would you like to schedule an appointment?"),
+                "ar":     ("للمعلومات التفصيلية حول منتجاتنا (حسابات، أسعار، خدمات)، "
+                           "تواصل مع وكالتك أو زُر albaridbank.ma. "
+                           "هل تريد المساعدة في حجز موعد؟"),
+            }
+            return reps.get(langue, reps["fr"])
+
+        # ── DIFFÉRENCE TYPES DE CRÉDIT ────────────────────────────
+        if intent == "difference_credit":
+            reps = {
+                "darija": ("Credit immo hwa bach tshri dar wla appartement — mudda twila w mablagh kbir. "
+                           "Credit istihlaki hwa bach des projets (tomobile, travaux) — mudda q9ira. "
+                           "Bghiti nsimuli wa7d menhom?"),
+                "fr":     ("Le crédit immobilier finance l'achat d'un bien (maison, appartement) "
+                           "sur une longue durée avec des montants élevés. "
+                           "Le crédit consommation finance des projets personnels sur une durée plus courte. "
+                           "Souhaitez-vous simuler l'un ou l'autre ?"),
+                "en":     ("Home loans finance property purchases at higher amounts over longer terms. "
+                           "Consumer credit finances personal projects over shorter terms. "
+                           "Would you like to simulate either?"),
+                "ar":     ("القرض العقاري يموّل شراء عقار بمبالغ كبيرة على مدة طويلة. "
+                           "القرض الاستهلاكي يموّل مشاريع شخصية (سيارة، أشغال) بمدة أقصر. "
+                           "هل تريد محاكاة أحدهما؟"),
+            }
+            return reps.get(langue, reps["fr"])
+
         # ══════════════════════════════════════════════════════
         # RDV — WORKFLOW 6 ÉTAPES
         # ══════════════════════════════════════════════════════
+
+        # RULE 0/6: Interrompre le flow RDV si l'utilisateur pose une question hors-sujet.
+        # "general" est retiré de _rdv_intents pour qu'une question non reconnue
+        # réinitialise le flow au lieu de le laisser continuer à tort.
+        _rdv_question_interrupt = [
+            "veut dire", "c'est quoi", "que signifie", "ca veut",
+            "b+", "b-", " bb ", "taux d'endettement", "taux endettement",
+            "note abb", "pourquoi ma note", "combien puis", "shhal",
+        ]
+        _rdv_pre_interrupt_step = 0
+        if st.session_state.get("_rdv_step", 0) > 0 and any(
+            p in msg_lower for p in _rdv_question_interrupt
+        ):
+            _rdv_pre_interrupt_step = st.session_state.get("_rdv_step", 0)
+            st.session_state["_rdv_step"] = 0
+            st.session_state["_rdv_interrupted_step"] = _rdv_pre_interrupt_step
+
         rdv_step = st.session_state.get("_rdv_step", 0)
 
-        # Reset si l'utilisateur change de sujet
-        _rdv_intents = {"rdv", "agence", "general", "confirmation",
+        # Reset si l'utilisateur change de sujet (sans "general" — une question
+        # non identifiée doit interrompre le flow, pas le laisser avancer)
+        _rdv_intents = {"rdv", "agence", "confirmation",
                         "note_abb", "etat_dossier", "montant_max"}
         if intent not in _rdv_intents and rdv_step > 0:
             st.session_state["_rdv_step"] = 0
@@ -965,11 +1402,42 @@ def repondre_chat(msg: str, engines: dict) -> str:
 
         # ÉTAPE 4 — Créneau choisi → demander téléphone
         if rdv_step == 4:
+            # Guard : nouvelle question sur agence → ne pas traiter comme créneau
+            _question_markers_step4 = [
+                "wach kayna", "fin kayna", "wfin kayna", "wain kayna",
+                "is there", "y a-t-il", "wach fih",
+            ]
+            if any(k in msg_lower for k in _question_markers_step4):
+                # agence déjà résolu par mgr.analyser() (avec normalisation accents)
+                st.session_state["_rdv_step"]       = 2
+                st.session_state["_rdv_agence"]     = agence
+                st.session_state["_rdv_agence_idx"] = (
+                    AGENCES.index(agence) if agence in AGENCES else 0
+                )
+                adr = agence["adresse"]
+                con = agence["conseiller"]
+                hor = agence.get("horaires", "Lun–Ven 08h30–16h30")
+                reps = {
+                    "darija": (f"L-agence f had l-mintaqa: **{agence['nom']}** — {adr}.\n"
+                               f"L-conseiller: {con}. Khdimna: {hor}.\n"
+                               f"Bghiti t7jez rdv f had l-agence?"),
+                    "ar":     (f"أقرب فرع في هذه المنطقة: **{agence['nom']}** — {adr}.\n"
+                               f"مستشارك: {con}. أوقات: {hor}.\n"
+                               f"هل تريد حجز موعد في هذا الفرع؟"),
+                    "fr":     (f"L'agence dans cette zone : **{agence['nom']}** — {adr}.\n"
+                               f"Conseiller : {con}. Horaires : {hor}.\n"
+                               f"Souhaitez-vous prendre rendez-vous ici ?"),
+                    "en":     (f"Branch in that area: **{agence['nom']}** — {adr}.\n"
+                               f"Advisor: {con}. Hours: {hor}.\n"
+                               f"Would you like to book an appointment here?"),
+                }
+                return reps.get(langue, reps["fr"])
+
             slots  = st.session_state.get("_rdv_slots", ())
             chosen = msg.strip()
-            # Store chosen slot
+            # Store chosen slot — require meaningful match (length > 2) to avoid "a" matching everything
             for s in (slots or []):
-                if any(part in msg_lower for part in s.lower().split()):
+                if any(len(part) > 2 and part in msg_lower for part in s.lower().split()):
                     chosen = s
                     break
             st.session_state["_rdv_creneau"] = chosen
@@ -1138,6 +1606,15 @@ def repondre_chat(msg: str, engines: dict) -> str:
                              if m["role"] == "assistant"]
                 if last_bots and rep.strip() == last_bots[-1].strip():
                     rep = None
+            # Low-confidence detection: réponse trop courte (<30 chars) ou
+            # contient des placeholders non résolus (ex: [X], [montant])
+            if rep:
+                import re as _re_lc
+                _has_placeholder = bool(_re_lc.search(r'\[(?:X|montant|revenu|taux|durée|duree|N)\]',
+                                                       rep, _re_lc.IGNORECASE))
+                _too_short = len(rep.strip()) < 30
+                if _has_placeholder or _too_short:
+                    rep = None  # force fallback local
             if rep:
                 # Patcher les valeurs vides laissées par le LLM
                 rep = _patch_valeurs_vides(rep, cli)

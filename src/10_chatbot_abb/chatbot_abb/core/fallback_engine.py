@@ -225,10 +225,26 @@ INTENTS = {
 
 def classifier_intention(message: str) -> str:
     msg = message.lower()
+
+    # Guard : ne pas classer upload_confirm si c'est une question sur les documents
+    _question_markers = [
+        "wach", "chno", "ash", "kifach", "?", "tkafi", "lazmin",
+        "khasni njib", "achmen", "what", "which", "do i need",
+        "est-ce que", "faut-il", "ma3nahou",
+    ]
+    _is_question = any(m in msg for m in _question_markers)
+
     scores = {intent: 0 for intent in INTENTS}
     for intent, mots in INTENTS.items():
         scores[intent] = sum(1 for m in mots if m in msg)
     best = max(scores, key=scores.get)
+
+    # Si c'est une question ET l'intent détecté est upload_confirm → reclasser en document
+    if _is_question and best == 'upload_confirm':
+        scores_alt = {k: v for k, v in scores.items() if k != 'upload_confirm'}
+        alt_best = max(scores_alt, key=scores_alt.get)
+        return alt_best if scores_alt[alt_best] > 0 else 'document'
+
     return best if scores[best] > 0 else 'general'
 
 
@@ -437,17 +453,14 @@ TEMPLATES = {
                   "remember to bring the originals.",
     },
 
-    # ── General ───────────────────────────────────────────────────
+    # ── General — réponses directes, jamais de zombie fallback ───
     'general': {
-        'fr':     "Je suis là pour vous accompagner dans votre demande. "
-                  "Pouvez-vous préciser votre question pour que je "
-                  "puisse vous répondre au mieux ?",
-        'darija': "Ana hna besh n3awnek f-t-talab dyalek. "
-                  "9oliya mazyan ash bghit t3ref bach njawbek mzyan.",
-        'ar':     "أنا هنا لمساعدتك في طلبك. هل يمكنك توضيح سؤالك؟",
-        'en':     "I'm here to help with your application. "
-                  "Could you clarify your question so I can "
-                  "answer you better?",
+        'fr':     "Dites-moi ce que vous souhaitez savoir sur votre dossier "
+                  "— décision, documents, note, montant, ou prise de rendez-vous.",
+        'darija': "Goliya ash bghiti t3ref — l-qarar, l-wra9, la nota, l-mablagh, wla rdv.",
+        'ar':     "أخبرني ما الذي تريد معرفته — القرار، الوثائق، التنقيط، المبلغ، أو حجز موعد.",
+        'en':     "Let me know what you'd like to know about your file "
+                  "— decision, documents, rating, amount, or booking an appointment.",
     },
 }
 
