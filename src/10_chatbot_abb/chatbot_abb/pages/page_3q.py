@@ -16,7 +16,11 @@ from ui.format_utils       import format_anciennete
 
 def page_3q(engines: dict):
     render_header()
-    champs = st.session_state.champs
+    champs = st.session_state.get('champs') or {}
+
+    _debug_keys = ['age_ans', 'revenu_mensuel_MAD', 'anciennete_emploi_ans', 'anciennete_bancaire_ans',
+                   'csp_abb', 'CODE_GENDER', 'CNT_FAM_MEMBERS', 'EXT_SOURCE_MEAN']
+    print("[PAGE_3Q] Profil champs chargé :", {k: champs.get(k) for k in _debug_keys})
 
     _, col, _ = st.columns([1, 2.2, 1])
     with col:
