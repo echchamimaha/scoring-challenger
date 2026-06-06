@@ -7,6 +7,7 @@ import streamlit as st
 from ui.translations import t, sync_langue, init_lang
 from ui.components import render_chat_fab
 from ui.helpers import repondre_chat
+from core.scoring_pipeline import DATA_DIR
 
 
 _HERO_H1 = {
@@ -35,28 +36,17 @@ _NAV = {
 # ══════════════════════════════════════════════════════════════════════
 #  DATASET
 # ══════════════════════════════════════════════════════════════════════
-def _find_data_dir():
-    cur = os.path.dirname(os.path.abspath(__file__))
-    for _ in range(12):
-        if os.path.isfile(os.path.join(cur, "data", "X_test.csv")):
-            return os.path.join(cur, "data")
-        cur = os.path.dirname(cur)
-    return None
+_DF_CACHE = {}
 
-
-@st.cache_data(show_spinner=False)
 def _load_df():
-    data_dir = _find_data_dir()
-    if data_dir is None:
-        return None
-    df = pd.read_csv(os.path.join(data_dir, "X_test.csv"))
-    ids_path = os.path.join(data_dir, "X_test_ids.csv")
-    if os.path.isfile(ids_path):
-        ids_df = pd.read_csv(ids_path)
-        df["SK_ID_CURR"] = ids_df["SK_ID_CURR"].values
-    else:
-        df["SK_ID_CURR"] = range(100009, 100009 + len(df))
-    return df
+    if "loaded" not in _DF_CACHE:
+        path = os.path.join(DATA_DIR, "application_train_features.csv")
+        df = pd.read_csv(path)
+        if "tt est SK_ID_CURR" in df.columns:
+            df = df.rename(columns={"tt est SK_ID_CURR": "SK_ID_CURR"})
+        df["SK_ID_CURR"] = df["SK_ID_CURR"].astype(int)
+        _DF_CACHE["loaded"] = df
+    return _DF_CACHE["loaded"]
 
 
 def _valider_client(id_raw: str) -> bool:

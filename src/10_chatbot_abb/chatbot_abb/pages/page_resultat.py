@@ -892,6 +892,25 @@ div[class*="st-key-banner_btn_row"] [data-testid="stDownloadButton"] button:acti
         c1, c2, c3 = st.columns([1, 1, 1])
         with c1:
             if st.button(f"↩ {t('btn_resimuler')}", key='top_resimuler', use_container_width=True):
+                _sc = st.session_state.get("scoring_context") or st.session_state.get("last_sc") or sc
+                _client = _sc.get("client", {}) if _sc else {}
+                if _client:
+                    st.session_state.champs = {
+                        "revenu_mensuel_MAD":      _client.get("revenu_mensuel_MAD", 0),
+                        "age_ans":                 _client.get("age_ans", 0),
+                        "anciennete_emploi_ans":   _client.get("anciennete_emploi_ans", 0),
+                        "anciennete_bancaire_ans": _client.get("anciennete_bancaire_ans", 0),
+                        "CODE_GENDER":             _client.get("CODE_GENDER", "M"),
+                        "csp_abb":                 _client.get("csp_abb", ""),
+                        "profession_groupe_immo":  _client.get("profession_groupe_immo", ""),
+                        "profession_groupe_conso": _client.get("profession_groupe_conso", ""),
+                        "activite_groupe_conso":   _client.get("activite_groupe_conso", ""),
+                        "CNT_FAM_MEMBERS":         _client.get("CNT_FAM_MEMBERS", 2),
+                        "EXT_SOURCE_MEAN":         _client.get("EXT_SOURCE_MEAN", 0.5),
+                        "SKIP_SCORE_1":            _client.get("SKIP_SCORE_1", 0.5),
+                        "SKIP_SCORE_2":            _client.get("SKIP_SCORE_2", 0.5),
+                        "flag_ext1_disponible":    _client.get("flag_ext1_disponible", 0),
+                    }
                 st.session_state.page = 'form_3q'; st.rerun()
         with c2:
             if st.button(f"💬 {t('btn_conseiller')}", key='top_conseiller', use_container_width=True):

@@ -166,6 +166,7 @@ def _lancer_demo(mode):
         sc = executer_scoring_complet(DEMOS[mode])
     did = f"DEMO-{mode}-{random.randint(1000,9999)}"
     sauvegarder_dossier(did, sc, DEMOS[mode])
+    st.session_state.champs = dict(DEMOS[mode])
     st.session_state.scoring = sc
     st.session_state.dossier_id = did
     st.session_state.page = "resultat"
@@ -742,6 +743,7 @@ def _soumettre(age, type_emploi, revenu, anc_sel, foyer,
 
     did = st.session_state.get("form_dossier_num", f"ABB-2026-{random.randint(10000, 99999)}")
     sauvegarder_dossier(did, sc, champs)
+    st.session_state.champs = champs
     st.session_state.scoring = sc
     st.session_state.dossier_id = did
 
