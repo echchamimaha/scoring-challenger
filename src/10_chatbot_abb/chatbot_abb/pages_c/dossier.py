@@ -509,8 +509,12 @@ def _tab_shap(d: dict):
 # ══════════════════════════════════════════════════════════════════════
 def _tab_documents(d: dict):
     dossier_id = d.get("id", "")
+
     try:
-        from core.ocr_handler import lire_fichiers_dossier
+        from core.ocr_handler import (
+            lire_fichiers_dossier,
+            extraire_texte_ocr
+        )
         fichiers = lire_fichiers_dossier(dossier_id) or []
     except Exception:
         fichiers = []
@@ -518,50 +522,193 @@ def _tab_documents(d: dict):
     if not fichiers:
         base_path = os.path.join(
             os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-            "shared", "uploads", dossier_id
+            "shared",
+            "uploads",
+            dossier_id
         )
+
         if os.path.exists(base_path):
             for nom_f in os.listdir(base_path):
                 chemin = os.path.join(base_path, nom_f)
-                fichiers.append({"nom": nom_f, "chemin": chemin,
-                                 "type_doc": "Document", "confiance": None, "texte": ""})
+
+                fichiers.append({
+                    "nom": nom_f,
+                    "chemin": chemin,
+                    "type_doc": "Document",
+                    "confiance": None,
+                    "texte": ""
+                })
 
     if not fichiers:
         st.info("Aucun document déposé par le client pour ce dossier.")
         return
 
     st.markdown(f"**{len(fichiers)} document(s) reçu(s)**")
+
+
+    
+    
+    documents_attendus = {
+        "CIN": False,
+        "Bulletin de salaire": 0,
+        "Attestation de travail": False,
+        "Relevé de compte": False,
+    }
+
     for f in fichiers:
-        nom_f  = f.get("nom", "Fichier")
+
+        nom_f = f.get("nom", "Fichier")
         type_f = f.get("type_doc", "?")
-        conf   = f.get("confiance")
-        texte  = f.get("texte", "")
+
+        if type_f == "CIN":
+            documents_attendus["CIN"] = True
+
+        elif type_f == "Bulletin de salaire":
+            documents_attendus["Bulletin de salaire"] += 1
+
+        elif type_f == "Attestation de travail":
+            documents_attendus["Attestation de travail"] = True
+
+        elif type_f == "Relevé de compte":
+            documents_attendus["Relevé de compte"] = True
+
+        conf = f.get("confiance")
+        texte = f.get("texte", "")
         chemin = f.get("chemin", "")
 
+    # OCR enrichi
+        ocr_data = {}
+
+        if chemin and os.path.exists(chemin):
+            try:
+                ocr_data = extraire_texte_ocr(chemin)
+            except Exception:
+                pass
+
         col_info, col_conf = st.columns([3, 1])
+
         with col_info:
             st.markdown(f"**{nom_f}** — `{type_f}`")
+
         with col_conf:
             if conf is not None:
                 color = "#0A7540" if conf > 60 else "#B45309"
-                st.markdown(f"<span style='color:{color};font-size:12px;'>Confiance OCR: {conf}%</span>",
-                            unsafe_allow_html=True)
 
+                st.markdown(
+                    f"<span style='color:{color};font-size:12px;'>Confiance OCR : {conf}%</span>",
+                    unsafe_allow_html=True
+                )
+
+        # Affichage document
         if chemin and os.path.exists(chemin):
-            ext = chemin.lower().split(".")[-1]
-            if ext in ("png", "jpg", "jpeg", "webp"):
-                col_img, _ = st.columns([2, 3])
-                with col_img:
-                    st.image(chemin, caption=nom_f, width="stretch")
-            elif ext == "pdf":
-                with open(chemin, "rb") as fobj:
-                    st.download_button(f"📥 Télécharger {nom_f}", data=fobj.read(),
-                                       file_name=nom_f, mime="application/pdf", key=f"dl_{nom_f}")
-        if texte and texte.strip():
-            with st.expander(f"📄 Texte extrait — {nom_f}"):
-                st.code(texte, language=None)
-        st.markdown("---")
 
+            ext = chemin.lower().split(".")[-1]
+
+            if ext in ("png", "jpg", "jpeg", "webp"):
+
+                col_img, _ = st.columns([2, 3])
+
+                with col_img:
+                    st.image(
+                            chemin,
+                            caption=nom_f,
+                            width="stretch"
+                        )
+
+            elif ext == "pdf":
+
+                with open(chemin, "rb") as fobj:
+
+                    st.download_button(
+                            f"📥 Télécharger {nom_f}",
+                            data=fobj.read(),
+                            file_name=nom_f,
+                            mime="application/pdf",
+                            key=f"dl_{nom_f}"
+                        )
+
+            # ──────────────────────────────────────
+        # Champs métier OCR
+        # ──────────────────────────────────────
+
+        champs = ocr_data.get("champs_metier", {})
+
+        if champs:
+
+            st.markdown("##### 🔎 Informations extraites")
+
+            labels = {
+                "salaire_net": "💰 Salaire net",
+                "employeur": "🏢 Employeur",
+                "date_bulletin": "📅 Date bulletin",
+                "numero_cin": "🪪 Numéro CIN",
+                "date_naissance": "🎂 Date naissance",
+                "solde": "💳 Solde",
+                "poste": "💼 Poste"
+            }
+
+            for cle, valeur in champs.items():
+
+                st.markdown(
+                    f"**{labels.get(cle, cle)} :** {valeur}"
+                )
+
+        # ──────────────────────────────────────
+        # Incohérences documentaires
+        # ──────────────────────────────────────
+
+        incoherences = ocr_data.get("incoherences", [])
+
+        if incoherences:
+
+            st.error("⚠️ Incohérences documentaires détectées")
+
+            for inc in incoherences:
+
+                st.markdown(
+                    f"- {inc['champ']} : déclaré {inc['declare']} / document {inc['document']} (écart {inc['ecart']})"
+                )
+
+        # Texte OCR brut
+
+        if texte and texte.strip():
+
+            with st.expander(
+                f"📄 Texte extrait — {nom_f}"
+            ):
+                st.code(
+                    texte,
+                    language=None
+                )
+
+        st.markdown("---")
+    st.subheader("📋 Vérification du dossier")
+
+    score = 0
+
+    if documents_attendus["CIN"]:
+        score += 25
+
+    if documents_attendus["Bulletin de salaire"] >= 3:
+        score += 25
+
+    if documents_attendus["Attestation de travail"]:
+        score += 25
+
+    if documents_attendus["Relevé de compte"]:
+        score += 25
+
+    st.progress(score / 100)
+
+    st.metric(
+        "Complétude dossier",
+        f"{score}%"
+    )
+
+    if score == 100:
+        st.success("✅ Dossier documentaire complet")
+    else:
+        st.warning("⚠️ Certaines pièces justificatives sont manquantes")
 
 # ══════════════════════════════════════════════════════════════════════
 #  ONGLET 4 — CONVERSATION

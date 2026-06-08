@@ -8,6 +8,7 @@ Visible depuis app_conseiller.py
 import os, json
 from datetime import datetime
 import os
+from unittest import result
 import pytesseract
  
 # Chemins possibles du binaire Tesseract sur Windows
@@ -178,9 +179,19 @@ def extraire_texte_ocr(chemin_fichier: str) -> dict:
             confidences = [int(c) for c in data['conf'] if c != '-1']
             confiance   = sum(confidences) / len(confidences) / 100 if confidences else 0
 
-            result['texte']    = texte.strip()
-            result['confiance']= round(confiance, 2)
-            result['type_doc'] = _detecter_type_doc(texte)
+            
+            result['texte']     = texte.strip()
+            result['confiance'] = round(confiance, 2)
+            result['type_doc']  = _detecter_type_doc(texte)
+
+            infos_metier = extraire_champs_metier(
+                texte=texte,
+                type_doc=result['type_doc']
+        )
+
+            result['champs_metier'] = infos_metier.get('champs', {})
+            result['incoherences']  = infos_metier.get('incoherences', [])
+       
         except ImportError:
             result['texte'] = "(pytesseract non installé — pip install pytesseract pillow)"
         except Exception as e:
@@ -196,9 +207,18 @@ def extraire_texte_ocr(chemin_fichier: str) -> dict:
                     page.extract_text() or ''
                     for page in reader.pages
                 )
-            result['texte']    = texte.strip()
-            result['confiance']= 0.90 if texte.strip() else 0.0
-            result['type_doc'] = _detecter_type_doc(texte)
+                  
+            result['texte']     = texte.strip()
+            result['confiance'] = 0.90 if texte.strip() else 0.0
+            result['type_doc']  = _detecter_type_doc(texte)
+
+            infos_metier = extraire_champs_metier(
+                texte=texte,
+                type_doc=result['type_doc']
+            )
+
+            result['champs_metier'] = infos_metier.get('champs', {})
+            result['incoherences']  = infos_metier.get('incoherences', [])
         except Exception as e:
             result['texte'] = f"(Erreur PDF : {e})"
 
@@ -242,3 +262,122 @@ def _maj_manifest(dossier_id: str, nom_fichier: str,
     path = os.path.join(_uploads_dir(dossier_id), 'manifest.json')
     with open(path, 'w', encoding='utf-8') as f:
         json.dump(manifest, f, ensure_ascii=False, indent=2)
+
+def extraire_champs_metier(texte: str, type_doc: str, revenu_declare: float = 0) -> dict:
+    """
+    Extrait les champs métier selon le type de document.
+    Compare avec les données déclarées si disponibles.
+    """
+    import re
+    champs = {}
+    incoherences = []
+
+    if type_doc == "Bulletin de salaire":
+        # Salaire net
+        match = re.search(
+            r'(?:salaire\s*net|net\s*à\s*payer|net\s*imposable)[^\d]*(\d[\d\s]{2,})',
+            texte, re.IGNORECASE
+        )
+        if match:
+            salaire_str = match.group(1).replace(" ", "")
+            try:
+                salaire = float(salaire_str)
+                champs["salaire_net"] = salaire
+                # Détection incohérence
+                if revenu_declare > 0:
+                    diff = abs(salaire - revenu_declare) / revenu_declare
+                    if diff > 0.15:  # 15% de tolérance
+                        incoherences.append({
+                            "champ": "Salaire",
+                            "declare": f"{revenu_declare:,.0f} MAD",
+                            "document": f"{salaire:,.0f} MAD",
+                            "ecart": f"{diff*100:.0f}%"
+                        })
+            except Exception:
+                pass
+
+        # Employeur
+        match = re.search(
+            r'(?:employeur|société|entreprise|etablissement)[^\n:]*[:\s]+([A-Z][^\n]{3,40})',
+            texte, re.IGNORECASE
+        )
+        if match:
+            champs["employeur"] = match.group(1).strip()
+
+        # Date bulletin
+        match = re.search(
+            r'(?:période|mois|bulletin)[^\n]*(\d{2}[/\-]\d{4}|\w+\s+\d{4})',
+            texte, re.IGNORECASE
+        )
+        if match:
+            champs["date_bulletin"] = match.group(1).strip()
+
+
+
+
+    elif type_doc == "CIN":
+        # Numéro CIN marocain
+        match = re.search(
+            r'\b([A-Z]{1,2}[O0-9]{5,9})\b',
+            texte.upper()
+        )
+
+        if match:
+            cin = match.group(1)
+
+            # Correction OCR : O → 0
+            if len(cin) > 1:
+                cin = cin[0] + cin[1:].replace("O", "0")
+
+            champs["numero_cin"] = cin
+
+        # Date naissance
+        match = re.search(
+            r'\b(\d{2}[/\-.]\d{2}[/\-.]\d{4})\b',
+            texte
+        )
+
+        if match:
+            champs["date_naissance"] = match.group(1)
+
+
+
+    elif type_doc == "Relevé de compte":
+        # Solde
+        match = re.search(
+            r'(?:solde|balance|total)[^\d]*(\d[\d\s]{2,}(?:[.,]\d{2})?)',
+            texte, re.IGNORECASE
+        )
+        if match:
+            champs["solde"] = match.group(1).replace(" ", "")
+
+        # Banque
+        match = re.search(
+            r'(?:banque|bank|crédit)[^\n]*([A-Z][^\n]{3,30})',
+            texte, re.IGNORECASE
+        )
+        if match:
+            champs["banque"] = match.group(1).strip()
+
+    elif type_doc == "Attestation de travail":
+        # Employeur
+        match = re.search(
+            r'(?:société|entreprise|employeur)[^\n:]*[:\s]+([A-Z][^\n]{3,40})',
+            texte, re.IGNORECASE
+        )
+        if match:
+            champs["employeur"] = match.group(1).strip()
+
+        # Poste
+        match = re.search(
+            r'(?:poste|fonction|qualité|titre)[^\n:]*[:\s]+([A-Z][^\n]{3,40})',
+            texte, re.IGNORECASE
+        )
+        if match:
+            champs["poste"] = match.group(1).strip()
+
+    return {
+        "champs":        champs,
+        "incoherences":  incoherences,
+        "nb_champs":     len(champs),
+    }
