@@ -13,6 +13,7 @@ gère le flow RDV et le transfert conseiller.
 """
 
 import re
+import unicodedata
 from datetime import datetime, timedelta
 
 # ── Phrases interdites — à ne jamais répéter ──────────────────
@@ -85,6 +86,14 @@ CRENEAUX = [
     "Jeudi 09h00", "Jeudi 10h30", "Jeudi 15h00",
     "Vendredi 09h00", "Vendredi 10h00",
 ]
+
+
+def _normaliser_texte(texte: str) -> str:
+    """Lowercase + strip accents for fuzzy matching (Ain Sebaâ → ain sebaa)."""
+    return ''.join(
+        c for c in unicodedata.normalize('NFD', texte.lower())
+        if unicodedata.category(c) != 'Mn'
+    )
 
 
 def prochain_creneaux_reels(n: int = 4) -> list:
@@ -180,6 +189,14 @@ class ConversationManager:
         if msg_actuel and any(k in msg_actuel.lower() for k in doc_mots):
             return "aucun"
 
+        # Si le message est une nouvelle question (pas une réponse à un créneau) → reset
+        question_reset_mots = [
+            "wach kayna", "fin kayna", "wfin kayna", "wain kayna",
+            "chno kayna", "is there", "y a-t-il",
+        ]
+        if msg_actuel and any(k in msg_actuel.lower() for k in question_reset_mots):
+            return "aucun"
+
         all_text   = " ".join(hist_bot[-6:] + hist_user[-6:]).lower()
         recent_usr = " ".join(hist_user[-2:]).lower()
 
@@ -207,14 +224,14 @@ class ConversationManager:
         return "aucun"
 
     def _agence_mentionnee(self, texte: str) -> dict:
-        texte_l = texte.lower()
+        texte_norm = _normaliser_texte(texte)
         for agence in AGENCES:
-            if agence["quartier"] in texte_l:
+            if _normaliser_texte(agence["quartier"]) in texte_norm:
                 return agence
         # Rabat et quartiers connus
-        if any(k in texte_l for k in ["rabat", "hay riad", "agdal", "souissi", "yaacoub mansour"]):
+        if any(k in texte_norm for k in ["rabat", "hay riad", "agdal", "souissi", "yaacoub mansour"]):
             return AGENCES[4]
-        if any(k in texte_l for k in ["casa", "casablanca", "dar bida"]):
+        if any(k in texte_norm for k in ["casa", "casablanca", "dar bida"]):
             return AGENCES[0]
         # Villes sans agence mock → agence par défaut (Belvedère)
         return AGENCES[0]
@@ -321,6 +338,10 @@ class ConversationManager:
                 "sabab", "trefdo", "rafdo", "rfduli", "rfd liya",
                 "khlatkom", "3lach ma9belo", "chno sabab", "ma9blo",
                 "3lach rfduli", "3lach rafdo", "chno khla",
+                # BUG5: "lash" / "mrafad" Darija variants missed
+                "lash", "mrafad", "marfud", "ma9belech", "ma 9belech",
+                "rfdoni", "rfduli", "3lach ma qbeluni",
+                "لماذا رفض", "لماذا رُفض",
             ],
 
             "amelioration": [
@@ -333,6 +354,9 @@ class ConversationManager:
                 "n9es", "nbeddel", "nbedel", "beddel",
                 "wach n9es", "wach nzid mudda", "wach nbedel",
                 "n9les mablagh", "nzid l-mudda",
+                # "wach kayn walo" = is there anything / any solution?
+                "wach kayn walo", "kayn walo", "walo f credit",
+                "wach kayn chi 7aja", "kayn chi 7al",
             ],
 
             "simulation": [
@@ -343,6 +367,10 @@ class ConversationManager:
                 "ila tlebt", "ila n9es", "ila nzid", "ila bghit",
                 "ne9der nakhod", "nakhodha", "nakhod credit",
                 "wach ila", "ila 9lest", "ila beddelt",
+                # Darija "si j'augmente / si je réduis"
+                "ila zdt", "ila 9lest", "wach n9dar nzid",
+                "si j augmente", "si je prends", "si je réduis",
+                "si je reduis",
             ],
 
             "conseiller": [
@@ -359,6 +387,11 @@ class ConversationManager:
             "explication": [
                 "3lach", "chre7", "kifach", "ach ma3na", "pourquoi",
                 "explain", "what is", "3laxh",
+                "chno ma3na", "ma3na taux", "kesay",
+                # French explanation patterns
+                "veut dire", "ca veut dire", "ça veut dire",
+                "que signifie", "qu'est-ce que", "c'est quoi",
+                "what does", "what is the meaning",
             ],
 
             # ── Nouveaux intents Wave 2 ───────────────────────────
@@ -367,6 +400,11 @@ class ConversationManager:
                 "note abb", "la note", "ma3na nota", "ma3na b+", "ma3na bb",
                 "chno ma3na b", "explain note", "c'est quoi b+",
                 "chno hwa b-", "hada b+ chno",
+                "chno hiya nota", "chno had nota", "ma3na b-",
+                # French note patterns
+                "veut dire quoi b", "ca veut dire quoi b", "c'est quoi b",
+                "que signifie b+", "que signifie b-", "signifie b",
+                "b+ ca veut", "b- ca veut",
             ],
 
             "etat_dossier": [
@@ -388,6 +426,95 @@ class ConversationManager:
                 "montant maximum", "mablagh maximum", "9adesh momkin",
                 "9adash t3tini", "ach momkin takhodou", "te3twni", "ch7al t3twni",
                 "max momkin", "9swa ma momkin", "max mablagh",
+                # French patterns for "how much can I borrow?"
+                "je peux prendre combien", "combien je peux",
+                "combien puis-je", "combien puis je", "prendre combien",
+                "emprunter combien", "je peux emprunter", "je peux obtenir combien",
+                "augmenter le montant", "augmenter mon montant",
+                "combien pourrais-je", "combien peut-on",
+                # Darija "ch7al" patterns
+                "ch7al", "ch7al te3twni", "combien max", "montant max",
+            ],
+
+            # ── Nouveaux intents Wave 3 ───────────────────────────
+            "emotion_frustration": [
+                "injustice", "ma3ndha confiance", "ma3ndha 7ta confiance",
+                "ghir injustice", "tbanali", "had l-7kaya",
+                "rfduli w machi khayb", "hada ghir", "ma 3awnto",
+                "mach 3adl", "c injuste", "c'est injuste",
+            ],
+
+            "info_bancaire": [
+                "taux d'interet", "taux d'intérêt", "les taux d'",
+                "compte epargne", "compte courant", "kaynin comptes",
+                "fin l-atm", "atm 9rib", "chno huma les taux",
+                "distributeur automatique",
+            ],
+
+            "difference_credit": [
+                "farq bin istihlaki", "l-farq bin", "difference entre",
+                "istihlaki w immo", "istihlaki wla immo",
+                "as7al men immo", "as7al men istihlaki", "chno l-farq",
+                "farq bin credit", "credit immo wla",
+            ],
+
+            # ── Nouveaux intents Wave 4 ───────────────────────────
+            "contestation": [
+                "contester", "contestation", "recours", "faire appel",
+                "mediateur", "réclamation crédit", "formulaire reclamation",
+                "délai contestation", "30 jours", "loi 09-08",
+                "bkam.ma", "wach nqder ncontesti", "w9t lcontesti",
+                "كيف أطعن", "حق الطعن",
+            ],
+
+            "taux_interet": [
+                "taux d'intérêt", "taux d interet", "taux annuel", "teg",
+                "taeg", "taux effectif", "combien le taux", "taux de credit",
+                "interest rate", "nssba d lfa2ida",
+            ],
+
+            "ted_direct": [
+                "mon ted", "ted est", "quel est mon taux d endettement",
+                "mon taux d endettement", "taux d endettement de combien",
+                "نسبة المديونية", "نسبة الالتزام", "نسبة مديونيتي",
+                "ما هي نسبة", "nssba d dyun dyali",
+            ],
+
+            "mensualite_directe": [
+                "mensualité sera de combien", "la mensualité sera",
+                "ma mensualité sera", "combien sera ma mensualité",
+                "شحال هي القسط", "قسطي الشهري", "ما هو القسط الشهري",
+            ],
+
+            "annuler_demande": [
+                "annuler ma demande", "annuler le dossier", "retirer ma demande",
+                "cancel my application", "إلغاء طلبي", "أريد إلغاء",
+            ],
+
+            "signer_contrat": [
+                "signer le contrat", "je veux signer", "sign the contract",
+                "توقيع العقد", "أريد التوقيع",
+            ],
+
+            "remboursement_anticipe": [
+                "rembourser en avance", "remboursement anticipé", "solder",
+                "payer par avance", "pénalité remboursement", "early repayment",
+                "9da bakor", "khlass bakor", "remboursement avant terme",
+            ],
+
+            "deblocage_fonds": [
+                "déblocage fonds", "quand virement", "quand argent",
+                "prochaine étape", "après accord", "délai virement",
+                "combien de jours", "wach wsal l-flus", "imta ghadi twsal",
+                "délai déblocage",
+            ],
+
+            "profil_special": [
+                "fonctionnaire", "fonction publique", "posef",
+                "retraite", "retraité", "pension", "mre",
+                "marocain résidant", "credit fonctionnaire", "salaflik fonctionnaire",
+                "salaflik", "c'est quoi salaflik", "c'est quoi posef",
+                "متقاعد", "أنا متقاعد", "mta9a3d", "mta9aed",
             ],
         }
 

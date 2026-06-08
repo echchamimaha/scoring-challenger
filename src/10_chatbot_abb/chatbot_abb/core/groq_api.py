@@ -19,6 +19,7 @@ from core.darija_safety     import filtrer_reponse, simplifier_proba, simplifier
 from core.groq_system_prompt import get_system_prompt
 from ui.format_utils         import format_anciennete as _fmt_anc
 
+
 _fallback     = FallbackEngine()
 _rag_instance = None  # singleton — chargé une seule fois
 
@@ -146,6 +147,13 @@ def _construire_contexte(decision, shap_v, cli, docs, ctx_rag, lang) -> str:
     if revenu > 0:
         lines.append(f"[Revenu mensuel] {revenu:,.0f} MAD")
         lines.append(f"[Mensualité max possible] {revenu * 0.40:,.0f} MAD/mois")
+    else:
+        # GARDE ANTI-HALLUCINATION : revenu absent → interdire toute invention
+        lines.append(
+            "[Revenu mensuel] ⚠ NON RENSEIGNÉ — "
+            "NE PAS INVENTER de valeur. "
+            "Demander au client de préciser son salaire mensuel net."
+        )
     if mens > 0:
         lines.append(f"[Mensualité calculée] {mens:,.0f} MAD/mois")
     if ted_pct > 0:
@@ -164,12 +172,14 @@ def _construire_contexte(decision, shap_v, cli, docs, ctx_rag, lang) -> str:
         except Exception:
             pass
 
-    # SHAP simplifié — sans valeurs numériques brutes
+    # SHAP simplifié avec indices d'impact relatif (%)
     # DÉDUPLICATION : on n'ajoute jamais deux fois la même phrase
     if shap_v:
         from core.darija_safety import simplifier_shap_variable
         risques = [v for v in shap_v if v.get("direction") == "RISQUE"]
         prot    = [v for v in shap_v if v.get("direction") == "PROTECTEUR"]
+        # Impact relatif : normalise les valeurs SHAP absolues en % (0–100)
+        _total_abs = sum(abs(float(v.get("shap_value", 0))) for v in shap_v) or 1.0
         if risques:
             lines.append("[Points à améliorer]:")
             phrases_vues = set()
@@ -177,7 +187,8 @@ def _construire_contexte(decision, shap_v, cli, docs, ctx_rag, lang) -> str:
                 phrase = simplifier_shap_variable(
                     v["feature"], "RISQUE", float(v["shap_value"]), lang)
                 if phrase and phrase not in phrases_vues:
-                    lines.append(f"  • {phrase}")
+                    impact_pct = abs(float(v["shap_value"])) / _total_abs * 100
+                    lines.append(f"  • {phrase} (impact: {impact_pct:.0f}%)")
                     phrases_vues.add(phrase)
         if prot:
             lines.append("[Points positifs]:")
@@ -186,7 +197,8 @@ def _construire_contexte(decision, shap_v, cli, docs, ctx_rag, lang) -> str:
                 phrase = simplifier_shap_variable(
                     v["feature"], "PROTECTEUR", float(v["shap_value"]), lang)
                 if phrase and phrase not in phrases_vues_prot:
-                    lines.append(f"  • {phrase}")
+                    impact_pct = abs(float(v["shap_value"])) / _total_abs * 100
+                    lines.append(f"  • {phrase} (impact: {impact_pct:.0f}%)")
                     phrases_vues_prot.add(phrase)
 
     if raisons:

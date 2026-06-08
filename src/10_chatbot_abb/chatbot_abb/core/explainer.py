@@ -249,6 +249,30 @@ def expliquer_variable(
                         return f"عمرك في نهاية القرض ({val}) يتجاوز الحد الأقصى 60 سنة"
                     if lang == "en":
                         return f"Your age at credit end ({val}) exceeds the 60-year limit"
+            elif feature == "anciennete_emploi_ans":
+                anc = cd.get("anciennete_emploi_ans")
+                if anc is not None:
+                    try:
+                        anc_f = float(anc)
+                        mois  = int(round(anc_f * 12))
+                        anc_str = (
+                            f"**{mois} mois**" if anc_f < 1
+                            else f"**{anc_f:.1f} an{'s' if anc_f >= 2 else ''}**"
+                        )
+                        if lang == "fr":
+                            return (f"Votre ancienneté en emploi est de {anc_str}, "
+                                    f"inférieure au minimum requis de 1 an")
+                        if lang == "darija":
+                            return (f"A9damiya dyalek f-l-khidma hiya {anc_str} "
+                                    f"— aqal men sna li kat7tab l-bank")
+                        if lang == "ar":
+                            return (f"أقدميتك في العمل {anc_str} "
+                                    f"— أقل من الحد الأدنى المطلوب سنة كاملة")
+                        if lang == "en":
+                            return (f"Your employment seniority is {anc_str}, "
+                                    f"below the required 1-year minimum")
+                    except (TypeError, ValueError):
+                        pass
 
         return base
 
@@ -276,6 +300,7 @@ def generer_explication_complete(
     note    = client_data.get("note_abb", "N/A")
     montant = float(client_data.get("montant_credit_mad", 0))
     revenu  = float(client_data.get("revenu_mensuel_MAD", 0))
+    duree   = int(client_data.get("duree_credit_mois", 0) or 0)
     ted     = float(client_data.get("taux_endettement", 0))
 
     vars_risque = [v for v in variables_critiques if v.get("direction") == "RISQUE"]
@@ -311,16 +336,25 @@ def generer_explication_complete(
                 expl = expliquer_variable(v["feature"], "PROTECTEUR", "darija", client_data)
                 lines.append(f"  • {expl}")
 
-        # Suggestion
+        # Suggestion + montant_max
         if decision in ("REFUSE", "ALERTE") and vars_risque:
             top_risque = vars_risque[0]["feature"]
-            if top_risque == "taux_endettement":
-                diff_mad = int((ted - 0.40) * revenu * 12)
-                lines.append(f"\nIla bghiti t7sn dossier: t9der t9less l-mablagh b {abs(diff_mad):,} MAD bach taux d'endettement ymchi taht 40%.")
-            elif top_risque == "anciennete_emploi_ans":
+            if top_risque == "anciennete_emploi_ans":
                 lines.append("\nIla bghiti t7sn dossier: tsber sna f-l-khidma dakhi w 3awwed.")
             elif top_risque == "EXT_SOURCE_MEAN":
                 lines.append("\nIla bghiti t7sn dossier: jib attestation bonne conduite men bank okhra.")
+        if revenu > 0 and duree > 0:
+            montant_max = revenu * 0.40 * duree
+            if montant > 0 and montant_max < montant:
+                diff = montant - montant_max
+                lines.append(
+                    f"\nBach tpass 40%: 9oss **{diff:,.0f} MAD** "
+                    f"(mablagh max: **{montant_max:,.0f} MAD** 3la {duree} chhour)."
+                )
+            else:
+                lines.append(
+                    f"\nMablagh max li t9der tax{duree} chhour: **{montant_max:,.0f} MAD**."
+                )
 
         return "\n".join(lines)
 
@@ -344,6 +378,18 @@ def generer_explication_complete(
             lines.append("\nالعوامل الإيجابية:")
             for v in vars_prot[:2]:
                 lines.append(f"  • {expliquer_variable(v['feature'], 'PROTECTEUR', 'ar', client_data)}")
+        if decision in ("REFUSE", "ALERTE") and revenu > 0 and duree > 0:
+            montant_max = revenu * 0.40 * duree
+            if montant > 0 and montant_max < montant:
+                diff = montant - montant_max
+                lines.append(
+                    f"\nللتخفيض إلى 40%: خفّض المبلغ بـ **{diff:,.0f} درهم** "
+                    f"(الحد الأقصى: **{montant_max:,.0f} درهم** على {duree} شهرًا)."
+                )
+            else:
+                lines.append(
+                    f"\nالحد الأقصى للقرض على {duree} شهرًا: **{montant_max:,.0f} درهم**."
+                )
         return "\n".join(lines)
 
     elif lang == "en":
@@ -366,6 +412,18 @@ def generer_explication_complete(
             lines.append("\nPositive factors:")
             for v in vars_prot[:2]:
                 lines.append(f"  • {expliquer_variable(v['feature'], 'PROTECTEUR', 'en', client_data)}")
+        if decision in ("REFUSE", "ALERTE") and revenu > 0 and duree > 0:
+            montant_max = revenu * 0.40 * duree
+            if montant > 0 and montant_max < montant:
+                diff = montant - montant_max
+                lines.append(
+                    f"\nTo get under 40%: reduce the amount by **{diff:,.0f} MAD** "
+                    f"(max loan: **{montant_max:,.0f} MAD** over {duree} months)."
+                )
+            else:
+                lines.append(
+                    f"\nMaximum loan over {duree} months: **{montant_max:,.0f} MAD**."
+                )
         return "\n".join(lines)
 
     else:  # fr
@@ -390,11 +448,20 @@ def generer_explication_complete(
                 lines.append(f"  • {expliquer_variable(v['feature'], 'PROTECTEUR', 'fr', client_data)}")
         if decision in ("REFUSE", "ALERTE") and vars_risque:
             top = vars_risque[0]["feature"]
-            if top == "taux_endettement":
-                diff = int((ted - 0.40) * revenu * 12)
-                lines.append(f"\nPour améliorer votre dossier : réduire le montant de {abs(diff):,} MAD permettrait de passer sous le seuil de 40%.")
-            elif top == "anciennete_emploi_ans":
+            if top == "anciennete_emploi_ans":
                 lines.append("\nPour améliorer : attendre d'avoir 12 mois d'ancienneté et redéposer le dossier.")
+        if decision in ("REFUSE", "ALERTE") and revenu > 0 and duree > 0:
+            montant_max = revenu * 0.40 * duree
+            if montant > 0 and montant_max < montant:
+                diff = montant - montant_max
+                lines.append(
+                    f"\nPour passer sous 40% : réduire le montant de **{diff:,.0f} MAD** "
+                    f"(montant max recommandé : **{montant_max:,.0f} MAD** sur {duree} mois)."
+                )
+            else:
+                lines.append(
+                    f"\nMontant maximum sur {duree} mois : **{montant_max:,.0f} MAD**."
+                )
         return "\n".join(lines)
 
 
