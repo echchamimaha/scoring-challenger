@@ -31,12 +31,15 @@ REGEX_DONNEES_SENSIBLES = [
     re.compile(r'SHAP\s*[=+\-]?\s*[\d.]+', re.IGNORECASE),
     re.compile(r'seuil\s*[=:]\s*0?\.\d+', re.IGNORECASE),
     re.compile(r'marge\s*[=:]\s*[+\-]?[\d.]+\s*%?', re.IGNORECASE),
-    # Probabilités brutes : "67.3%", "proba dyal risque hiya 0.673"
-    re.compile(r"probabilit[eé]\s*(de\s+)?(d[eé]faut\s*)?[=:]\s*[\d.,]+\s*%?", re.IGNORECASE),
+    # Probabilités brutes dans contexte ML uniquement (explicitement labellisées)
+    re.compile(r"probabilit[eé]\w*\s*(?:de\s+(?:d[eé]faut\s*)?)?[=:]\s*[\d.,]+\s*%?", re.IGNORECASE),
     re.compile(r"proba\s+dyal\s+risque\s+hiya\s+[\d.,]+\s*%?", re.IGNORECASE),
     re.compile(r"l[-\s]?proba\s+\w+\s+[\d.,]+", re.IGNORECASE),
-    # Pourcentages bruts type "67.3%" hors contexte taux endettement
-    re.compile(r'\b\d{2,3}[.,]\d+\s*%(?!\s*(MAD|endettement|endett))', re.IGNORECASE),
+    # CORRECTIF : NE PAS filtrer les pourcentages de taux (58.3%, 41.7%, etc.)
+    # Supprimer UNIQUEMENT les probabilités de précision brute (2+ décimales ex: 67.32%)
+    # ou les valeurs décimales inférieures à 1 qui ressemblent à des PD-ML (0.673...)
+    re.compile(r'\b0\.\d{2,}\b(?!\s*(?:MAD|%|mois|ans))', re.IGNORECASE),  # 0.673 (PD décimal)
+    re.compile(r'\b\d{2,3}[.,]\d{2,}\s*%', re.IGNORECASE),                 # 67.32% (2+ décimales)
 ]
 
 # ══════════════════════════════════════════════════════════════
@@ -148,52 +151,144 @@ def simplifier_shap_variable(feature: str, direction: str, valeur: float, langue
 
     PHRASES = {
         "duree_credit_mois": {
-            "RISQUE":      {"darija": "muddat l-credit twila chwiya — hadi kayzid f lkhatar",
-                            "fr":     "la durée du crédit est longue — cela augmente le risque"},
-            "PROTECTEUR":  {"darija": "muddat l-credit mnasba  mzayan",
-                            "fr":     "la durée du crédit est bien calibrée"},
+            "RISQUE": {
+                "darija": "muddat l-credit twila chwiya — hadi kayzid f lkhatar",
+                "fr":     "la durée du crédit est longue — cela augmente le risque",
+                "ar":     "مدة القرض طويلة نسبياً — وهذا يزيد من المخاطر",
+                "en":     "the loan duration is long — this increases perceived risk",
+            },
+            "PROTECTEUR": {
+                "darija": "muddat l-credit mnasba mzayan",
+                "fr":     "la durée du crédit est bien calibrée",
+                "ar":     "مدة القرض مناسبة ومدروسة جيداً",
+                "en":     "the loan duration is well calibrated",
+            },
         },
         "taux_endettement": {
-            "RISQUE":      {"darija": "nissba dyal d-dyun dyalek 3alya — khasso n9elsso",
-                            "fr":     "votre taux d'endettement est élevé — il faut le réduire"},
-            "PROTECTEUR":  {"darija": "nissba dyal d-dyun dyalek mzyana",
-                            "fr":     "votre taux d'endettement est bien maîtrisé"},
+            "RISQUE": {
+                "darija": "nissba dyal d-dyun dyalek 3alya — khasso n9elsso",
+                "fr":     "votre taux d'endettement est élevé — il faut le réduire",
+                "ar":     "نسبة مديونيتك مرتفعة — يجب تخفيضها",
+                "en":     "your debt ratio is high — it needs to be reduced",
+            },
+            "PROTECTEUR": {
+                "darija": "nissba dyal d-dyun dyalek mzyana",
+                "fr":     "votre taux d'endettement est bien maîtrisé",
+                "ar":     "نسبة مديونيتك في حدود المعقول — هذا إيجابي",
+                "en":     "your debt ratio is well managed — this is positive",
+            },
         },
         "EXT_SOURCE_MEAN": {
-            "RISQUE":      {"darija": "l-historique dyalek f-d-dyun 9dim chwiya",
-                            "fr":     "votre historique de crédit est limité"},
-            "PROTECTEUR":  {"darija": "l-historique dyalek f-d-dyun mzyan bezzaf",
-                            "fr":     "votre historique de crédit est excellent"},
+            "RISQUE": {
+                "darija": "l-historique dyalek f-d-dyun 9dim chwiya",
+                "fr":     "votre historique de crédit est limité",
+                "ar":     "سجلك الائتماني الخارجي محدود أو غير متاح",
+                "en":     "your external credit history is limited or unavailable",
+            },
+            "PROTECTEUR": {
+                "darija": "l-historique dyalek f-d-dyun mzyan bezzaf",
+                "fr":     "votre historique de crédit est excellent",
+                "ar":     "سجلك الائتماني الخارجي ممتاز — ميزة كبيرة",
+                "en":     "your external credit history is excellent — a major asset",
+            },
         },
         "anciennete_emploi_ans": {
-            "RISQUE":      {"darija": "l-khedma dyalek mazal jdida chwiya — khasso ykoun andek 3am dyal a9damiya  kamla",
-                            "fr":     "votre ancienneté est insuffisante — 1 an requis"},
-            "PROTECTEUR":  {"darija": "l-9adimiya dyalek f-l-khidma mzyana bzaf",
-                            "fr":     "votre ancienneté professionnelle est un point fort"},
+            "RISQUE": {
+                "darija": "l-khedma dyalek mazal jdida chwiya — khasso ykoun andek 3am dyal a9damiya kamla",
+                "fr":     "votre ancienneté est insuffisante — 1 an requis",
+                "ar":     "أقدميتك في العمل غير كافية — يُشترط سنة على الأقل",
+                "en":     "your employment seniority is insufficient — 1 year required",
+            },
+            "PROTECTEUR": {
+                "darija": "l-9adimiya dyalek f-l-khidma mzyana bzaf",
+                "fr":     "votre ancienneté professionnelle est un point fort",
+                "ar":     "أقدميتك المهنية نقطة قوة في ملفك",
+                "en":     "your professional seniority is a strong point",
+            },
         },
         "AMT_GOODS_PRICE": {
-            "RISQUE":      {"darija": "taman d-dar aw l-bien 3ali chwiya mo9aranatan  m3a l-qard",
-                            "fr":     "la valeur du bien est élevée par rapport au crédit"},
-            "PROTECTEUR":  {"darija": "taman d-dar mnaseb mzayan m3a l-qard",
-                            "fr":     "la valeur du bien est cohérente avec le crédit"},
+            "RISQUE": {
+                "darija": "taman d-dar aw l-bien 3ali chwiya mo9aranatan m3a l-qard",
+                "fr":     "la valeur du bien est élevée par rapport au crédit",
+                "ar":     "قيمة العقار أو السلعة مرتفعة نسبياً مقارنة بالقرض",
+                "en":     "the property value is high relative to the loan amount",
+            },
+            "PROTECTEUR": {
+                "darija": "taman d-dar mnaseb mzayan m3a l-qard",
+                "fr":     "la valeur du bien est cohérente avec le crédit",
+                "ar":     "قيمة العقار متناسبة مع القرض المطلوب",
+                "en":     "the property value is consistent with the loan amount",
+            },
         },
         "profession_groupe_conso": {
-            "RISQUE":      {"darija": "naw3 l-khidma dyalek 3andou chwiya dyal khatar statistiquement",
-                            "fr":     "votre catégorie professionnelle présente un risque statistique"},
-            "PROTECTEUR":  {"darija": "naw3 l-khidma dyalek mawtou9 fih ",
-                            "fr":     "votre profil professionnel est rassurant"},
+            "RISQUE": {
+                "darija": "naw3 l-khidma dyalek 3andou chwiya dyal khatar statistiquement",
+                "fr":     "votre catégorie professionnelle présente un risque statistique",
+                "ar":     "فئتك المهنية تُظهر مخاطر إحصائية أعلى",
+                "en":     "your professional category shows a statistically higher risk",
+            },
+            "PROTECTEUR": {
+                "darija": "naw3 l-khidma dyalek mawtou9 fih",
+                "fr":     "votre profil professionnel est rassurant",
+                "ar":     "ملفك المهني مطمئن ومناسب",
+                "en":     "your professional profile is reassuring",
+            },
         },
         "CODE_GENDER": {
-            "RISQUE":      {"darija": "profil dyalek 3andou chwiya adrar 3la ta9yim",
-                            "fr":     "votre profil a un léger impact sur l'évaluation"},
-            "PROTECTEUR":  {"darija": "profil dyalek mzayan f-l-ta9yim",
-                            "fr":     "votre profil est favorable dans l'évaluation"},
+            "RISQUE": {
+                "darija": "profil dyalek 3andou chwiya adrar 3la ta9yim",
+                "fr":     "votre profil a un léger impact sur l'évaluation",
+                "ar":     "ملفك الشخصي له تأثير طفيف على التقييم",
+                "en":     "your profile has a slight impact on the evaluation",
+            },
+            "PROTECTEUR": {
+                "darija": "profil dyalek mzayan f-l-ta9yim",
+                "fr":     "votre profil est favorable dans l'évaluation",
+                "ar":     "ملفك الشخصي إيجابي في التقييم",
+                "en":     "your profile is favorable in the evaluation",
+            },
         },
         "anciennete_bancaire_ans": {
-            "RISQUE":      {"darija": "nta 3amil jdid 3andna — sijil l banki mazal 9sir",
-                            "fr":     "vous êtes un client récent — historique bancaire limité"},
-            "PROTECTEUR":  {"darija": "wfak l Al Barid Bank m9addar bzaf",
-                            "fr":     "votre fidélité à Al Barid Bank est appréciée"},
+            "RISQUE": {
+                "darija": "nta 3amil jdid 3andna — sijil l banki mazal 9sir",
+                "fr":     "vous êtes un client récent — historique bancaire limité",
+                "ar":     "أنت عميل حديث لدينا — السجل البنكي لا يزال قصيراً",
+                "en":     "you are a recent client — limited banking track record",
+            },
+            "PROTECTEUR": {
+                "darija": "wfak l Al Barid Bank m9addar bzaf",
+                "fr":     "votre fidélité à Al Barid Bank est appréciée",
+                "ar":     "ولاؤك لبنك البريد محل تقدير كبير",
+                "en":     "your loyalty to Al Barid Bank is greatly valued",
+            },
+        },
+        "reste_a_vivre": {
+            "RISQUE": {
+                "darija": "chi li kayb9a 3andek b3d l-qist 9lil bzaf — aqal men 1500 MAD",
+                "fr":     "votre reste à vivre après mensualité est insuffisant (< 1 500 MAD)",
+                "ar":     "ما يتبقى لك بعد القسط غير كافٍ — أقل من 1500 درهم",
+                "en":     "your remaining income after the payment is insufficient (< 1,500 MAD)",
+            },
+            "PROTECTEUR": {
+                "darija": "chi li kayb9a 3andek b3d l-qist mri7 — hada mzyan",
+                "fr":     "votre reste à vivre après mensualité est confortable",
+                "ar":     "ما يتبقى لك بعد القسط مريح — هذا إيجابي",
+                "en":     "your remaining income after the payment is comfortable",
+            },
+        },
+        "age_ans": {
+            "RISQUE": {
+                "darija": "3omrek f nihayt l-qard kayghadi foq l-7add l-masmo7 bih",
+                "fr":     "votre âge en fin de crédit dépasse la limite autorisée de 60 ans",
+                "ar":     "عمرك في نهاية القرض يتجاوز الحد الأقصى المسموح به (60 سنة)",
+                "en":     "your age at loan maturity exceeds the allowed limit of 60 years",
+            },
+            "PROTECTEUR": {
+                "darija": "3omrek mzayan m3a l-mudda l-tat9alba",
+                "fr":     "votre profil d'âge est bien adapté à cette durée",
+                "ar":     "عمرك مناسب جيداً لهذه المدة",
+                "en":     "your age profile is well suited to this duration",
+            },
         },
     }
 
@@ -276,22 +371,15 @@ def filtrer_reponse(reponse: str, langue: str = "darija") -> str:
     phrases = [p.strip() for p in re.split(r'[.!?]\s+', rep) if p.strip()]
 
     # 3a. Dédup inter-phrases (supprime phrases quasi-identiques)
-    # Checks: exact match, 35-char prefix, AND shared 3-word prefix
+    # Checks: exact match, 45-char prefix (élargi pour éviter faux positifs)
     phrases_uniques: list[str] = []
     seen_norm:  set[str] = set()
-    seen_3word: set[str] = set()
     for p in phrases:
-        norm  = re.sub(r'\s+', ' ', p.lower().strip())
-        words = norm.split()
-        key3  = ' '.join(words[:3]) if len(words) >= 3 else norm
-        prefix35 = norm[:35]
-        if (norm
-                and norm not in seen_norm
-                and prefix35 not in seen_norm
-                and key3 not in seen_3word):
+        norm     = re.sub(r'\s+', ' ', p.lower().strip())
+        prefix45 = norm[:45]
+        if norm and norm not in seen_norm and prefix45 not in seen_norm:
             seen_norm.add(norm)
-            seen_norm.add(prefix35)
-            seen_3word.add(key3)
+            seen_norm.add(prefix45)
             phrases_uniques.append(p)
 
     # 3b. Dédup intra-phrase : pattern "A, w A" (clause répétée dans la même phrase)
@@ -314,8 +402,8 @@ def filtrer_reponse(reponse: str, langue: str = "darija") -> str:
                     break
         phrases_clean.append(phrase)
 
-    # 4. Limiter à 3 phrases
-    phrases_clean = phrases_clean[:3]
+    # 4. Limiter à 5 phrases (augmenté pour les réponses complexes multi-étapes)
+    phrases_clean = phrases_clean[:5]
 
     # Réassembler rep depuis les phrases filtrées
     if phrases_clean:

@@ -167,7 +167,9 @@ class RAGEngine:
 
             if self.collection.count() == 0:
                 self._indexer_base()
-                self._indexer_fichiers()
+            # Toujours appeler _indexer_fichiers — la méthode gère les doublons
+            # par ID et ajoute uniquement les nouveaux fichiers/chunks.
+            self._indexer_fichiers()
         except Exception as e:
             self.collection = None
 

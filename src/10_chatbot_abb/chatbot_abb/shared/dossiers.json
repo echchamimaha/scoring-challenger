@@ -1,9 +1,9 @@
 [
   {
-    "id": "DEMO-ALERTE-8929",
-    "timestamp": "2026-06-04 19:03:56",
-    "heure": "19:03",
-    "date": "04/06/2026",
+    "id": "DEMO-ALERTE-9396",
+    "timestamp": "2026-06-08 17:49:06",
+    "heure": "17:49",
+    "date": "08/06/2026",
     "decision": "ALERTE",
     "type_credit": "immobilier",
     "montant": 320000.0,
@@ -56,6 +56,1725 @@
     "raisons": [],
     "suggestions": [],
     "detail": "ABB signale un risque — ML OK — vérification requise",
+    "alertes": [],
+    "traite": false,
+    "decision_conseiller": null,
+    "note_interne": "",
+    "rappel_heure": null
+  },
+  {
+    "id": "DEMO-ALERTE-4705",
+    "timestamp": "2026-06-08 17:44:10",
+    "heure": "17:44",
+    "date": "08/06/2026",
+    "decision": "ALERTE",
+    "type_credit": "immobilier",
+    "montant": 320000.0,
+    "duree": 180,
+    "mensualite": 1777.78,
+    "age": 40,
+    "revenu": 12000,
+    "ted": 0.1481,
+    "rav": 10222.22,
+    "age_fin": 55.0,
+    "csp": "G34_Commercants",
+    "anc_emp": 2.5,
+    "anc_banc": 1,
+    "proba_ml": 0.2062,
+    "decision_ml": "BON PAYEUR",
+    "seuil_ml": 0.56,
+    "marge_ml": 0.3538,
+    "note_abb": "B-",
+    "pd_pit": 7.0,
+    "pd_ttc": 7.27,
+    "score_abb": -0.7452,
+    "notation_abb": 0.3219,
+    "shap_vars": [
+      {
+        "feature": "EXT_SOURCE_MEAN",
+        "shap_value": -1.1436,
+        "direction": "PROTECTEUR"
+      },
+      {
+        "feature": "CODE_GENDER",
+        "shap_value": 0.1488,
+        "direction": "RISQUE"
+      },
+      {
+        "feature": "AMT_CREDIT",
+        "shap_value": 0.1207,
+        "direction": "RISQUE"
+      },
+      {
+        "feature": "AMT_GOODS_PRICE",
+        "shap_value": -0.095,
+        "direction": "PROTECTEUR"
+      },
+      {
+        "feature": "SKIP_SCORE_2",
+        "shap_value": -0.0819,
+        "direction": "PROTECTEUR"
+      }
+    ],
+    "raisons": [],
+    "suggestions": [],
+    "detail": "ABB signale un risque — ML OK — vérification requise",
+    "alertes": [],
+    "traite": false,
+    "decision_conseiller": null,
+    "note_interne": "",
+    "rappel_heure": null
+  },
+  {
+    "id": "DEMO-ACCORD-9200",
+    "timestamp": "2026-06-08 17:43:57",
+    "heure": "17:43",
+    "date": "08/06/2026",
+    "decision": "ACCORD",
+    "type_credit": "consommation",
+    "montant": 80000.0,
+    "duree": 36,
+    "mensualite": 2222.22,
+    "age": 35,
+    "revenu": 12000,
+    "ted": 0.1852,
+    "rav": 9777.78,
+    "age_fin": 38.0,
+    "csp": "G33_Fonctionnaires",
+    "anc_emp": 6,
+    "anc_banc": 4,
+    "proba_ml": 0.3249,
+    "decision_ml": "BON PAYEUR",
+    "seuil_ml": 0.56,
+    "marge_ml": 0.2351,
+    "note_abb": "BBB",
+    "pd_pit": 0.2,
+    "pd_ttc": 0.22,
+    "score_abb": -5.3476,
+    "notation_abb": 0.0047,
+    "shap_vars": [
+      {
+        "feature": "EXT_SOURCE_MEAN",
+        "shap_value": -0.2011,
+        "direction": "PROTECTEUR"
+      },
+      {
+        "feature": "AMT_GOODS_PRICE",
+        "shap_value": -0.1532,
+        "direction": "PROTECTEUR"
+      },
+      {
+        "feature": "AMT_CREDIT",
+        "shap_value": 0.1315,
+        "direction": "RISQUE"
+      },
+      {
+        "feature": "anciennete_emploi_ans",
+        "shap_value": -0.1102,
+        "direction": "PROTECTEUR"
+      },
+      {
+        "feature": "duree_credit_mois",
+        "shap_value": 0.0864,
+        "direction": "RISQUE"
+      }
+    ],
+    "raisons": [],
+    "suggestions": [],
+    "detail": "ML et ABB en accord — profil favorable",
+    "alertes": [],
+    "traite": false,
+    "decision_conseiller": null,
+    "note_interne": "",
+    "rappel_heure": null
+  },
+  {
+    "id": "DEMO-ALERTE-1830",
+    "timestamp": "2026-06-08 17:40:27",
+    "heure": "17:40",
+    "date": "08/06/2026",
+    "decision": "ALERTE",
+    "type_credit": "immobilier",
+    "montant": 320000.0,
+    "duree": 180,
+    "mensualite": 1777.78,
+    "age": 40,
+    "revenu": 12000,
+    "ted": 0.1481,
+    "rav": 10222.22,
+    "age_fin": 55.0,
+    "csp": "G34_Commercants",
+    "anc_emp": 2.5,
+    "anc_banc": 1,
+    "proba_ml": 0.2062,
+    "decision_ml": "BON PAYEUR",
+    "seuil_ml": 0.56,
+    "marge_ml": 0.3538,
+    "note_abb": "B-",
+    "pd_pit": 7.0,
+    "pd_ttc": 7.27,
+    "score_abb": -0.7452,
+    "notation_abb": 0.3219,
+    "shap_vars": [
+      {
+        "feature": "EXT_SOURCE_MEAN",
+        "shap_value": -1.1436,
+        "direction": "PROTECTEUR"
+      },
+      {
+        "feature": "CODE_GENDER",
+        "shap_value": 0.1488,
+        "direction": "RISQUE"
+      },
+      {
+        "feature": "AMT_CREDIT",
+        "shap_value": 0.1207,
+        "direction": "RISQUE"
+      },
+      {
+        "feature": "AMT_GOODS_PRICE",
+        "shap_value": -0.095,
+        "direction": "PROTECTEUR"
+      },
+      {
+        "feature": "SKIP_SCORE_2",
+        "shap_value": -0.0819,
+        "direction": "PROTECTEUR"
+      }
+    ],
+    "raisons": [],
+    "suggestions": [],
+    "detail": "ABB signale un risque — ML OK — vérification requise",
+    "alertes": [],
+    "traite": false,
+    "decision_conseiller": null,
+    "note_interne": "",
+    "rappel_heure": null
+  },
+  {
+    "id": "DEMO-ALERTE-9476",
+    "timestamp": "2026-06-08 17:32:58",
+    "heure": "17:32",
+    "date": "08/06/2026",
+    "decision": "ALERTE",
+    "type_credit": "immobilier",
+    "montant": 320000.0,
+    "duree": 180,
+    "mensualite": 1777.78,
+    "age": 40,
+    "revenu": 12000,
+    "ted": 0.1481,
+    "rav": 10222.22,
+    "age_fin": 55.0,
+    "csp": "G34_Commercants",
+    "anc_emp": 2.5,
+    "anc_banc": 1,
+    "proba_ml": 0.2062,
+    "decision_ml": "BON PAYEUR",
+    "seuil_ml": 0.56,
+    "marge_ml": 0.3538,
+    "note_abb": "B-",
+    "pd_pit": 7.0,
+    "pd_ttc": 7.27,
+    "score_abb": -0.7452,
+    "notation_abb": 0.3219,
+    "shap_vars": [
+      {
+        "feature": "EXT_SOURCE_MEAN",
+        "shap_value": -1.1436,
+        "direction": "PROTECTEUR"
+      },
+      {
+        "feature": "CODE_GENDER",
+        "shap_value": 0.1488,
+        "direction": "RISQUE"
+      },
+      {
+        "feature": "AMT_CREDIT",
+        "shap_value": 0.1207,
+        "direction": "RISQUE"
+      },
+      {
+        "feature": "AMT_GOODS_PRICE",
+        "shap_value": -0.095,
+        "direction": "PROTECTEUR"
+      },
+      {
+        "feature": "SKIP_SCORE_2",
+        "shap_value": -0.0819,
+        "direction": "PROTECTEUR"
+      }
+    ],
+    "raisons": [],
+    "suggestions": [],
+    "detail": "ABB signale un risque — ML OK — vérification requise",
+    "alertes": [],
+    "traite": false,
+    "decision_conseiller": null,
+    "note_interne": "",
+    "rappel_heure": null
+  },
+  {
+    "id": "DEMO-ACCORD-7658",
+    "timestamp": "2026-06-08 17:32:17",
+    "heure": "17:32",
+    "date": "08/06/2026",
+    "decision": "ACCORD",
+    "type_credit": "consommation",
+    "montant": 80000.0,
+    "duree": 36,
+    "mensualite": 2222.22,
+    "age": 35,
+    "revenu": 12000,
+    "ted": 0.1852,
+    "rav": 9777.78,
+    "age_fin": 38.0,
+    "csp": "G33_Fonctionnaires",
+    "anc_emp": 6,
+    "anc_banc": 4,
+    "proba_ml": 0.3249,
+    "decision_ml": "BON PAYEUR",
+    "seuil_ml": 0.56,
+    "marge_ml": 0.2351,
+    "note_abb": "BBB",
+    "pd_pit": 0.2,
+    "pd_ttc": 0.22,
+    "score_abb": -5.3476,
+    "notation_abb": 0.0047,
+    "shap_vars": [
+      {
+        "feature": "EXT_SOURCE_MEAN",
+        "shap_value": -0.2011,
+        "direction": "PROTECTEUR"
+      },
+      {
+        "feature": "AMT_GOODS_PRICE",
+        "shap_value": -0.1532,
+        "direction": "PROTECTEUR"
+      },
+      {
+        "feature": "AMT_CREDIT",
+        "shap_value": 0.1315,
+        "direction": "RISQUE"
+      },
+      {
+        "feature": "anciennete_emploi_ans",
+        "shap_value": -0.1102,
+        "direction": "PROTECTEUR"
+      },
+      {
+        "feature": "duree_credit_mois",
+        "shap_value": 0.0864,
+        "direction": "RISQUE"
+      }
+    ],
+    "raisons": [],
+    "suggestions": [],
+    "detail": "ML et ABB en accord — profil favorable",
+    "alertes": [],
+    "traite": false,
+    "decision_conseiller": null,
+    "note_interne": "",
+    "rappel_heure": null
+  },
+  {
+    "id": "DEMO-ALERTE-1342",
+    "timestamp": "2026-06-08 17:20:24",
+    "heure": "17:20",
+    "date": "08/06/2026",
+    "decision": "ALERTE",
+    "type_credit": "immobilier",
+    "montant": 320000.0,
+    "duree": 180,
+    "mensualite": 1777.78,
+    "age": 40,
+    "revenu": 12000,
+    "ted": 0.1481,
+    "rav": 10222.22,
+    "age_fin": 55.0,
+    "csp": "G34_Commercants",
+    "anc_emp": 2.5,
+    "anc_banc": 1,
+    "proba_ml": 0.2062,
+    "decision_ml": "BON PAYEUR",
+    "seuil_ml": 0.56,
+    "marge_ml": 0.3538,
+    "note_abb": "B-",
+    "pd_pit": 7.0,
+    "pd_ttc": 7.27,
+    "score_abb": -0.7452,
+    "notation_abb": 0.3219,
+    "shap_vars": [
+      {
+        "feature": "EXT_SOURCE_MEAN",
+        "shap_value": -1.1436,
+        "direction": "PROTECTEUR"
+      },
+      {
+        "feature": "CODE_GENDER",
+        "shap_value": 0.1488,
+        "direction": "RISQUE"
+      },
+      {
+        "feature": "AMT_CREDIT",
+        "shap_value": 0.1207,
+        "direction": "RISQUE"
+      },
+      {
+        "feature": "AMT_GOODS_PRICE",
+        "shap_value": -0.095,
+        "direction": "PROTECTEUR"
+      },
+      {
+        "feature": "SKIP_SCORE_2",
+        "shap_value": -0.0819,
+        "direction": "PROTECTEUR"
+      }
+    ],
+    "raisons": [],
+    "suggestions": [],
+    "detail": "ABB signale un risque — ML OK — vérification requise",
+    "alertes": [],
+    "traite": false,
+    "decision_conseiller": null,
+    "note_interne": "",
+    "rappel_heure": null
+  },
+  {
+    "id": "DEMO-REFUSE-3586",
+    "timestamp": "2026-06-08 17:12:08",
+    "heure": "17:12",
+    "date": "08/06/2026",
+    "decision": "REFUSE_ELIG",
+    "type_credit": "immobilier",
+    "montant": 500000.0,
+    "duree": 240,
+    "mensualite": 2083.33,
+    "age": 45,
+    "revenu": 5000,
+    "ted": 0.4167,
+    "rav": 2916.67,
+    "age_fin": 65.0,
+    "csp": "G34_Commercants",
+    "anc_emp": 0.5,
+    "anc_banc": 0.5,
+    "proba_ml": 0,
+    "decision_ml": "N/A",
+    "seuil_ml": 0.56,
+    "marge_ml": 0,
+    "note_abb": "B-",
+    "pd_pit": 8.84,
+    "pd_ttc": 9.17,
+    "score_abb": -0.2087,
+    "notation_abb": 0.448,
+    "shap_vars": [],
+    "raisons": [
+      "R1b — Âge fin crédit 65.0 ans > 60 ans (limite ABB)",
+      "R2 — Taux d'endettement 41.7% > 40% (BAM)",
+      "R5 — Ancienneté emploi 0.5 an < 1 an minimum"
+    ],
+    "suggestions": [
+      {
+        "regle": "",
+        "options": [
+          {
+            "type": "reduire_duree",
+            "dmax": 180,
+            "mensualite": 2777.78,
+            "taux": 0.5556,
+            "ok": false
+          },
+          {
+            "type": "reduire_montant",
+            "mont_max": 360000.0,
+            "dmax": 180,
+            "mensualite": 2000.0,
+            "ok": true
+          }
+        ]
+      },
+      {
+        "regle": "",
+        "options": [
+          {
+            "type": "reduire_montant",
+            "mont_max": 480000.0,
+            "dmax": 240,
+            "mensualite": 2000.0,
+            "ok": true
+          }
+        ]
+      },
+      {
+        "regle": "",
+        "options": [
+          {
+            "type": "redeposer",
+            "mois": 6,
+            "ok": true
+          }
+        ]
+      }
+    ],
+    "detail": "",
+    "alertes": [],
+    "traite": false,
+    "decision_conseiller": null,
+    "note_interne": "",
+    "rappel_heure": null
+  },
+  {
+    "id": "DEMO-REFUSE-2805",
+    "timestamp": "2026-06-08 17:02:57",
+    "heure": "17:02",
+    "date": "08/06/2026",
+    "decision": "REFUSE_ELIG",
+    "type_credit": "immobilier",
+    "montant": 500000.0,
+    "duree": 240,
+    "mensualite": 2083.33,
+    "age": 45,
+    "revenu": 5000,
+    "ted": 0.4167,
+    "rav": 2916.67,
+    "age_fin": 65.0,
+    "csp": "G34_Commercants",
+    "anc_emp": 0.5,
+    "anc_banc": 0.5,
+    "proba_ml": 0,
+    "decision_ml": "N/A",
+    "seuil_ml": 0.56,
+    "marge_ml": 0,
+    "note_abb": "B-",
+    "pd_pit": 8.84,
+    "pd_ttc": 9.17,
+    "score_abb": -0.2087,
+    "notation_abb": 0.448,
+    "shap_vars": [],
+    "raisons": [
+      "R1b — Âge fin crédit 65.0 ans > 60 ans (limite ABB)",
+      "R2 — Taux d'endettement 41.7% > 40% (BAM)",
+      "R5 — Ancienneté emploi 0.5 an < 1 an minimum"
+    ],
+    "suggestions": [
+      {
+        "regle": "",
+        "options": [
+          {
+            "type": "reduire_duree",
+            "dmax": 180,
+            "mensualite": 2777.78,
+            "taux": 0.5556,
+            "ok": false
+          },
+          {
+            "type": "reduire_montant",
+            "mont_max": 360000.0,
+            "dmax": 180,
+            "mensualite": 2000.0,
+            "ok": true
+          }
+        ]
+      },
+      {
+        "regle": "",
+        "options": [
+          {
+            "type": "reduire_montant",
+            "mont_max": 480000.0,
+            "dmax": 240,
+            "mensualite": 2000.0,
+            "ok": true
+          }
+        ]
+      },
+      {
+        "regle": "",
+        "options": [
+          {
+            "type": "redeposer",
+            "mois": 6,
+            "ok": true
+          }
+        ]
+      }
+    ],
+    "detail": "",
+    "alertes": [],
+    "traite": false,
+    "decision_conseiller": null,
+    "note_interne": "",
+    "rappel_heure": null
+  },
+  {
+    "id": "DEMO-ACCORD-6299",
+    "timestamp": "2026-06-08 16:52:21",
+    "heure": "16:52",
+    "date": "08/06/2026",
+    "decision": "ACCORD",
+    "type_credit": "consommation",
+    "montant": 80000.0,
+    "duree": 36,
+    "mensualite": 2222.22,
+    "age": 35,
+    "revenu": 12000,
+    "ted": 0.1852,
+    "rav": 9777.78,
+    "age_fin": 38.0,
+    "csp": "G33_Fonctionnaires",
+    "anc_emp": 6,
+    "anc_banc": 4,
+    "proba_ml": 0.3249,
+    "decision_ml": "BON PAYEUR",
+    "seuil_ml": 0.56,
+    "marge_ml": 0.2351,
+    "note_abb": "BBB",
+    "pd_pit": 0.2,
+    "pd_ttc": 0.22,
+    "score_abb": -5.3476,
+    "notation_abb": 0.0047,
+    "shap_vars": [
+      {
+        "feature": "EXT_SOURCE_MEAN",
+        "shap_value": -0.2011,
+        "direction": "PROTECTEUR"
+      },
+      {
+        "feature": "AMT_GOODS_PRICE",
+        "shap_value": -0.1532,
+        "direction": "PROTECTEUR"
+      },
+      {
+        "feature": "AMT_CREDIT",
+        "shap_value": 0.1315,
+        "direction": "RISQUE"
+      },
+      {
+        "feature": "anciennete_emploi_ans",
+        "shap_value": -0.1102,
+        "direction": "PROTECTEUR"
+      },
+      {
+        "feature": "duree_credit_mois",
+        "shap_value": 0.0864,
+        "direction": "RISQUE"
+      }
+    ],
+    "raisons": [],
+    "suggestions": [],
+    "detail": "ML et ABB en accord — profil favorable",
+    "alertes": [],
+    "traite": false,
+    "decision_conseiller": null,
+    "note_interne": "",
+    "rappel_heure": null
+  },
+  {
+    "id": "DEMO-ACCORD-1602",
+    "timestamp": "2026-06-08 16:49:57",
+    "heure": "16:49",
+    "date": "08/06/2026",
+    "decision": "ACCORD",
+    "type_credit": "consommation",
+    "montant": 80000.0,
+    "duree": 36,
+    "mensualite": 2222.22,
+    "age": 35,
+    "revenu": 12000,
+    "ted": 0.1852,
+    "rav": 9777.78,
+    "age_fin": 38.0,
+    "csp": "G33_Fonctionnaires",
+    "anc_emp": 6,
+    "anc_banc": 4,
+    "proba_ml": 0.3249,
+    "decision_ml": "BON PAYEUR",
+    "seuil_ml": 0.56,
+    "marge_ml": 0.2351,
+    "note_abb": "BBB",
+    "pd_pit": 0.2,
+    "pd_ttc": 0.22,
+    "score_abb": -5.3476,
+    "notation_abb": 0.0047,
+    "shap_vars": [
+      {
+        "feature": "EXT_SOURCE_MEAN",
+        "shap_value": -0.2011,
+        "direction": "PROTECTEUR"
+      },
+      {
+        "feature": "AMT_GOODS_PRICE",
+        "shap_value": -0.1532,
+        "direction": "PROTECTEUR"
+      },
+      {
+        "feature": "AMT_CREDIT",
+        "shap_value": 0.1315,
+        "direction": "RISQUE"
+      },
+      {
+        "feature": "anciennete_emploi_ans",
+        "shap_value": -0.1102,
+        "direction": "PROTECTEUR"
+      },
+      {
+        "feature": "duree_credit_mois",
+        "shap_value": 0.0864,
+        "direction": "RISQUE"
+      }
+    ],
+    "raisons": [],
+    "suggestions": [],
+    "detail": "ML et ABB en accord — profil favorable",
+    "alertes": [],
+    "traite": false,
+    "decision_conseiller": null,
+    "note_interne": "",
+    "rappel_heure": null
+  },
+  {
+    "id": "DEMO-ACCORD-7926",
+    "timestamp": "2026-06-08 16:36:59",
+    "heure": "16:36",
+    "date": "08/06/2026",
+    "decision": "ACCORD",
+    "type_credit": "consommation",
+    "montant": 80000.0,
+    "duree": 36,
+    "mensualite": 2222.22,
+    "age": 35,
+    "revenu": 12000,
+    "ted": 0.1852,
+    "rav": 9777.78,
+    "age_fin": 38.0,
+    "csp": "G33_Fonctionnaires",
+    "anc_emp": 6,
+    "anc_banc": 4,
+    "proba_ml": 0.3249,
+    "decision_ml": "BON PAYEUR",
+    "seuil_ml": 0.56,
+    "marge_ml": 0.2351,
+    "note_abb": "BBB",
+    "pd_pit": 0.2,
+    "pd_ttc": 0.22,
+    "score_abb": -5.3476,
+    "notation_abb": 0.0047,
+    "shap_vars": [
+      {
+        "feature": "EXT_SOURCE_MEAN",
+        "shap_value": -0.2011,
+        "direction": "PROTECTEUR"
+      },
+      {
+        "feature": "AMT_GOODS_PRICE",
+        "shap_value": -0.1532,
+        "direction": "PROTECTEUR"
+      },
+      {
+        "feature": "AMT_CREDIT",
+        "shap_value": 0.1315,
+        "direction": "RISQUE"
+      },
+      {
+        "feature": "anciennete_emploi_ans",
+        "shap_value": -0.1102,
+        "direction": "PROTECTEUR"
+      },
+      {
+        "feature": "duree_credit_mois",
+        "shap_value": 0.0864,
+        "direction": "RISQUE"
+      }
+    ],
+    "raisons": [],
+    "suggestions": [],
+    "detail": "ML et ABB en accord — profil favorable",
+    "alertes": [],
+    "traite": false,
+    "decision_conseiller": null,
+    "note_interne": "",
+    "rappel_heure": null
+  },
+  {
+    "id": "DEMO-ACCORD-3973",
+    "timestamp": "2026-06-08 16:36:25",
+    "heure": "16:36",
+    "date": "08/06/2026",
+    "decision": "ACCORD",
+    "type_credit": "consommation",
+    "montant": 80000.0,
+    "duree": 36,
+    "mensualite": 2222.22,
+    "age": 35,
+    "revenu": 12000,
+    "ted": 0.1852,
+    "rav": 9777.78,
+    "age_fin": 38.0,
+    "csp": "G33_Fonctionnaires",
+    "anc_emp": 6,
+    "anc_banc": 4,
+    "proba_ml": 0.3249,
+    "decision_ml": "BON PAYEUR",
+    "seuil_ml": 0.56,
+    "marge_ml": 0.2351,
+    "note_abb": "BBB",
+    "pd_pit": 0.2,
+    "pd_ttc": 0.22,
+    "score_abb": -5.3476,
+    "notation_abb": 0.0047,
+    "shap_vars": [
+      {
+        "feature": "EXT_SOURCE_MEAN",
+        "shap_value": -0.2011,
+        "direction": "PROTECTEUR"
+      },
+      {
+        "feature": "AMT_GOODS_PRICE",
+        "shap_value": -0.1532,
+        "direction": "PROTECTEUR"
+      },
+      {
+        "feature": "AMT_CREDIT",
+        "shap_value": 0.1315,
+        "direction": "RISQUE"
+      },
+      {
+        "feature": "anciennete_emploi_ans",
+        "shap_value": -0.1102,
+        "direction": "PROTECTEUR"
+      },
+      {
+        "feature": "duree_credit_mois",
+        "shap_value": 0.0864,
+        "direction": "RISQUE"
+      }
+    ],
+    "raisons": [],
+    "suggestions": [],
+    "detail": "ML et ABB en accord — profil favorable",
+    "alertes": [],
+    "traite": false,
+    "decision_conseiller": null,
+    "note_interne": "",
+    "rappel_heure": null
+  },
+  {
+    "id": "DEMO-ALERTE-9030",
+    "timestamp": "2026-06-08 16:33:14",
+    "heure": "16:33",
+    "date": "08/06/2026",
+    "decision": "ALERTE",
+    "type_credit": "immobilier",
+    "montant": 320000.0,
+    "duree": 180,
+    "mensualite": 1777.78,
+    "age": 40,
+    "revenu": 12000,
+    "ted": 0.1481,
+    "rav": 10222.22,
+    "age_fin": 55.0,
+    "csp": "G34_Commercants",
+    "anc_emp": 2.5,
+    "anc_banc": 1,
+    "proba_ml": 0.2062,
+    "decision_ml": "BON PAYEUR",
+    "seuil_ml": 0.56,
+    "marge_ml": 0.3538,
+    "note_abb": "B-",
+    "pd_pit": 7.0,
+    "pd_ttc": 7.27,
+    "score_abb": -0.7452,
+    "notation_abb": 0.3219,
+    "shap_vars": [
+      {
+        "feature": "EXT_SOURCE_MEAN",
+        "shap_value": -1.1436,
+        "direction": "PROTECTEUR"
+      },
+      {
+        "feature": "CODE_GENDER",
+        "shap_value": 0.1488,
+        "direction": "RISQUE"
+      },
+      {
+        "feature": "AMT_CREDIT",
+        "shap_value": 0.1207,
+        "direction": "RISQUE"
+      },
+      {
+        "feature": "AMT_GOODS_PRICE",
+        "shap_value": -0.095,
+        "direction": "PROTECTEUR"
+      },
+      {
+        "feature": "SKIP_SCORE_2",
+        "shap_value": -0.0819,
+        "direction": "PROTECTEUR"
+      }
+    ],
+    "raisons": [],
+    "suggestions": [],
+    "detail": "ABB signale un risque — ML OK — vérification requise",
+    "alertes": [],
+    "traite": false,
+    "decision_conseiller": null,
+    "note_interne": "",
+    "rappel_heure": null
+  },
+  {
+    "id": "DEMO-REFUSE-1295",
+    "timestamp": "2026-06-08 16:29:03",
+    "heure": "16:29",
+    "date": "08/06/2026",
+    "decision": "REFUSE_ELIG",
+    "type_credit": "immobilier",
+    "montant": 500000.0,
+    "duree": 240,
+    "mensualite": 2083.33,
+    "age": 45,
+    "revenu": 5000,
+    "ted": 0.4167,
+    "rav": 2916.67,
+    "age_fin": 65.0,
+    "csp": "G34_Commercants",
+    "anc_emp": 0.5,
+    "anc_banc": 0.5,
+    "proba_ml": 0,
+    "decision_ml": "N/A",
+    "seuil_ml": 0.56,
+    "marge_ml": 0,
+    "note_abb": "B-",
+    "pd_pit": 8.84,
+    "pd_ttc": 9.17,
+    "score_abb": -0.2087,
+    "notation_abb": 0.448,
+    "shap_vars": [],
+    "raisons": [
+      "R1b — Âge fin crédit 65.0 ans > 60 ans (limite ABB)",
+      "R2 — Taux d'endettement 41.7% > 40% (BAM)",
+      "R5 — Ancienneté emploi 0.5 an < 1 an minimum"
+    ],
+    "suggestions": [
+      {
+        "regle": "",
+        "options": [
+          {
+            "type": "reduire_duree",
+            "dmax": 180,
+            "mensualite": 2777.78,
+            "taux": 0.5556,
+            "ok": false
+          },
+          {
+            "type": "reduire_montant",
+            "mont_max": 360000.0,
+            "dmax": 180,
+            "mensualite": 2000.0,
+            "ok": true
+          }
+        ]
+      },
+      {
+        "regle": "",
+        "options": [
+          {
+            "type": "reduire_montant",
+            "mont_max": 480000.0,
+            "dmax": 240,
+            "mensualite": 2000.0,
+            "ok": true
+          }
+        ]
+      },
+      {
+        "regle": "",
+        "options": [
+          {
+            "type": "redeposer",
+            "mois": 6,
+            "ok": true
+          }
+        ]
+      }
+    ],
+    "detail": "",
+    "alertes": [],
+    "traite": false,
+    "decision_conseiller": null,
+    "note_interne": "",
+    "rappel_heure": null
+  },
+  {
+    "id": "DEMO-ACCORD-9846",
+    "timestamp": "2026-06-08 16:20:54",
+    "heure": "16:20",
+    "date": "08/06/2026",
+    "decision": "ACCORD",
+    "type_credit": "consommation",
+    "montant": 80000.0,
+    "duree": 36,
+    "mensualite": 2222.22,
+    "age": 35,
+    "revenu": 12000,
+    "ted": 0.1852,
+    "rav": 9777.78,
+    "age_fin": 38.0,
+    "csp": "G33_Fonctionnaires",
+    "anc_emp": 6,
+    "anc_banc": 4,
+    "proba_ml": 0.3249,
+    "decision_ml": "BON PAYEUR",
+    "seuil_ml": 0.56,
+    "marge_ml": 0.2351,
+    "note_abb": "BBB",
+    "pd_pit": 0.2,
+    "pd_ttc": 0.22,
+    "score_abb": -5.3476,
+    "notation_abb": 0.0047,
+    "shap_vars": [
+      {
+        "feature": "EXT_SOURCE_MEAN",
+        "shap_value": -0.2011,
+        "direction": "PROTECTEUR"
+      },
+      {
+        "feature": "AMT_GOODS_PRICE",
+        "shap_value": -0.1532,
+        "direction": "PROTECTEUR"
+      },
+      {
+        "feature": "AMT_CREDIT",
+        "shap_value": 0.1315,
+        "direction": "RISQUE"
+      },
+      {
+        "feature": "anciennete_emploi_ans",
+        "shap_value": -0.1102,
+        "direction": "PROTECTEUR"
+      },
+      {
+        "feature": "duree_credit_mois",
+        "shap_value": 0.0864,
+        "direction": "RISQUE"
+      }
+    ],
+    "raisons": [],
+    "suggestions": [],
+    "detail": "ML et ABB en accord — profil favorable",
+    "alertes": [],
+    "traite": false,
+    "decision_conseiller": null,
+    "note_interne": "",
+    "rappel_heure": null
+  },
+  {
+    "id": "DEMO-ALERTE-2324",
+    "timestamp": "2026-06-08 16:20:20",
+    "heure": "16:20",
+    "date": "08/06/2026",
+    "decision": "ALERTE",
+    "type_credit": "immobilier",
+    "montant": 320000.0,
+    "duree": 180,
+    "mensualite": 1777.78,
+    "age": 40,
+    "revenu": 12000,
+    "ted": 0.1481,
+    "rav": 10222.22,
+    "age_fin": 55.0,
+    "csp": "G34_Commercants",
+    "anc_emp": 2.5,
+    "anc_banc": 1,
+    "proba_ml": 0.2062,
+    "decision_ml": "BON PAYEUR",
+    "seuil_ml": 0.56,
+    "marge_ml": 0.3538,
+    "note_abb": "B-",
+    "pd_pit": 7.0,
+    "pd_ttc": 7.27,
+    "score_abb": -0.7452,
+    "notation_abb": 0.3219,
+    "shap_vars": [
+      {
+        "feature": "EXT_SOURCE_MEAN",
+        "shap_value": -1.1436,
+        "direction": "PROTECTEUR"
+      },
+      {
+        "feature": "CODE_GENDER",
+        "shap_value": 0.1488,
+        "direction": "RISQUE"
+      },
+      {
+        "feature": "AMT_CREDIT",
+        "shap_value": 0.1207,
+        "direction": "RISQUE"
+      },
+      {
+        "feature": "AMT_GOODS_PRICE",
+        "shap_value": -0.095,
+        "direction": "PROTECTEUR"
+      },
+      {
+        "feature": "SKIP_SCORE_2",
+        "shap_value": -0.0819,
+        "direction": "PROTECTEUR"
+      }
+    ],
+    "raisons": [],
+    "suggestions": [],
+    "detail": "ABB signale un risque — ML OK — vérification requise",
+    "alertes": [],
+    "traite": false,
+    "decision_conseiller": null,
+    "note_interne": "",
+    "rappel_heure": null
+  },
+  {
+    "id": "DEMO-REFUSE-8338",
+    "timestamp": "2026-06-08 14:38:41",
+    "heure": "14:38",
+    "date": "08/06/2026",
+    "decision": "REFUSE_ELIG",
+    "type_credit": "immobilier",
+    "montant": 500000.0,
+    "duree": 240,
+    "mensualite": 2083.33,
+    "age": 45,
+    "revenu": 5000,
+    "ted": 0.4167,
+    "rav": 2916.67,
+    "age_fin": 65.0,
+    "csp": "G34_Commercants",
+    "anc_emp": 0.5,
+    "anc_banc": 0.5,
+    "proba_ml": 0,
+    "decision_ml": "N/A",
+    "seuil_ml": 0.56,
+    "marge_ml": 0,
+    "note_abb": "B-",
+    "pd_pit": 8.84,
+    "pd_ttc": 9.17,
+    "score_abb": -0.2087,
+    "notation_abb": 0.448,
+    "shap_vars": [],
+    "raisons": [
+      "R1b — Âge fin crédit 65.0 ans > 60 ans (limite ABB)",
+      "R2 — Taux d'endettement 41.7% > 40% (BAM)",
+      "R5 — Ancienneté emploi 0.5 an < 1 an minimum"
+    ],
+    "suggestions": [
+      {
+        "regle": "",
+        "options": [
+          {
+            "type": "reduire_duree",
+            "dmax": 180,
+            "mensualite": 2777.78,
+            "taux": 0.5556,
+            "ok": false
+          },
+          {
+            "type": "reduire_montant",
+            "mont_max": 360000.0,
+            "dmax": 180,
+            "mensualite": 2000.0,
+            "ok": true
+          }
+        ]
+      },
+      {
+        "regle": "",
+        "options": [
+          {
+            "type": "reduire_montant",
+            "mont_max": 480000.0,
+            "dmax": 240,
+            "mensualite": 2000.0,
+            "ok": true
+          }
+        ]
+      },
+      {
+        "regle": "",
+        "options": [
+          {
+            "type": "redeposer",
+            "mois": 6,
+            "ok": true
+          }
+        ]
+      }
+    ],
+    "detail": "",
+    "alertes": [],
+    "traite": false,
+    "decision_conseiller": null,
+    "note_interne": "",
+    "rappel_heure": null
+  },
+  {
+    "id": "100198",
+    "timestamp": "2026-06-07 00:18:39",
+    "heure": "00:18",
+    "date": "07/06/2026",
+    "decision": "REFUSE_ELIG",
+    "type_credit": "consommation",
+    "montant": 400000.0,
+    "duree": 61,
+    "mensualite": 6557.38,
+    "age": 35.0,
+    "revenu": 11250.0,
+    "ted": 0.5829,
+    "rav": 4692.62,
+    "age_fin": 40.1,
+    "csp": "G33_Employes_Ouvriers",
+    "anc_emp": 4.89,
+    "anc_banc": 19.83,
+    "proba_ml": 0,
+    "decision_ml": "N/A",
+    "seuil_ml": 0.56,
+    "marge_ml": 0,
+    "note_abb": "B+",
+    "pd_pit": 3.44,
+    "pd_ttc": 3.8,
+    "score_abb": -1.9837,
+    "notation_abb": 0.1209,
+    "shap_vars": [],
+    "raisons": [
+      "R2 — Taux d'endettement 58.3% > 40% (BAM)"
+    ],
+    "suggestions": [
+      {
+        "regle": "",
+        "options": [
+          {
+            "type": "reduire_montant",
+            "mont_max": 274500.0,
+            "dmax": 61,
+            "mensualite": 4500.0,
+            "ok": true
+          }
+        ]
+      }
+    ],
+    "detail": "",
+    "alertes": [],
+    "traite": false,
+    "decision_conseiller": null,
+    "note_interne": "",
+    "rappel_heure": null
+  },
+  {
+    "id": "143784",
+    "timestamp": "2026-06-06 15:30:45",
+    "heure": "15:30",
+    "date": "06/06/2026",
+    "decision": "REFUSE_ELIG",
+    "type_credit": "immobilier",
+    "montant": 90000.0,
+    "duree": 244,
+    "mensualite": 368.85,
+    "age": 45.0,
+    "revenu": 7500.0,
+    "ted": 0.0492,
+    "rav": 7131.15,
+    "age_fin": 65.3,
+    "csp": "G33_Employes_Ouvriers",
+    "anc_emp": 8.2,
+    "anc_banc": 23.92,
+    "proba_ml": 0,
+    "decision_ml": "N/A",
+    "seuil_ml": 0.56,
+    "marge_ml": 0,
+    "note_abb": "BB-",
+    "pd_pit": 1.22,
+    "pd_ttc": 1.27,
+    "score_abb": -3.3391,
+    "notation_abb": 0.0343,
+    "shap_vars": [],
+    "raisons": [
+      "R1b — Âge fin crédit 65.3 ans > 60 ans (limite ABB)"
+    ],
+    "suggestions": [
+      {
+        "regle": "",
+        "options": [
+          {
+            "type": "reduire_duree",
+            "dmax": 180,
+            "mensualite": 500.0,
+            "taux": 0.0667,
+            "ok": true
+          },
+          {
+            "type": "reduire_montant",
+            "mont_max": 540000.0,
+            "dmax": 180,
+            "mensualite": 3000.0,
+            "ok": true
+          }
+        ]
+      }
+    ],
+    "detail": "",
+    "alertes": [],
+    "traite": false,
+    "decision_conseiller": null,
+    "note_interne": "",
+    "rappel_heure": null
+  },
+  {
+    "id": "143604",
+    "timestamp": "2026-06-06 15:14:27",
+    "heure": "15:14",
+    "date": "06/06/2026",
+    "decision": "ACCORD",
+    "type_credit": "immobilier",
+    "montant": 45000.0,
+    "duree": 109,
+    "mensualite": 412.84,
+    "age": 38.0,
+    "revenu": 6000.0,
+    "ted": 0.0688,
+    "rav": 5587.16,
+    "age_fin": 47.1,
+    "csp": "G33_Fonctionnaires",
+    "anc_emp": 12.41,
+    "anc_banc": 10.65,
+    "proba_ml": 0.4177,
+    "decision_ml": "BON PAYEUR",
+    "seuil_ml": 0.56,
+    "marge_ml": 0.1423,
+    "note_abb": "BB-",
+    "pd_pit": 1.22,
+    "pd_ttc": 1.27,
+    "score_abb": -3.5578,
+    "notation_abb": 0.0277,
+    "shap_vars": [
+      {
+        "feature": "AMT_GOODS_PRICE",
+        "shap_value": -0.1391,
+        "direction": "PROTECTEUR"
+      },
+      {
+        "feature": "AMT_CREDIT",
+        "shap_value": 0.1334,
+        "direction": "RISQUE"
+      },
+      {
+        "feature": "profession_groupe_conso",
+        "shap_value": -0.1129,
+        "direction": "PROTECTEUR"
+      },
+      {
+        "feature": "duree_credit_mois",
+        "shap_value": 0.0813,
+        "direction": "RISQUE"
+      },
+      {
+        "feature": "CODE_GENDER",
+        "shap_value": -0.0802,
+        "direction": "PROTECTEUR"
+      }
+    ],
+    "raisons": [],
+    "suggestions": [],
+    "detail": "ML et ABB en accord — profil favorable",
+    "alertes": [],
+    "traite": false,
+    "decision_conseiller": null,
+    "note_interne": "",
+    "rappel_heure": null
+  },
+  {
+    "id": "143733",
+    "timestamp": "2026-06-06 15:13:35",
+    "heure": "15:13",
+    "date": "06/06/2026",
+    "decision": "REFUSE_ELIG",
+    "type_credit": "immobilier",
+    "montant": 80000.0,
+    "duree": 109,
+    "mensualite": 733.94,
+    "age": 32.0,
+    "revenu": 10125.0,
+    "ted": 0.0725,
+    "rav": 9391.06,
+    "age_fin": 41.1,
+    "csp": "G34_Commercants",
+    "anc_emp": 0.68,
+    "anc_banc": 5.75,
+    "proba_ml": 0,
+    "decision_ml": "N/A",
+    "seuil_ml": 0.56,
+    "marge_ml": 0,
+    "note_abb": "B+",
+    "pd_pit": 3.36,
+    "pd_ttc": 3.49,
+    "score_abb": -1.5401,
+    "notation_abb": 0.1765,
+    "shap_vars": [],
+    "raisons": [
+      "R5 — Ancienneté emploi 0.7 an < 1 an minimum"
+    ],
+    "suggestions": [
+      {
+        "regle": "",
+        "options": [
+          {
+            "type": "redeposer",
+            "mois": 3,
+            "ok": true
+          }
+        ]
+      }
+    ],
+    "detail": "",
+    "alertes": [],
+    "traite": false,
+    "decision_conseiller": null,
+    "note_interne": "",
+    "rappel_heure": null
+  },
+  {
+    "id": "455571",
+    "timestamp": "2026-06-06 15:12:28",
+    "heure": "15:12",
+    "date": "06/06/2026",
+    "decision": "REFUSE_ELIG",
+    "type_credit": "immobilier",
+    "montant": 10000.0,
+    "duree": 60,
+    "mensualite": 166.67,
+    "age": 59.0,
+    "revenu": 7500.0,
+    "ted": 0.0222,
+    "rav": 7333.33,
+    "age_fin": 64.0,
+    "csp": "G33_Retraites",
+    "anc_emp": -0.0,
+    "anc_banc": 24.24,
+    "proba_ml": 0,
+    "decision_ml": "N/A",
+    "seuil_ml": 0.56,
+    "marge_ml": 0,
+    "note_abb": "BB-",
+    "pd_pit": 1.22,
+    "pd_ttc": 1.27,
+    "score_abb": -3.3924,
+    "notation_abb": 0.0325,
+    "shap_vars": [],
+    "raisons": [
+      "R1b — Âge fin crédit 64.0 ans > 60 ans (limite ABB)",
+      "R4 — Sans emploi stable"
+    ],
+    "suggestions": [
+      {
+        "regle": "",
+        "options": [
+          {
+            "type": "reduire_duree",
+            "dmax": 12,
+            "mensualite": 833.33,
+            "taux": 0.1111,
+            "ok": true
+          },
+          {
+            "type": "reduire_montant",
+            "mont_max": 36000.0,
+            "dmax": 12,
+            "mensualite": 3000.0,
+            "ok": true
+          }
+        ]
+      }
+    ],
+    "detail": "",
+    "alertes": [],
+    "traite": false,
+    "decision_conseiller": null,
+    "note_interne": "",
+    "rappel_heure": null
+  },
+  {
+    "id": "DEMO-ALERTE-1612",
+    "timestamp": "2026-06-06 15:01:28",
+    "heure": "15:01",
+    "date": "06/06/2026",
+    "decision": "ALERTE",
+    "type_credit": "immobilier",
+    "montant": 320000.0,
+    "duree": 180,
+    "mensualite": 1777.78,
+    "age": 40,
+    "revenu": 12000,
+    "ted": 0.1481,
+    "rav": 10222.22,
+    "age_fin": 55.0,
+    "csp": "G34_Commercants",
+    "anc_emp": 2.5,
+    "anc_banc": 1,
+    "proba_ml": 0.2062,
+    "decision_ml": "BON PAYEUR",
+    "seuil_ml": 0.56,
+    "marge_ml": 0.3538,
+    "note_abb": "B-",
+    "pd_pit": 7.0,
+    "pd_ttc": 7.27,
+    "score_abb": -0.7452,
+    "notation_abb": 0.3219,
+    "shap_vars": [
+      {
+        "feature": "EXT_SOURCE_MEAN",
+        "shap_value": -1.1436,
+        "direction": "PROTECTEUR"
+      },
+      {
+        "feature": "CODE_GENDER",
+        "shap_value": 0.1488,
+        "direction": "RISQUE"
+      },
+      {
+        "feature": "AMT_CREDIT",
+        "shap_value": 0.1207,
+        "direction": "RISQUE"
+      },
+      {
+        "feature": "AMT_GOODS_PRICE",
+        "shap_value": -0.095,
+        "direction": "PROTECTEUR"
+      },
+      {
+        "feature": "SKIP_SCORE_2",
+        "shap_value": -0.0819,
+        "direction": "PROTECTEUR"
+      }
+    ],
+    "raisons": [],
+    "suggestions": [],
+    "detail": "ABB signale un risque — ML OK — vérification requise",
+    "alertes": [],
+    "traite": false,
+    "decision_conseiller": null,
+    "note_interne": "",
+    "rappel_heure": null
+  },
+  {
+    "id": "DEMO-ACCORD-6895",
+    "timestamp": "2026-06-06 13:02:44",
+    "heure": "13:02",
+    "date": "06/06/2026",
+    "decision": "REFUSE_ELIG",
+    "type_credit": "immobilier",
+    "montant": 678909.0,
+    "duree": 114,
+    "mensualite": 5955.34,
+    "age": 35,
+    "revenu": 12000,
+    "ted": 0.4963,
+    "rav": 6044.66,
+    "age_fin": 44.5,
+    "csp": "G33_Fonctionnaires",
+    "anc_emp": 6,
+    "anc_banc": 4,
+    "proba_ml": 0,
+    "decision_ml": "N/A",
+    "seuil_ml": 0.56,
+    "marge_ml": 0,
+    "note_abb": "BB-",
+    "pd_pit": 1.22,
+    "pd_ttc": 1.27,
+    "score_abb": -2.7188,
+    "notation_abb": 0.0619,
+    "shap_vars": [],
+    "raisons": [
+      "R2 — Taux d'endettement 49.6% > 40% (BAM)"
+    ],
+    "suggestions": [
+      {
+        "regle": "",
+        "options": [
+          {
+            "type": "reduire_montant",
+            "mont_max": 547200.0,
+            "dmax": 114,
+            "mensualite": 4800.0,
+            "ok": true
+          }
+        ]
+      }
+    ],
+    "detail": "",
+    "alertes": [],
+    "traite": false,
+    "decision_conseiller": null,
+    "note_interne": "",
+    "rappel_heure": null
+  },
+  {
+    "id": "DEMO-ALERTE-6648",
+    "timestamp": "2026-06-06 13:00:57",
+    "heure": "13:00",
+    "date": "06/06/2026",
+    "decision": "ALERTE",
+    "type_credit": "immobilier",
+    "montant": 320000.0,
+    "duree": 180,
+    "mensualite": 1777.78,
+    "age": 40,
+    "revenu": 12000,
+    "ted": 0.1481,
+    "rav": 10222.22,
+    "age_fin": 55.0,
+    "csp": "G34_Commercants",
+    "anc_emp": 2.5,
+    "anc_banc": 1,
+    "proba_ml": 0.2062,
+    "decision_ml": "BON PAYEUR",
+    "seuil_ml": 0.56,
+    "marge_ml": 0.3538,
+    "note_abb": "B-",
+    "pd_pit": 7.0,
+    "pd_ttc": 7.27,
+    "score_abb": -0.7452,
+    "notation_abb": 0.3219,
+    "shap_vars": [
+      {
+        "feature": "EXT_SOURCE_MEAN",
+        "shap_value": -1.1436,
+        "direction": "PROTECTEUR"
+      },
+      {
+        "feature": "CODE_GENDER",
+        "shap_value": 0.1488,
+        "direction": "RISQUE"
+      },
+      {
+        "feature": "AMT_CREDIT",
+        "shap_value": 0.1207,
+        "direction": "RISQUE"
+      },
+      {
+        "feature": "AMT_GOODS_PRICE",
+        "shap_value": -0.095,
+        "direction": "PROTECTEUR"
+      },
+      {
+        "feature": "SKIP_SCORE_2",
+        "shap_value": -0.0819,
+        "direction": "PROTECTEUR"
+      }
+    ],
+    "raisons": [],
+    "suggestions": [],
+    "detail": "ABB signale un risque — ML OK — vérification requise",
+    "alertes": [],
+    "traite": false,
+    "decision_conseiller": null,
+    "note_interne": "",
+    "rappel_heure": null
+  },
+  {
+    "id": "DEMO-ACCORD-6625",
+    "timestamp": "2026-06-04 19:19:34",
+    "heure": "19:19",
+    "date": "04/06/2026",
+    "decision": "REFUSE_ELIG",
+    "type_credit": "immobilier",
+    "montant": 50000.0,
+    "duree": 110,
+    "mensualite": 454.55,
+    "age": 0,
+    "revenu": 0,
+    "ted": 0.0909,
+    "rav": 4545.45,
+    "age_fin": 44.2,
+    "csp": "N/A",
+    "anc_emp": 0,
+    "anc_banc": null,
+    "proba_ml": 0,
+    "decision_ml": "N/A",
+    "seuil_ml": 0.56,
+    "marge_ml": 0,
+    "note_abb": "B+",
+    "pd_pit": 3.36,
+    "pd_ttc": 3.49,
+    "score_abb": -1.4273,
+    "notation_abb": 0.1935,
+    "shap_vars": [],
+    "raisons": [
+      "R1 — Âge 0 ans hors limite (20-70 ans)",
+      "R4 — Sans emploi stable"
+    ],
+    "suggestions": [],
+    "detail": "",
+    "alertes": [],
+    "traite": false,
+    "decision_conseiller": null,
+    "note_interne": "",
+    "rappel_heure": null
+  },
+  {
+    "id": "DEMO-ALERTE-8929",
+    "timestamp": "2026-06-04 19:19:06",
+    "heure": "19:19",
+    "date": "04/06/2026",
+    "decision": "REFUSE_ELIG",
+    "type_credit": "consommation",
+    "montant": 35000.0,
+    "duree": 6,
+    "mensualite": 5833.33,
+    "age": 0,
+    "revenu": 0,
+    "ted": 1.1667,
+    "rav": -833.33,
+    "age_fin": 35.5,
+    "csp": "N/A",
+    "anc_emp": 0,
+    "anc_banc": null,
+    "proba_ml": 0,
+    "decision_ml": "N/A",
+    "seuil_ml": 0.56,
+    "marge_ml": 0,
+    "note_abb": "B",
+    "pd_pit": 4.33,
+    "pd_ttc": 4.78,
+    "score_abb": -1.4895,
+    "notation_abb": 0.184,
+    "shap_vars": [],
+    "raisons": [
+      "R1 — Âge 0 ans hors limite (20-70 ans)",
+      "R2 — Taux d'endettement 116.7% > 40% (BAM)",
+      "R3 — Reste à vivre -833 MAD < 1 500 MAD",
+      "R4 — Sans emploi stable"
+    ],
+    "suggestions": [
+      {
+        "regle": "",
+        "options": [
+          {
+            "type": "reduire_montant",
+            "mont_max": 0.0,
+            "dmax": 6,
+            "mensualite": 0.0,
+            "ok": false
+          }
+        ]
+      },
+      {
+        "regle": "",
+        "options": [
+          {
+            "type": "reduire_mensualite",
+            "deficit": 2333.33,
+            "mont_cible": 21000.0,
+            "ok": true
+          }
+        ]
+      }
+    ],
+    "detail": "",
     "alertes": [],
     "traite": false,
     "decision_conseiller": null,
