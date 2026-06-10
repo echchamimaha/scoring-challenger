@@ -124,7 +124,8 @@ def _tab_scoring(d: dict):
         st.metric("Mensualité",   f"{d.get('mensualite',0):,.0f} MAD")
     with col2:
         st.metric("Revenu mensuel", f"{d.get('revenu',0):,.0f} MAD")
-        ted = d.get("ted", 0)
+        
+        ted = float(d.get("ted") or 0)
         st.metric("Taux endettement", f"{ted*100:.1f}%",
                   delta="⚠️ > 40%" if ted > 0.40 else "✅ OK")
         st.metric("Reste à vivre", f"{d.get('rav',0):,.0f} MAD")
@@ -133,8 +134,17 @@ def _tab_scoring(d: dict):
         st.metric("Âge fin crédit", f"{d.get('age_fin',0)} ans",
                   delta="⚠️ > 65 ans" if d.get("age_fin",0) > 65 else "✅ OK")
         st.metric("CSP",            d.get("csp","?"))
-        st.metric("Anc. emploi",    f"{d.get('anc_emp',0):.1f} ans")
-        st.metric("Anc. bancaire",  f"{d.get('anc_banc',0):.1f} ans")
+    
+        st.metric(
+            "Anc. emploi",
+            f"{float(d.get('anc_emp') or 0):.1f} ans"
+        )
+        st.metric(
+            "Anc. bancaire",
+            f"{float(d.get('anc_banc') or 0):.1f} ans"
+        )
+
+
 
 
     col_r, col_s = st.columns(2)
@@ -558,7 +568,43 @@ def _tab_documents(d: dict):
     for f in fichiers:
 
         nom_f = f.get("nom", "Fichier")
-        type_f = f.get("type_doc", "?")
+        type_f = f.get("type_doc", "Document")
+
+        conf = 0
+        texte = f.get("texte", "")
+        chemin = f.get("chemin", "")
+
+        # Si chemin absent → le reconstruire depuis le nom
+        if not chemin and nom_f and nom_f != "manifest.json":
+            chemin = os.path.join(
+                os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                "shared", "uploads", dossier_id, nom_f
+            )
+
+        ocr_data = {}
+
+        if chemin and os.path.exists(chemin):
+            try:
+                ocr_data = extraire_texte_ocr(chemin)
+                
+                conf_raw = ocr_data.get("confiance", 0)
+                conf = conf_raw * 100 if conf_raw <= 1 else conf_raw
+                                
+                texte = ocr_data.get("texte", texte)
+
+                type_manifest = f.get("type_doc", "Document")
+                type_ocr = ocr_data.get("type_doc", "")
+
+                # Priorité au manifest si type connu
+                if type_manifest not in ("Document", "inconnu", ""):
+                    type_f = type_manifest
+                elif type_ocr and type_ocr not in ("Document", "inconnu", ""):
+                    type_f = type_ocr
+
+            except Exception:
+                pass
+
+        # Comptage basé sur le type OCR détecté
 
         if type_f == "CIN":
             documents_attendus["CIN"] = True
@@ -572,34 +618,20 @@ def _tab_documents(d: dict):
         elif type_f == "Relevé de compte":
             documents_attendus["Relevé de compte"] = True
 
-        conf = f.get("confiance")
-        texte = f.get("texte", "")
-        chemin = f.get("chemin", "")
-
-    # OCR enrichi
-        ocr_data = {}
-
-        if chemin and os.path.exists(chemin):
-            try:
-                ocr_data = extraire_texte_ocr(chemin)
-            except Exception:
-                pass
-
+    
         col_info, col_conf = st.columns([3, 1])
 
         with col_info:
             st.markdown(f"**{nom_f}** — `{type_f}`")
 
         with col_conf:
-            if conf is not None:
-                color = "#0A7540" if conf > 60 else "#B45309"
+            color = "#0A7540" if conf > 60 else "#B45309"
 
-                st.markdown(
-                    f"<span style='color:{color};font-size:12px;'>Confiance OCR : {conf}%</span>",
-                    unsafe_allow_html=True
-                )
+            st.markdown(
+                f"<span style='color:{color};font-size:12px;'>Confiance OCR : {conf}%</span>",
+                unsafe_allow_html=True
+            )
 
-        # Affichage document
         if chemin and os.path.exists(chemin):
 
             ext = chemin.lower().split(".")[-1]
@@ -610,28 +642,28 @@ def _tab_documents(d: dict):
 
                 with col_img:
                     st.image(
-                            chemin,
-                            caption=nom_f,
-                            width="stretch"
-                        )
+                        chemin,
+                        caption=nom_f,
+                        width="stretch"
+                    )
 
             elif ext == "pdf":
 
                 with open(chemin, "rb") as fobj:
 
                     st.download_button(
-                            f"📥 Télécharger {nom_f}",
-                            data=fobj.read(),
-                            file_name=nom_f,
-                            mime="application/pdf",
-                            key=f"dl_{nom_f}"
-                        )
+                        f"📥 Télécharger {nom_f}",
+                        data=fobj.read(),
+                        file_name=nom_f,
+                        mime="application/pdf",
+                        key=f"dl_{nom_f}"
+                    )
 
-            # ──────────────────────────────────────
-        # Champs métier OCR
-        # ──────────────────────────────────────
-
-        champs = ocr_data.get("champs_metier", {})
+        champs = (
+            ocr_data.get("champs_metier")
+            or ocr_data.get("champs")
+            or {}
+        )
 
         if champs:
 
@@ -644,7 +676,7 @@ def _tab_documents(d: dict):
                 "numero_cin": "🪪 Numéro CIN",
                 "date_naissance": "🎂 Date naissance",
                 "solde": "💳 Solde",
-                "poste": "💼 Poste"
+                "poste": "💼 Poste",
             }
 
             for cle, valeur in champs.items():
@@ -652,10 +684,6 @@ def _tab_documents(d: dict):
                 st.markdown(
                     f"**{labels.get(cle, cle)} :** {valeur}"
                 )
-
-        # ──────────────────────────────────────
-        # Incohérences documentaires
-        # ──────────────────────────────────────
 
         incoherences = ocr_data.get("incoherences", [])
 
@@ -669,8 +697,6 @@ def _tab_documents(d: dict):
                     f"- {inc['champ']} : déclaré {inc['declare']} / document {inc['document']} (écart {inc['ecart']})"
                 )
 
-        # Texte OCR brut
-
         if texte and texte.strip():
 
             with st.expander(
@@ -682,6 +708,7 @@ def _tab_documents(d: dict):
                 )
 
         st.markdown("---")
+
     st.subheader("📋 Vérification du dossier")
 
     score = 0
@@ -709,6 +736,7 @@ def _tab_documents(d: dict):
         st.success("✅ Dossier documentaire complet")
     else:
         st.warning("⚠️ Certaines pièces justificatives sont manquantes")
+
 
 # ══════════════════════════════════════════════════════════════════════
 #  ONGLET 4 — CONVERSATION
