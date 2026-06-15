@@ -13,6 +13,7 @@ from datetime import datetime
 
 import streamlit as st
 from ui.translations import t, is_rtl, sync_langue
+from core.shared_store import sauvegarder_conversation
 
 # ══════════════════════════════════════════════════════════════════════
 #  LOGO
@@ -576,6 +577,9 @@ div[data-testid="stRadio"] > label { display: none; }
                 _add_msg("user", inp.strip())
                 rep = repondre_fn(inp.strip())
                 _add_msg("assistant", rep)
+                _did = st.session_state.get('dossier_id', '')
+                if _did:
+                    sauvegarder_conversation(_did, st.session_state.messages)
                 st.rerun()
 
 

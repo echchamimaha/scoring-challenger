@@ -10,6 +10,7 @@ from ui.components    import render_header, render_chat_panel
 from ui.helpers       import repondre_chat, nom_shap, _humaniser_raison
 from ui.upload_widget import render_upload_section
 from ui.format_utils  import format_anciennete
+from core.shared_store import sauvegarder_conversation
 
 _TS       = datetime.datetime.now().strftime("%d/%m/%Y %H:%M")
 _LANG_MAP = {"FR": "fr", "AR": "ar", "EN": "en", "DRJ": "darija"}
@@ -977,3 +978,7 @@ div[class*="st-key-upload_section_wrap"] {{
 
     init_msgs = {'ACCORD':t('chat_accord'),'ALERTE':t('chat_alerte'),'REFUSE':t('chat_refuse'),'REFUSE_ELIG':t('chat_refuse_elig')}
     render_chat_panel(repondre_fn=lambda msg: repondre_chat(msg,engines), init_msg=init_msgs.get(dec,t('chat_welcome')))
+
+    _msgs = st.session_state.get('messages', [])
+    if _msgs and dossier_id:
+        sauvegarder_conversation(dossier_id, _msgs)
