@@ -451,15 +451,17 @@ def render_chat_fab(repondre_fn, init_msg: str = ""):
         st.rerun()
 
     # ── Pill bar langue chatbot — st.radio natif (fixed) ─────────────
+    # Sélecteurs scopés à .st-key-abb_lang_radio_bar pour ne pas
+    # affecter les autres widgets radio de la page.
     st.markdown("""<style>
-div[data-testid="stRadio"] {
+.st-key-abb_lang_radio_bar div[data-testid="stRadio"] {
     position: fixed;
     bottom: 72px;
     right: 16px;
     z-index: 9999;
     pointer-events: none;
 }
-div[data-testid="stRadio"] > div {
+.st-key-abb_lang_radio_bar div[data-testid="stRadio"] > div {
     pointer-events: all;
     display: flex;
     flex-direction: row;
@@ -469,7 +471,7 @@ div[data-testid="stRadio"] > div {
     border-radius: 20px;
     border: 1px solid #C9A84C;
 }
-div[data-testid="stRadio"] label {
+.st-key-abb_lang_radio_bar div[data-testid="stRadio"] label {
     background: transparent;
     color: #8B5E0A;
     padding: 3px 9px;
@@ -480,12 +482,12 @@ div[data-testid="stRadio"] label {
     letter-spacing: 0.04em;
     pointer-events: all;
 }
-div[data-testid="stRadio"] label:has(input:checked) {
+.st-key-abb_lang_radio_bar div[data-testid="stRadio"] label:has(input:checked) {
     background: #C9A84C;
     color: #FFFFFF;
 }
-div[data-testid="stRadio"] input { display: none; }
-div[data-testid="stRadio"] > label { display: none; }
+.st-key-abb_lang_radio_bar div[data-testid="stRadio"] input { display: none; }
+.st-key-abb_lang_radio_bar div[data-testid="stRadio"] > label { display: none; }
 </style>""", unsafe_allow_html=True)
 
     with st.container(key="abb_lang_radio_bar"):
