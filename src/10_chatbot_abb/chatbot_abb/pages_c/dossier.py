@@ -316,7 +316,7 @@ def _tab_scoring(d: dict):
 
                 # Normalisation simple (client / moyenne)
                 def ratio(val, moyenne):
-                    return round(val / moyenne * 100, 1) if moyenne else 0
+                    return round((val or 0) / moyenne * 100, 1) if moyenne else 0
 
                 categories = ["TED", "Anc. emploi", "Anc. bancaire", "Âge"]
                 client_vals = [
