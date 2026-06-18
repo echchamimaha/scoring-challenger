@@ -1,11 +1,11 @@
 """
 ui/components.py — Header + Chat popup (style Messenger)
 ========================================================
-v5 — FIX DÉFINITIF langue :
-  • Scripts dans st.markdown NE S'EXÉCUTENT PAS (React bloque <script>)
-  • Fix navbar  : postMessage iframe→parent, listener via <img onerror="..."> (contournement React)
-  • Fix chatbot : onclick inline sur chaque pill (pas de function externe nécessaire)
-  • Design 100% intact.
+v6 — UX conversationnelle pure :
+  • Suppression quick actions métier
+  • Suppression barre langue flottante
+  • Message d'accueil unique + 3 bulles langue dans le chat
+  • Icône robot officielle comme bouton FAB et avatar header
 """
 import os
 import base64
@@ -24,6 +24,20 @@ LOGO_PATHS = [
     r"C:\Users\SUPPORT\Downloads\Capture.PNG",
 ]
 LOGO_PATH = next((p for p in LOGO_PATHS if os.path.exists(p)), None)
+
+# ══════════════════════════════════════════════════════════════════════
+#  ROBOT ICON
+# ══════════════════════════════════════════════════════════════════════
+ROBOT_ICON_PATH = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "image.png"
+)
+
+def _robot_icon_b64() -> str | None:
+    try:
+        with open(ROBOT_ICON_PATH, "rb") as f:
+            return base64.b64encode(f.read()).decode()
+    except Exception:
+        return None
 
 
 def _logo_html() -> str:
@@ -120,8 +134,6 @@ def render_header():
     )
 
     # ── Navbar dans iframe ────────────────────────────────────────────
-    # setLang() envoie postMessage vers window.parent (page Streamlit).
-    # Le listener est dans la page parent via le trick <img onerror> ci-dessous.
     _components.html(f"""<!DOCTYPE html>
 <html><head>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Inter:wght@400;500;600;700&family=Noto+Naskh+Arabic:wght@400&display=swap" rel="stylesheet">
@@ -158,7 +170,6 @@ body{{background:transparent;overflow:hidden;}}
   </div>
 </div>
 <script>
-// Scripts dans _components.html s'exécutent normalement (vrai iframe)
 function setLang(code) {{
   window.parent.postMessage({{type:"SET_UI_LANG", value:code}}, "*");
 }}
@@ -166,9 +177,6 @@ function setLang(code) {{
 </body></html>""", height=68, scrolling=False)
 
     # ── Listener postMessage dans la PAGE PARENT ──────────────────────
-    # TRICK : <script> dans st.markdown ne s'exécute PAS (React innerHTML).
-    # Solution : <img onerror="..."> s'exécute immédiatement quand l'img échoue.
-    # On utilise src invalide pour déclencher onerror dès le rendu.
     st.markdown("""
 <img src="data:image/gif;base64,INVALID_BASE64_XYZ" alt=""
   style="display:none;position:absolute;width:0;height:0;pointer-events:none;"
@@ -203,7 +211,7 @@ def _bubbles_html(rtl: bool) -> str:
     a_bot  = "flex-start" if not rtl else "flex-end"
     a_user = "flex-end"   if not rtl else "flex-start"
     html = ""
-    for m in st.session_state.get("messages", [])[-14:]:
+    for m in st.session_state.get("messages", [])[-25:]:
         is_bot = m["role"] == "assistant"
         cls    = "cb-bot" if is_bot else "cb-user"
         align  = a_bot if is_bot else a_user
@@ -212,6 +220,15 @@ def _bubbles_html(rtl: bool) -> str:
 <div style="display:flex;flex-direction:column;align-items:{align};margin-bottom:8px;">
   <div class="{cls}">{m['content']}</div>
   <div class="cb-time">{avatar} {m.get('time','')}</div>
+</div>"""
+    if st.session_state.get("_chat_pending"):
+        html += f"""
+<div style="display:flex;flex-direction:column;align-items:{a_bot};margin-bottom:8px;">
+  <div class="cb-bot cb-typing">
+    <span class="cb-dot"></span>
+    <span class="cb-dot"></span>
+    <span class="cb-dot"></span>
+  </div>
 </div>"""
     return html
 
@@ -225,24 +242,47 @@ def render_chat_fab(repondre_fn, init_msg: str = ""):
         st.session_state.chat_open = False
     if "chat_lang_picked" not in st.session_state:
         st.session_state.chat_lang_picked = False
-    if "show_lang_picker" not in st.session_state:
-        st.session_state.show_lang_picker = False
+
+    _WELCOME = (
+        "Bonjour, je suis l'assistant ABB. "
+        "Je peux vous aider à comprendre votre dossier, "
+        "analyser votre décision de crédit et répondre à vos questions."
+    )
 
     if not st.session_state.get("messages"):
-        _MESSAGES_BIENVENU = {
-            "fr":   "Bonjour ! Je peux vous expliquer votre dossier, les documents requis ou vous aider à améliorer votre profil.",
-            "ar":   "مرحباً ! يمكنني شرح ملفك أو مساعدتك في تحسين ملفك الائتماني.",
-            "en":   "Hello! I can explain your file, required documents or help you improve your profile.",
-            "auto": "Bonjour ! Je peux vous expliquer votre dossier, les documents requis ou vous aider à améliorer votre profil.",
-        }
-        _lang_raw = st.session_state.get("chatbot_lang_mode", "auto").lower()
-        # darija → ar : responses always in standard Arabic
-        _lang = "ar" if _lang_raw == "darija" else _lang_raw
-        _add_msg("assistant", _MESSAGES_BIENVENU.get(_lang, _MESSAGES_BIENVENU["auto"]))
+        _add_msg("assistant", init_msg if init_msg else _WELCOME)
 
-    rtl     = is_rtl()
-    side    = "left" if rtl else "right"
-    cb_mode = st.session_state.get("chatbot_lang_mode", "AUTO")
+    rtl  = is_rtl()
+    side = "left" if rtl else "right"
+
+    _panel_just_opened = (
+        st.session_state.chat_open
+        and not st.session_state.get("_chat_panel_animated", False)
+    )
+    if st.session_state.chat_open:
+        st.session_state["_chat_panel_animated"] = True
+    else:
+        st.session_state["_chat_panel_animated"] = False
+    _panel_anim = (
+        "animation: panelIn 0.28s cubic-bezier(0.34,1.56,0.64,1) both !important;"
+        if _panel_just_opened else ""
+    )
+
+    # ── Robot icon base64 ─────────────────────────────────────────────
+    _robot_b64 = _robot_icon_b64()
+    _fab_img_css = ""
+    if _robot_b64 and not st.session_state.chat_open:
+        _fab_img_css = f"""
+    .st-key-abb_fab_btn button {{
+      background-image: url("data:image/png;base64,{_robot_b64}") !important;
+      background-size: cover !important;
+      background-position: center !important;
+      background-repeat: no-repeat !important;
+      background-color: transparent !important;
+      clip-path: circle(50% at center) !important;
+    }}
+    .st-key-abb_fab_btn button span {{ font-size: 0 !important; color: transparent !important; }}
+    """
 
     # ── CSS ───────────────────────────────────────────────────────────
     st.markdown(f"""
@@ -274,62 +314,12 @@ def render_chat_fab(repondre_fn, init_msg: str = ""):
       color: #4A3200 !important; border: none !important;
       animation: fabPulse 3s ease-in-out infinite !important;
       transition: transform 0.2s ease !important;
+      overflow: hidden !important;
     }}
     .st-key-abb_fab_btn button:hover {{
       transform: scale(1.12) translateY(-2px) !important;
     }}
-    .st-key-abb_lang_radio_bar {{
-      position: fixed !important;
-      pointer-events: none !important;
-      bottom: 96px !important;
-      {side}: 24px !important;
-      z-index: 9999 !important;
-    }}
-    #cb-lang-bar {{
-      position: fixed;
-      bottom: 34px;
-      {side}: 96px;
-      z-index: 10001;
-      display: flex;
-      align-items: center;
-      gap: 2px;
-      background: rgba(26,16,0,0.88);
-      border: 1px solid rgba(232,201,74,0.28);
-      border-radius: 999px;
-      padding: 5px 6px;
-      backdrop-filter: blur(10px);
-      box-shadow: 0 4px 20px rgba(58,39,0,0.35);
-    }}
-    #cb-lang-bar .cb-lbl {{
-      font-size: 10px;
-      font-weight: 600;
-      color: #C9A020;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      padding: 0 8px 0 10px;
-      white-space: nowrap;
-      font-family: 'Inter', sans-serif;
-    }}
-    #cb-lang-bar .cp {{
-      font-size: 12px;
-      font-weight: 500;
-      padding: 6px 13px;
-      border-radius: 999px;
-      color: rgba(255,253,244,0.65);
-      letter-spacing: 0.02em;
-      cursor: pointer;
-      font-family: 'Inter', sans-serif;
-      transition: all 0.18s;
-      user-select: none;
-      white-space: nowrap;
-    }}
-    #cb-lang-bar .cp:hover {{ color:#fff; background:rgba(255,255,255,0.08); }}
-    #cb-lang-bar .cp.on {{
-      background: linear-gradient(135deg,#E8C94A,#C9A020,#8B6D00);
-      color: #3A2700;
-      font-weight: 600;
-      box-shadow: 0 2px 10px rgba(232,201,74,0.35);
-    }}
+    {_fab_img_css}
     .st-key-abb_chat_panel {{
       position: fixed !important;
       bottom: 102px !important;
@@ -341,7 +331,7 @@ def render_chat_fab(repondre_fn, init_msg: str = ""):
       box-shadow: 0 14px 52px rgba(74,50,0,0.22) !important;
       z-index: 10000 !important; overflow: hidden !important;
       direction: {'rtl' if rtl else 'ltr'} !important;
-      animation: panelIn 0.28s cubic-bezier(0.34,1.56,0.64,1) both !important;
+      {_panel_anim}
     }}
     .st-key-abb_chat_panel > div {{ gap: 0 !important; }}
     .cb-header {{
@@ -351,10 +341,14 @@ def render_chat_fab(repondre_fn, init_msg: str = ""):
     }}
     .cb-header .cb-ava {{
       width: 40px; height: 40px; border-radius: 50%;
-      background: linear-gradient(135deg,#C9A020,#F5C800);
+      background: transparent;
       display:flex; align-items:center; justify-content:center;
-      color:#4A3200; font-size:20px; flex-shrink:0;
+      flex-shrink:0; overflow: hidden;
       box-shadow: 0 2px 10px rgba(197,160,32,0.38);
+    }}
+    .cb-header .cb-ava img {{
+      width: 40px; height: 40px; border-radius: 50%; object-fit: cover;
+      clip-path: circle(50% at center);
     }}
     .cb-title {{ font-weight:700; font-size:15px; color:#F5C800; font-family:'Fraunces',serif; }}
     .cb-status {{
@@ -410,148 +404,74 @@ def render_chat_fab(repondre_fn, init_msg: str = ""):
     }}
     .cb-body::-webkit-scrollbar {{ width: 4px; }}
     .cb-body::-webkit-scrollbar-thumb {{ background:rgba(201,160,32,0.28); border-radius:4px; }}
-    .st-key-abb_lang_picker {{
-      position: fixed !important; bottom: 102px !important;
-      {side}: 24px !important; width: 300px !important;
-      max-width: 92vw !important; background: #FFF9EE !important;
-      border: 1px solid rgba(201,160,32,0.30) !important;
-      border-radius: 20px !important; overflow: hidden !important;
-      box-shadow: 0 14px 52px rgba(74,50,0,0.22) !important;
-      z-index: 10000 !important;
-      animation: panelIn 0.28s cubic-bezier(0.34,1.56,0.64,1) both !important;
+    .cb-typing {{
+      display: flex; align-items: center; gap: 4px;
+      padding: 12px 18px !important; min-width: 55px;
     }}
-    .st-key-abb_lang_picker > div {{ gap: 0 !important; }}
-    .st-key-abb_lang_picker .stColumn {{ padding: 4px 6px !important; }}
-    .st-key-abb_lang_picker button {{
-      background: #FFF3C4 !important;
-      border: 1px solid rgba(201,160,32,0.35) !important;
-      border-radius: 10px !important; font-size: 14px !important;
-      font-weight: 600 !important; color: #4A3200 !important;
-      padding: 10px 8px !important; width: 100% !important;
-      transition: background 0.18s, color 0.18s !important;
+    .cb-dot {{
+      display: inline-block; width: 8px; height: 8px;
+      border-radius: 50%; background: #C9A020; opacity: 0.6;
+      animation: cbDotPulse 1.4s ease-in-out infinite;
     }}
-    .st-key-abb_lang_picker button:hover {{
-      background: #C9A020 !important; color: #fff !important;
+    .cb-dot:nth-child(2) {{ animation-delay: 0.22s; }}
+    .cb-dot:nth-child(3) {{ animation-delay: 0.44s; }}
+    @keyframes cbDotPulse {{
+      0%,80%,100% {{ transform: scale(0.65); opacity: 0.4; }}
+      40% {{ transform: scale(1); opacity: 1; }}
+    }}
+    /* Bulles de sélection de langue dans le chat */
+    .st-key-abb_lang_pills {{
+      background: #FFF9EE !important;
+      padding: 2px 16px 12px !important;
+    }}
+    .st-key-abb_lang_pills [data-testid="stColumns"] {{
+      gap: 6px !important;
+    }}
+    .st-key-abb_lang_pills button {{
+      font-size: 12px !important;
+      font-weight: 600 !important;
+      color: #6B4800 !important;
+      background: rgba(201,160,32,0.10) !important;
+      border: 1.5px solid rgba(201,160,32,0.45) !important;
+      border-radius: 999px !important;
+      padding: 5px 6px !important;
+      min-height: 0 !important;
+      height: auto !important;
+      width: 100% !important;
+      white-space: nowrap !important;
+      letter-spacing: 0.02em !important;
+      transition: background 0.15s, color 0.15s !important;
+    }}
+    .st-key-abb_lang_pills button:hover {{
+      background: #C9A020 !important;
+      color: #fff !important;
       border-color: #C9A020 !important;
     }}
     </style>
     """, unsafe_allow_html=True)
 
     # ── Bouton FAB ────────────────────────────────────────────────────
-    fab_open  = st.session_state.chat_open or st.session_state.show_lang_picker
-    fab_label = "✕" if fab_open else "💬"
+    fab_label = "✕" if st.session_state.chat_open else "·"
     if st.button(fab_label, key="abb_fab_btn"):
-        if st.session_state.chat_open or st.session_state.show_lang_picker:
-            st.session_state.chat_open = False
-            st.session_state.show_lang_picker = False
-        elif st.session_state.get("messages") or st.session_state.chat_lang_picked:
-            st.session_state.chat_open = True
-        else:
-            st.session_state.show_lang_picker = True
+        st.session_state.chat_open = not st.session_state.chat_open
         st.rerun()
-
-    # ── Pill bar langue chatbot — st.radio natif (fixed) ─────────────
-    # Sélecteurs scopés à .st-key-abb_lang_radio_bar pour ne pas
-    # affecter les autres widgets radio de la page.
-    st.markdown("""<style>
-.st-key-abb_lang_radio_bar div[data-testid="stRadio"] {
-    position: fixed;
-    bottom: 72px;
-    right: 16px;
-    z-index: 9999;
-    pointer-events: none;
-}
-.st-key-abb_lang_radio_bar div[data-testid="stRadio"] > div {
-    pointer-events: all;
-    display: flex;
-    flex-direction: row;
-    gap: 2px;
-    background: #F5E6C8;
-    padding: 4px 8px;
-    border-radius: 20px;
-    border: 1px solid #C9A84C;
-}
-.st-key-abb_lang_radio_bar div[data-testid="stRadio"] label {
-    background: transparent;
-    color: #8B5E0A;
-    padding: 3px 9px;
-    border-radius: 14px;
-    font-size: 0.68rem;
-    font-weight: 600;
-    cursor: pointer;
-    letter-spacing: 0.04em;
-    pointer-events: all;
-}
-.st-key-abb_lang_radio_bar div[data-testid="stRadio"] label:has(input:checked) {
-    background: #C9A84C;
-    color: #FFFFFF;
-}
-.st-key-abb_lang_radio_bar div[data-testid="stRadio"] input { display: none; }
-.st-key-abb_lang_radio_bar div[data-testid="stRadio"] > label { display: none; }
-</style>""", unsafe_allow_html=True)
-
-    with st.container(key="abb_lang_radio_bar"):
-        _options  = ["FR", "AR", "EN"]
-        _LANG_MAP = {"FR": "fr", "AR": "ar", "EN": "en"}
-        _REV_MAP  = {"fr": "FR", "ar": "AR", "en": "EN", "darija": "FR", "AUTO": "FR"}
-        _default_label = _REV_MAP.get(cb_mode, "FR")
-        if _default_label not in _options:
-            _default_label = "FR"
-        _sel = st.radio(
-            "LANGUE DU CHATBOT",
-            _options,
-            index=_options.index(_default_label),
-            horizontal=True,
-            key="chatbot_langue_radio",
-            label_visibility="collapsed",
-        )
-        _new_mode = _LANG_MAP.get(_sel, "fr")
-        if _new_mode != st.session_state.get("chatbot_lang_mode", "fr"):
-            st.session_state["chatbot_lang_mode"] = _new_mode
-            st.session_state["conversation_lang"] = None
-
-    # ── Sélecteur langue (premier lancement) ──────────────────────────
-    if st.session_state.show_lang_picker and not st.session_state.chat_open:
-        with st.container(key="abb_lang_picker"):
-            st.markdown("""
-<div style="background:linear-gradient(135deg,#4A3200 0%,#6B4800 100%);
-            padding:14px 18px;border-bottom:2px solid #C9A020;
-            font-weight:700;font-size:14px;color:#F5C800;
-            font-family:'Fraunces',serif;">
-  &#128172; Choisir la langue du chatbot
-</div>
-<div style="height:4px;"></div>
-""", unsafe_allow_html=True)
-            lp_c1, lp_c2 = st.columns(2)
-            for _col, (_code, _lbl) in zip([lp_c1, lp_c2],
-                                            [("fr","FR Francais"),("ar","AR Arabe")]):
-                with _col:
-                    if st.button(_lbl, key=f"lp_{_code}", use_container_width=True):
-                        st.session_state.chatbot_lang_mode = _code
-                        st.session_state.conversation_lang = None
-                        st.session_state.chat_lang_picked  = True
-                        st.session_state.show_lang_picker  = False
-                        st.session_state.chat_open         = True
-                        st.rerun()
-            lp_c3, lp_c4 = st.columns(2)
-            for _col, (_code, _lbl) in zip([lp_c3, lp_c4],
-                                            [("darija","MA Darija"),("en","EN English")]):
-                with _col:
-                    if st.button(_lbl, key=f"lp_{_code}", use_container_width=True):
-                        st.session_state.chatbot_lang_mode = _code
-                        st.session_state.conversation_lang = None
-                        st.session_state.chat_lang_picked  = True
-                        st.session_state.show_lang_picker  = False
-                        st.session_state.chat_open         = True
-                        st.rerun()
-            st.markdown('<div style="height:8px;"></div>', unsafe_allow_html=True)
 
     # ── Panneau chat ──────────────────────────────────────────────────
     if st.session_state.chat_open:
+        # Construire l'avatar robot pour le header
+        if _robot_b64:
+            _avatar_html = (
+                f'<img src="data:image/png;base64,{_robot_b64}" '
+                f'style="width:40px;height:40px;border-radius:50%;'
+                f'object-fit:cover;clip-path:circle(50% at center);">'
+            )
+        else:
+            _avatar_html = '<span style="font-size:22px;">&#128736;</span>'
+
         with st.container(key="abb_chat_panel"):
             st.markdown(f"""
 <div class="cb-header">
-  <div class="cb-ava">&#129302;</div>
+  <div class="cb-ava">{_avatar_html}</div>
   <div>
     <div class="cb-title">{t('chat_title')}</div>
     <div class="cb-status">
@@ -565,6 +485,31 @@ def render_chat_fab(repondre_fn, init_msg: str = ""):
                 f'<div class="cb-body">{_bubbles_html(rtl)}</div>',
                 unsafe_allow_html=True,
             )
+
+            # ── Bulles de langue — visibles uniquement avant le 1er choix ──
+            _msgs_all = st.session_state.get("messages", [])
+            _only_greeting = (
+                len(_msgs_all) == 1
+                and _msgs_all[0]["role"] == "assistant"
+                and not st.session_state.chat_lang_picked
+                and not st.session_state.get("_chat_pending")
+            )
+            if _only_greeting:
+                with st.container(key="abb_lang_pills"):
+                    lc1, lc2, lc3 = st.columns(3)
+                    _lang_choices = [
+                        ("fr", "Français"),
+                        ("ar", "العربية"),
+                        ("en", "English"),
+                    ]
+                    for _col, (_code, _label) in zip([lc1, lc2, lc3], _lang_choices):
+                        with _col:
+                            if st.button(_label, key=f"cp_{_code}"):
+                                st.session_state.chatbot_lang_mode = _code
+                                st.session_state.conversation_lang = None
+                                st.session_state.chat_lang_picked  = True
+                                st.rerun()
+
             with st.form("abb_chat_form", clear_on_submit=True):
                 ci, cb = st.columns([5, 1])
                 with ci:
@@ -575,9 +520,17 @@ def render_chat_fab(repondre_fn, init_msg: str = ""):
                 with cb:
                     sent = st.form_submit_button("Send")
 
-            if sent and inp and inp.strip():
+            # ── Étape 1 : message user apparaît immédiatement ─────────────
+            if sent and inp and inp.strip() and not st.session_state.get("_chat_pending"):
+                st.session_state.chat_lang_picked = True
                 _add_msg("user", inp.strip())
-                rep = repondre_fn(inp.strip())
+                st.session_state["_chat_pending"] = inp.strip()
+                st.rerun()
+
+            # ── Étape 2 : appel LLM + réponse bot ─────────────────────────
+            if st.session_state.get("_chat_pending"):
+                _pending_msg = st.session_state.pop("_chat_pending")
+                rep = repondre_fn(_pending_msg)
                 _add_msg("assistant", rep)
                 _did = st.session_state.get('dossier_id', '')
                 if _did:

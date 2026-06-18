@@ -297,6 +297,10 @@ class ConversationManager:
             "compte chez", "compte 3andkom", "compte jdid",
             "compte courant", "compte epargne", "compte remunere",
             "compte postal", "ccp", "ouvrir compte", "ouvrir un compte",
+            "j ouvre", "j'ouvre", "comment ouvrir", "comment ouvre",
+            "ouverture compte", "creer un compte", "créer un compte",
+            "type de compte", "types de comptes", "quels comptes",
+            "quel compte", "offres de compte",
         ]
         if any(mk in m for mk in ouverture_markers):
             return "ouverture_compte"
@@ -575,13 +579,16 @@ def construire_system_prompt(
         compte_inst = (
             "\nINTENT OUVERTURE COMPTE: Le client veut ouvrir un compte."
             "\nNE PARLE PAS du credit ou du dossier dans cette reponse."
-            "\nExplique que ABB propose:"
-            "\n  - Compte Courant (operations quotidiennes)"
-            "\n  - Compte Epargne (placement securise)"
-            "\n  - Compte Remunere (interets mensuels)"
-            "\n  - CCP Al Barid (compte postal)"
-            "\nDocuments pour ouverture: CIN + justificatif de domicile."
-            "\nOrienter vers l'agence la plus proche."
+            "\nComptes Al Barid Bank (donnees officielles):"
+            "\n  - Compte Cheque (Courant) — quotidien, carte Visa incluse, 45,10 MAD/trimestre"
+            "\n  - Compte Epargne Tawfir (CEN) — placement, taux 2,75% net, tenue gratuite"
+            "\n  - Package Assassi — compte + carte + BBM, frais groupes"
+            "\n  - Package Laky — premium, services etendus"
+            "\n  - Package Rawabit — dedie MRE"
+            "\n  - Convention Ezy Jeunes — 18-30 ans, carte Minhaty"
+            "\nDocuments: CIN valide (+ justificatif domicile selon profil)."
+            "\nOuverture en agence OU 100% mobile via BBM (appel video + selfie)."
+            "\nOrienter vers agence ou appli BBM."
         )
 
     # ── Documents requis spécifiques ─────────────────────────

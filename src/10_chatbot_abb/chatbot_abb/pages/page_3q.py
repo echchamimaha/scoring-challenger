@@ -12,19 +12,19 @@ from ui.format_utils import format_anciennete
 
 # ── Mapping CSP simplifié pour la mise à jour ────────────────────────
 _CSP_MAP = [
-    ("G33", "Fonctionnaire / Secteur public", {
+    ("G33", {
         "csp_abb":                 "G33_Fonctionnaires",
         "profession_groupe_immo":  "G35_Professions_specifiques",
         "profession_groupe_conso": "Groupe_3",
         "activite_groupe_conso":   "Groupe_3",
     }),
-    ("G34_CADRE", "Salarié / Cadre — Secteur privé", {
+    ("G34_CADRE", {
         "csp_abb":                 "G34_Commercants",
         "profession_groupe_immo":  "G35_Professions_specifiques",
         "profession_groupe_conso": "Groupe_2",
         "activite_groupe_conso":   "Groupe_2",
     }),
-    ("G34_IND", "Commerçant / Artisan / Indépendant / Retraité", {
+    ("G34_IND", {
         "csp_abb":                 "G34_Commercants",
         "profession_groupe_immo":  "G36_Inactifs_Artisans",
         "profession_groupe_conso": "Groupe_1",
@@ -32,18 +32,13 @@ _CSP_MAP = [
     }),
 ]
 
-_CSP_LABELS   = [label for _, label, _ in _CSP_MAP]
-_CSP_FIELDS   = {key: fields for key, _, fields in _CSP_MAP}
-_LABEL_TO_KEY = {label: key for key, label, _ in _CSP_MAP}
+_CSP_KEYS   = [key for key, _ in _CSP_MAP]
+_CSP_FIELDS = {key: fields for key, fields in _CSP_MAP}
 
-_ANC_OPTS = [
-    "Moins de 6 mois",
-    "6 mois – 1 an",
-    "1 – 3 ans",
-    "3 – 5 ans",
-    "5 ans et plus",
-]
 _ANC_VALS = [0.25, 0.75, 2.0, 4.0, 7.0]
+
+_MODE_PREL_FR = ["Prélèvement bancaire", "Prélèvement à la source", "Autre"]
+_SITS_FR      = ["Célibataire", "Marié(e)", "Divorcé(e)", "Veuf / Veuve"]
 
 
 def _detect_csp_index(champs: dict) -> int:
@@ -57,11 +52,16 @@ def _detect_csp_index(champs: dict) -> int:
 
 
 def _csp_label_display(champs: dict) -> str:
-    return _CSP_LABELS[_detect_csp_index(champs)]
+    idx = _detect_csp_index(champs)
+    labels = t("f_csp_3q_labels")
+    if isinstance(labels, list) and len(labels) > idx:
+        return labels[idx]
+    return ["Fonctionnaire / Secteur public", "Salarié / Cadre — Secteur privé", "Commerçant / Artisan / Indépendant / Retraité"][idx]
 
 
 def _foyer_display(cnt: int) -> str:
-    return f"{cnt} personne" if cnt <= 1 else f"{cnt} personnes"
+    word = t("f_person_singular") if cnt <= 1 else t("f_person_plural")
+    return f"{cnt} {word}"
 
 
 def _anc_index(val: float) -> int:
@@ -107,7 +107,7 @@ def page_3q(engines: dict):
             padding:18px 22px;">
   <div style="font-weight:700;color:#C9940A;margin-bottom:12px;font-size:13px;
               letter-spacing:.5px;text-transform:uppercase;">
-    Dossier client ABB — {dossier_id}
+    {t('dossier_client_title')} — {dossier_id}
   </div>
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px 20px;
               font-size:13px;color:#5A4F3E;line-height:1.5;">
@@ -122,7 +122,7 @@ def page_3q(engines: dict):
 """, unsafe_allow_html=True)
 
         # ── SECTION 2 : VOTRE SITUATION ───────────────────────────────────
-        st.markdown(_divider("VOTRE SITUATION"), unsafe_allow_html=True)
+        st.markdown(_divider(t("votre_situation")), unsafe_allow_html=True)
 
         _opts_sit = [t("sit_non"), t("sit_oui")]
         with st.container(border=True):
@@ -141,13 +141,13 @@ def page_3q(engines: dict):
         csp_key    = None
 
         if situation_updated:
-            st.markdown("""
+            st.markdown(f"""
 <div style="background:#EEF4FF;border-left:3px solid #5B8DEE;padding:10px 14px;
             border-radius:6px;margin:8px 0 4px;font-size:13px;color:#2A3C6E;">
-  Renseignez uniquement les champs qui ont changé. Les autres données ABB restent inchangées.
+  {t('situation_info')}
 </div>""", unsafe_allow_html=True)
 
-            with st.expander("Mettre à jour ma situation", expanded=True):
+            with st.expander(t("mettre_a_jour"), expanded=True):
                 revenu_eff = float(st.number_input(
                     t("f_revenu_new"),
                     min_value=0, max_value=500_000,
@@ -155,13 +155,16 @@ def page_3q(engines: dict):
                     key="rev_upd",
                 ))
 
+                _anc_opts = t("f_ancs_3q")
+                if not isinstance(_anc_opts, list) or len(_anc_opts) < 5:
+                    _anc_opts = ["Moins de 6 mois", "6 mois – 1 an", "1 – 3 ans", "3 – 5 ans", "5 ans et plus"]
                 anc_sel   = st.selectbox(
                     t("f_anc_emploi_new"),
-                    _ANC_OPTS,
+                    _anc_opts,
                     index=_anc_index(anc_e),
                     key="anc_upd",
                 )
-                anc_e_eff = _ANC_VALS[_ANC_OPTS.index(anc_sel)]
+                anc_e_eff = _ANC_VALS[_anc_opts.index(anc_sel)]
 
                 foyer_eff = int(st.number_input(
                     t("f_foyer_new"),
@@ -170,16 +173,19 @@ def page_3q(engines: dict):
                     key="foyer_upd",
                 ))
 
+                _csp_labels = t("f_csp_3q_labels")
+                if not isinstance(_csp_labels, list) or len(_csp_labels) < 3:
+                    _csp_labels = ["Fonctionnaire / Secteur public", "Salarié / Cadre — Secteur privé", "Commerçant / Artisan / Indépendant / Retraité"]
                 csp_sel = st.selectbox(
                     t("f_csp_new"),
-                    _CSP_LABELS,
+                    _csp_labels,
                     index=_detect_csp_index(champs),
                     key="csp_upd",
                 )
-                csp_key = _LABEL_TO_KEY[csp_sel]
+                csp_key = _CSP_KEYS[_csp_labels.index(csp_sel)]
 
         # ── SECTION 3 : NOUVELLE DEMANDE DE FINANCEMENT ──────────────────
-        st.markdown(_divider("NOUVELLE DEMANDE DE FINANCEMENT"), unsafe_allow_html=True)
+        st.markdown(_divider(t("nouvelle_demande_title")), unsafe_allow_html=True)
 
         with st.container(border=True):
             tc_opts = [t("tc_immo"), t("tc_conso")]
@@ -199,7 +205,7 @@ def page_3q(engines: dict):
 
             apport      = 0.0
             valeur_bien = 0.0
-            mode_regl   = "Prélèvement bancaire"
+            mode_regl   = _MODE_PREL_FR[0]
 
             if tc == "immobilier":
                 st.markdown(
@@ -219,14 +225,18 @@ def page_3q(engines: dict):
                     value=0, step=10_000, key="bien_3q",
                 ))
             else:
-                mode_regl = st.selectbox(
+                _mode_prel = t("f_mode_prel")
+                if not isinstance(_mode_prel, list) or len(_mode_prel) < 3:
+                    _mode_prel = _MODE_PREL_FR
+                mode_sel = st.selectbox(
                     t("f_mode_reglement"),
-                    ["Prélèvement bancaire", "Prélèvement à la source", "Autre"],
+                    _mode_prel,
                     key="mode_3q",
                 )
+                mode_regl = _MODE_PREL_FR[_mode_prel.index(mode_sel)]
 
         # ── SECTION 4 : CHARGES EXISTANTES ───────────────────────────────
-        st.markdown(_divider("CHARGES EXISTANTES"), unsafe_allow_html=True)
+        st.markdown(_divider(t("charges_existantes")), unsafe_allow_html=True)
 
         mens_ext = 0.0
         with st.container(border=True):

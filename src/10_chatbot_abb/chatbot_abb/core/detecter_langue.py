@@ -47,6 +47,9 @@ DARIJA_MARKERS = {
     "chno": 3, "3laxh": 3, "ash kayen": 3, "chno kayen": 3,
     "kifash": 3, "finah": 3, "wach kayen": 3,
     "bghiti": 3, "bghina": 3, "bghito": 3,
+    # Variantes signalées absentes (live test) — clés en minuscules (msg_l)
+    "3lacch": 3,  # variante graphique de "3lach"
+    "3andi": 3, "3andna": 3, "3andkom": 3,
     # Poids 2 — forts
     "nji": 2, "tji": 2, "njib": 2, "tjib": 2,
     "3la": 2, "3lih": 2, "3lik": 2, "3andek": 2,

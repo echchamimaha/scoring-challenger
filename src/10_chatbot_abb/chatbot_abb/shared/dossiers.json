@@ -1,5 +1,2379 @@
 [
   {
+    "id": "DEMO-ALERTE-5353",
+    "timestamp": "2026-06-18 22:51:17",
+    "heure": "22:51",
+    "date": "18/06/2026",
+    "decision": "ALERTE",
+    "type_credit": "immobilier",
+    "montant": 320000.0,
+    "duree": 180,
+    "mensualite": 1777.78,
+    "age": 40,
+    "revenu": 12000,
+    "ted": 0.1481,
+    "rav": 10222.22,
+    "age_fin": 55.0,
+    "csp": "G34_Commercants",
+    "anc_emp": 2.5,
+    "anc_banc": 1,
+    "proba_ml": 0.2062,
+    "decision_ml": "BON PAYEUR",
+    "seuil_ml": 0.56,
+    "marge_ml": 0.3538,
+    "note_abb": "B-",
+    "pd_pit": 7.0,
+    "pd_ttc": 7.27,
+    "score_abb": -0.7452,
+    "notation_abb": 0.3219,
+    "shap_vars": [
+      {
+        "feature": "EXT_SOURCE_MEAN",
+        "shap_value": -1.1436,
+        "direction": "PROTECTEUR"
+      },
+      {
+        "feature": "CODE_GENDER",
+        "shap_value": 0.1488,
+        "direction": "RISQUE"
+      },
+      {
+        "feature": "AMT_CREDIT",
+        "shap_value": 0.1207,
+        "direction": "RISQUE"
+      },
+      {
+        "feature": "AMT_GOODS_PRICE",
+        "shap_value": -0.095,
+        "direction": "PROTECTEUR"
+      },
+      {
+        "feature": "SKIP_SCORE_2",
+        "shap_value": -0.0819,
+        "direction": "PROTECTEUR"
+      }
+    ],
+    "raisons": [],
+    "suggestions": [],
+    "detail": "ABB signale un risque — ML OK — vérification requise",
+    "alertes": [],
+    "traite": false,
+    "decision_conseiller": null,
+    "note_interne": "",
+    "rappel_heure": null,
+    "messages_chat": [
+      {
+        "role": "assistant",
+        "content": "Bonjour ! Je peux vous expliquer votre dossier, les documents requis ou vous aider à améliorer votre profil.",
+        "time": "22:50"
+      },
+      {
+        "role": "user",
+        "content": "suis je refuse ?",
+        "time": "22:51"
+      },
+      {
+        "role": "assistant",
+        "content": "Non, vous n'êtes pas refusé. Votre dossier est actuellement en alerte, ce qui signifie qu'il nécessite un examen manuel par un conseiller humain. Cela n'est pas une décision négative, mais plutôt une étape intermédiaire. Votre taux d'endettement est à 14,8%, ce qui est bien en dessous du seuil légal de 40%, et votre historique ABB est globalement positif. Un conseiller examinera votre dossier dans les 48 à 72 heures ouvrées pour prendre une décision finale.",
+        "time": "22:51"
+      },
+      {
+        "role": "user",
+        "content": "comment je peut etre accepte",
+        "time": "22:52"
+      },
+      {
+        "role": "assistant",
+        "content": "Pour améliorer vos chances d'être accepté, voici quelques suggestions concrètes : 1. **Réduisez votre demande de crédit** : Si vous demandez 320 000 MAD, vous pourriez essayer de réduire ce montant pour diminuer votre mensualité et ainsi améliorer votre ratio d'endettement. Par exemple, si vous demandez 280 000 MAD, votre mensualité pourrait baisser, ce qui rendrait votre dossier plus solide. 2. **Augmentez votre revenu net mensuel** : Si possible, essayez d'augmenter votre revenu net mensuel, actuellement de 12 000 MAD, pour améliorer votre capacité à rembourser le crédit.",
+        "time": "22:52"
+      }
+    ]
+  },
+  {
+    "id": "DEMO-ALERTE-1595",
+    "timestamp": "2026-06-18 22:13:44",
+    "heure": "22:13",
+    "date": "18/06/2026",
+    "decision": "ALERTE",
+    "type_credit": "immobilier",
+    "montant": 320000.0,
+    "duree": 180,
+    "mensualite": 1777.78,
+    "age": 40,
+    "revenu": 12000,
+    "ted": 0.1481,
+    "rav": 10222.22,
+    "age_fin": 55.0,
+    "csp": "G34_Commercants",
+    "anc_emp": 2.5,
+    "anc_banc": 1,
+    "proba_ml": 0.2062,
+    "decision_ml": "BON PAYEUR",
+    "seuil_ml": 0.56,
+    "marge_ml": 0.3538,
+    "note_abb": "B-",
+    "pd_pit": 7.0,
+    "pd_ttc": 7.27,
+    "score_abb": -0.7452,
+    "notation_abb": 0.3219,
+    "shap_vars": [
+      {
+        "feature": "EXT_SOURCE_MEAN",
+        "shap_value": -1.1436,
+        "direction": "PROTECTEUR"
+      },
+      {
+        "feature": "CODE_GENDER",
+        "shap_value": 0.1488,
+        "direction": "RISQUE"
+      },
+      {
+        "feature": "AMT_CREDIT",
+        "shap_value": 0.1207,
+        "direction": "RISQUE"
+      },
+      {
+        "feature": "AMT_GOODS_PRICE",
+        "shap_value": -0.095,
+        "direction": "PROTECTEUR"
+      },
+      {
+        "feature": "SKIP_SCORE_2",
+        "shap_value": -0.0819,
+        "direction": "PROTECTEUR"
+      }
+    ],
+    "raisons": [],
+    "suggestions": [],
+    "detail": "ABB signale un risque — ML OK — vérification requise",
+    "alertes": [],
+    "traite": false,
+    "decision_conseiller": null,
+    "note_interne": "",
+    "rappel_heure": null,
+    "messages_chat": [
+      {
+        "role": "assistant",
+        "content": "Bonjour ! Je peux vous expliquer votre dossier, les documents requis ou vous aider à améliorer votre profil.",
+        "time": "22:13"
+      }
+    ]
+  },
+  {
+    "id": "DEMO-REFUSE-1625",
+    "timestamp": "2026-06-18 22:11:21",
+    "heure": "22:11",
+    "date": "18/06/2026",
+    "decision": "REFUSE_ELIG",
+    "type_credit": "immobilier",
+    "montant": 500000.0,
+    "duree": 240,
+    "mensualite": 2083.33,
+    "age": 45,
+    "revenu": 5000,
+    "ted": 0.4167,
+    "rav": 2916.67,
+    "age_fin": 65.0,
+    "csp": "G34_Commercants",
+    "anc_emp": 0.5,
+    "anc_banc": 0.5,
+    "proba_ml": 0,
+    "decision_ml": "N/A",
+    "seuil_ml": 0.56,
+    "marge_ml": 0,
+    "note_abb": "B-",
+    "pd_pit": 8.84,
+    "pd_ttc": 9.17,
+    "score_abb": -0.2087,
+    "notation_abb": 0.448,
+    "shap_vars": [],
+    "raisons": [
+      "R1b — Âge fin crédit 65.0 ans > 60 ans (limite ABB)",
+      "R2 — Taux d'endettement 41.7% > 40% (BAM)",
+      "R5 — Ancienneté emploi 0.5 an < 1 an minimum"
+    ],
+    "suggestions": [
+      {
+        "regle": "",
+        "options": [
+          {
+            "type": "reduire_duree",
+            "dmax": 180,
+            "mensualite": 2777.78,
+            "taux": 0.5556,
+            "ok": false
+          },
+          {
+            "type": "reduire_montant",
+            "mont_max": 360000.0,
+            "dmax": 180,
+            "mensualite": 2000.0,
+            "ok": true
+          }
+        ]
+      },
+      {
+        "regle": "",
+        "options": [
+          {
+            "type": "reduire_montant",
+            "mont_max": 480000.0,
+            "dmax": 240,
+            "mensualite": 2000.0,
+            "ok": true
+          }
+        ]
+      },
+      {
+        "regle": "",
+        "options": [
+          {
+            "type": "redeposer",
+            "mois": 6,
+            "ok": true
+          }
+        ]
+      }
+    ],
+    "detail": "",
+    "alertes": [],
+    "traite": false,
+    "decision_conseiller": null,
+    "note_interne": "",
+    "rappel_heure": null,
+    "messages_chat": [
+      {
+        "role": "assistant",
+        "content": "Bonjour ! Je peux vous expliquer votre dossier, les documents requis ou vous aider à améliorer votre profil.",
+        "time": "22:11"
+      }
+    ]
+  },
+  {
+    "id": "DEMO-ALERTE-7297",
+    "timestamp": "2026-06-18 21:53:28",
+    "heure": "21:53",
+    "date": "18/06/2026",
+    "decision": "ALERTE",
+    "type_credit": "immobilier",
+    "montant": 320000.0,
+    "duree": 180,
+    "mensualite": 1777.78,
+    "age": 40,
+    "revenu": 12000,
+    "ted": 0.1481,
+    "rav": 10222.22,
+    "age_fin": 55.0,
+    "csp": "G34_Commercants",
+    "anc_emp": 2.5,
+    "anc_banc": 1,
+    "proba_ml": 0.2062,
+    "decision_ml": "BON PAYEUR",
+    "seuil_ml": 0.56,
+    "marge_ml": 0.3538,
+    "note_abb": "B-",
+    "pd_pit": 7.0,
+    "pd_ttc": 7.27,
+    "score_abb": -0.7452,
+    "notation_abb": 0.3219,
+    "shap_vars": [
+      {
+        "feature": "EXT_SOURCE_MEAN",
+        "shap_value": -1.1436,
+        "direction": "PROTECTEUR"
+      },
+      {
+        "feature": "CODE_GENDER",
+        "shap_value": 0.1488,
+        "direction": "RISQUE"
+      },
+      {
+        "feature": "AMT_CREDIT",
+        "shap_value": 0.1207,
+        "direction": "RISQUE"
+      },
+      {
+        "feature": "AMT_GOODS_PRICE",
+        "shap_value": -0.095,
+        "direction": "PROTECTEUR"
+      },
+      {
+        "feature": "SKIP_SCORE_2",
+        "shap_value": -0.0819,
+        "direction": "PROTECTEUR"
+      }
+    ],
+    "raisons": [],
+    "suggestions": [],
+    "detail": "ABB signale un risque — ML OK — vérification requise",
+    "alertes": [],
+    "traite": false,
+    "decision_conseiller": null,
+    "note_interne": "",
+    "rappel_heure": null,
+    "messages_chat": [
+      {
+        "role": "assistant",
+        "content": "Bonjour ! Je peux vous expliquer votre dossier, les documents requis ou vous aider à améliorer votre profil.",
+        "time": "21:53"
+      }
+    ]
+  },
+  {
+    "id": "DEMO-REFUSE-2600",
+    "timestamp": "2026-06-18 21:51:35",
+    "heure": "21:51",
+    "date": "18/06/2026",
+    "decision": "REFUSE_ELIG",
+    "type_credit": "immobilier",
+    "montant": 500000.0,
+    "duree": 240,
+    "mensualite": 2083.33,
+    "age": 45,
+    "revenu": 5000,
+    "ted": 0.4167,
+    "rav": 2916.67,
+    "age_fin": 65.0,
+    "csp": "G34_Commercants",
+    "anc_emp": 0.5,
+    "anc_banc": 0.5,
+    "proba_ml": 0,
+    "decision_ml": "N/A",
+    "seuil_ml": 0.56,
+    "marge_ml": 0,
+    "note_abb": "B-",
+    "pd_pit": 8.84,
+    "pd_ttc": 9.17,
+    "score_abb": -0.2087,
+    "notation_abb": 0.448,
+    "shap_vars": [],
+    "raisons": [
+      "R1b — Âge fin crédit 65.0 ans > 60 ans (limite ABB)",
+      "R2 — Taux d'endettement 41.7% > 40% (BAM)",
+      "R5 — Ancienneté emploi 0.5 an < 1 an minimum"
+    ],
+    "suggestions": [
+      {
+        "regle": "",
+        "options": [
+          {
+            "type": "reduire_duree",
+            "dmax": 180,
+            "mensualite": 2777.78,
+            "taux": 0.5556,
+            "ok": false
+          },
+          {
+            "type": "reduire_montant",
+            "mont_max": 360000.0,
+            "dmax": 180,
+            "mensualite": 2000.0,
+            "ok": true
+          }
+        ]
+      },
+      {
+        "regle": "",
+        "options": [
+          {
+            "type": "reduire_montant",
+            "mont_max": 480000.0,
+            "dmax": 240,
+            "mensualite": 2000.0,
+            "ok": true
+          }
+        ]
+      },
+      {
+        "regle": "",
+        "options": [
+          {
+            "type": "redeposer",
+            "mois": 6,
+            "ok": true
+          }
+        ]
+      }
+    ],
+    "detail": "",
+    "alertes": [],
+    "traite": false,
+    "decision_conseiller": null,
+    "note_interne": "",
+    "rappel_heure": null,
+    "messages_chat": [
+      {
+        "role": "assistant",
+        "content": "Bonjour ! Je peux vous expliquer votre dossier, les documents requis ou vous aider à améliorer votre profil.",
+        "time": "21:50"
+      },
+      {
+        "role": "user",
+        "content": "Re-simuler mon dossier",
+        "time": "21:51"
+      },
+      {
+        "role": "assistant",
+        "content": "Je vais vous présenter les détails de votre dossier. Votre dossier a été évalué et malheureusement, il a été refusé. Les raisons principales de ce refus sont les suivantes : 1. Votre âge en fin de crédit (65 ans) dépasse la limite de 60 ans. 2.",
+        "time": "21:52"
+      }
+    ]
+  },
+  {
+    "id": "DEMO-REFUSE-9722",
+    "timestamp": "2026-06-18 21:26:30",
+    "heure": "21:26",
+    "date": "18/06/2026",
+    "decision": "REFUSE_ELIG",
+    "type_credit": "immobilier",
+    "montant": 500000.0,
+    "duree": 240,
+    "mensualite": 2083.33,
+    "age": 45,
+    "revenu": 5000,
+    "ted": 0.4167,
+    "rav": 2916.67,
+    "age_fin": 65.0,
+    "csp": "G34_Commercants",
+    "anc_emp": 0.5,
+    "anc_banc": 0.5,
+    "proba_ml": 0,
+    "decision_ml": "N/A",
+    "seuil_ml": 0.56,
+    "marge_ml": 0,
+    "note_abb": "B-",
+    "pd_pit": 8.84,
+    "pd_ttc": 9.17,
+    "score_abb": -0.2087,
+    "notation_abb": 0.448,
+    "shap_vars": [],
+    "raisons": [
+      "R1b — Âge fin crédit 65.0 ans > 60 ans (limite ABB)",
+      "R2 — Taux d'endettement 41.7% > 40% (BAM)",
+      "R5 — Ancienneté emploi 0.5 an < 1 an minimum"
+    ],
+    "suggestions": [
+      {
+        "regle": "",
+        "options": [
+          {
+            "type": "reduire_duree",
+            "dmax": 180,
+            "mensualite": 2777.78,
+            "taux": 0.5556,
+            "ok": false
+          },
+          {
+            "type": "reduire_montant",
+            "mont_max": 360000.0,
+            "dmax": 180,
+            "mensualite": 2000.0,
+            "ok": true
+          }
+        ]
+      },
+      {
+        "regle": "",
+        "options": [
+          {
+            "type": "reduire_montant",
+            "mont_max": 480000.0,
+            "dmax": 240,
+            "mensualite": 2000.0,
+            "ok": true
+          }
+        ]
+      },
+      {
+        "regle": "",
+        "options": [
+          {
+            "type": "redeposer",
+            "mois": 6,
+            "ok": true
+          }
+        ]
+      }
+    ],
+    "detail": "",
+    "alertes": [],
+    "traite": false,
+    "decision_conseiller": null,
+    "note_interne": "",
+    "rappel_heure": null,
+    "messages_chat": [
+      {
+        "role": "assistant",
+        "content": "Bonjour ! Je peux vous expliquer votre dossier, les documents requis ou vous aider à améliorer votre profil.",
+        "time": "21:26"
+      },
+      {
+        "role": "user",
+        "content": "Pourquoi refusé ?",
+        "time": "21:26"
+      },
+      {
+        "role": "assistant",
+        "content": "Notre modèle a évalué votre dossier sur les facteurs suivants :\n\n\n\nVotre demande a été refusée pour les raisons suivantes :\n  - avec une durée de 240 mois, votre âge à l'échéance serait de **65 ans**, ce qui dépasse la limite de 60 ans fixée par Al Barid Bank\n  - votre taux d'endettement actuel est de **41.7%**, soit **2,083 MAD** de mensualité sur 5,000 MAD de revenu, légèrement au-dessus du plafond de 40% autorisé\n  - votre ancienneté dans l'emploi actuel est de **6 mois**, inférieure au minimum d'un an requis\n\nVoulez-vous voir les 3 scénarios pour améliorer votre dossier ?",
+        "time": "21:26"
+      }
+    ]
+  },
+  {
+    "id": "DEMO-REFUSE-4533",
+    "timestamp": "2026-06-18 21:25:19",
+    "heure": "21:25",
+    "date": "18/06/2026",
+    "decision": "REFUSE_ELIG",
+    "type_credit": "immobilier",
+    "montant": 500000.0,
+    "duree": 240,
+    "mensualite": 2083.33,
+    "age": 45,
+    "revenu": 5000,
+    "ted": 0.4167,
+    "rav": 2916.67,
+    "age_fin": 65.0,
+    "csp": "G34_Commercants",
+    "anc_emp": 0.5,
+    "anc_banc": 0.5,
+    "proba_ml": 0,
+    "decision_ml": "N/A",
+    "seuil_ml": 0.56,
+    "marge_ml": 0,
+    "note_abb": "B-",
+    "pd_pit": 8.84,
+    "pd_ttc": 9.17,
+    "score_abb": -0.2087,
+    "notation_abb": 0.448,
+    "shap_vars": [],
+    "raisons": [
+      "R1b — Âge fin crédit 65.0 ans > 60 ans (limite ABB)",
+      "R2 — Taux d'endettement 41.7% > 40% (BAM)",
+      "R5 — Ancienneté emploi 0.5 an < 1 an minimum"
+    ],
+    "suggestions": [
+      {
+        "regle": "",
+        "options": [
+          {
+            "type": "reduire_duree",
+            "dmax": 180,
+            "mensualite": 2777.78,
+            "taux": 0.5556,
+            "ok": false
+          },
+          {
+            "type": "reduire_montant",
+            "mont_max": 360000.0,
+            "dmax": 180,
+            "mensualite": 2000.0,
+            "ok": true
+          }
+        ]
+      },
+      {
+        "regle": "",
+        "options": [
+          {
+            "type": "reduire_montant",
+            "mont_max": 480000.0,
+            "dmax": 240,
+            "mensualite": 2000.0,
+            "ok": true
+          }
+        ]
+      },
+      {
+        "regle": "",
+        "options": [
+          {
+            "type": "redeposer",
+            "mois": 6,
+            "ok": true
+          }
+        ]
+      }
+    ],
+    "detail": "",
+    "alertes": [],
+    "traite": false,
+    "decision_conseiller": null,
+    "note_interne": "",
+    "rappel_heure": null,
+    "messages_chat": [
+      {
+        "role": "assistant",
+        "content": "Bonjour ! Je peux vous expliquer votre dossier, les documents requis ou vous aider à améliorer votre profil.",
+        "time": "21:25"
+      }
+    ]
+  },
+  {
+    "id": "DEMO-REFUSE-8589",
+    "timestamp": "2026-06-18 21:15:31",
+    "heure": "21:15",
+    "date": "18/06/2026",
+    "decision": "REFUSE_ELIG",
+    "type_credit": "immobilier",
+    "montant": 500000.0,
+    "duree": 240,
+    "mensualite": 2083.33,
+    "age": 45,
+    "revenu": 5000,
+    "ted": 0.4167,
+    "rav": 2916.67,
+    "age_fin": 65.0,
+    "csp": "G34_Commercants",
+    "anc_emp": 0.5,
+    "anc_banc": 0.5,
+    "proba_ml": 0,
+    "decision_ml": "N/A",
+    "seuil_ml": 0.56,
+    "marge_ml": 0,
+    "note_abb": "B-",
+    "pd_pit": 8.84,
+    "pd_ttc": 9.17,
+    "score_abb": -0.2087,
+    "notation_abb": 0.448,
+    "shap_vars": [],
+    "raisons": [
+      "R1b — Âge fin crédit 65.0 ans > 60 ans (limite ABB)",
+      "R2 — Taux d'endettement 41.7% > 40% (BAM)",
+      "R5 — Ancienneté emploi 0.5 an < 1 an minimum"
+    ],
+    "suggestions": [
+      {
+        "regle": "",
+        "options": [
+          {
+            "type": "reduire_duree",
+            "dmax": 180,
+            "mensualite": 2777.78,
+            "taux": 0.5556,
+            "ok": false
+          },
+          {
+            "type": "reduire_montant",
+            "mont_max": 360000.0,
+            "dmax": 180,
+            "mensualite": 2000.0,
+            "ok": true
+          }
+        ]
+      },
+      {
+        "regle": "",
+        "options": [
+          {
+            "type": "reduire_montant",
+            "mont_max": 480000.0,
+            "dmax": 240,
+            "mensualite": 2000.0,
+            "ok": true
+          }
+        ]
+      },
+      {
+        "regle": "",
+        "options": [
+          {
+            "type": "redeposer",
+            "mois": 6,
+            "ok": true
+          }
+        ]
+      }
+    ],
+    "detail": "",
+    "alertes": [],
+    "traite": false,
+    "decision_conseiller": null,
+    "note_interne": "",
+    "rappel_heure": null,
+    "messages_chat": [
+      {
+        "role": "assistant",
+        "content": "Bonjour ! Je peux vous expliquer votre dossier, les documents requis ou vous aider à améliorer votre profil.",
+        "time": "21:14"
+      },
+      {
+        "role": "user",
+        "content": "Simuler un montant réduit",
+        "time": "21:15"
+      },
+      {
+        "role": "assistant",
+        "content": "Avec votre revenu de 5,000 MAD/mois, votre mensualité maximum est **2,000 MAD** (limite de 40%). Sur 240 mois : max **480,000 MAD** — sur 60 mois : max **120,000 MAD**. Quel montant ou quelle durée souhaitez-vous tester ?",
+        "time": "21:15"
+      }
+    ]
+  },
+  {
+    "id": "DEMO-ALERTE-1437",
+    "timestamp": "2026-06-18 19:23:39",
+    "heure": "19:23",
+    "date": "18/06/2026",
+    "decision": "ALERTE",
+    "type_credit": "immobilier",
+    "montant": 320000.0,
+    "duree": 180,
+    "mensualite": 1777.78,
+    "age": 40,
+    "revenu": 12000,
+    "ted": 0.1481,
+    "rav": 10222.22,
+    "age_fin": 55.0,
+    "csp": "G34_Commercants",
+    "anc_emp": 2.5,
+    "anc_banc": 1,
+    "proba_ml": 0.2062,
+    "decision_ml": "BON PAYEUR",
+    "seuil_ml": 0.56,
+    "marge_ml": 0.3538,
+    "note_abb": "B-",
+    "pd_pit": 7.0,
+    "pd_ttc": 7.27,
+    "score_abb": -0.7452,
+    "notation_abb": 0.3219,
+    "shap_vars": [
+      {
+        "feature": "EXT_SOURCE_MEAN",
+        "shap_value": -1.1436,
+        "direction": "PROTECTEUR"
+      },
+      {
+        "feature": "CODE_GENDER",
+        "shap_value": 0.1488,
+        "direction": "RISQUE"
+      },
+      {
+        "feature": "AMT_CREDIT",
+        "shap_value": 0.1207,
+        "direction": "RISQUE"
+      },
+      {
+        "feature": "AMT_GOODS_PRICE",
+        "shap_value": -0.095,
+        "direction": "PROTECTEUR"
+      },
+      {
+        "feature": "SKIP_SCORE_2",
+        "shap_value": -0.0819,
+        "direction": "PROTECTEUR"
+      }
+    ],
+    "raisons": [],
+    "suggestions": [],
+    "detail": "ABB signale un risque — ML OK — vérification requise",
+    "alertes": [],
+    "traite": false,
+    "decision_conseiller": null,
+    "note_interne": "",
+    "rappel_heure": null,
+    "messages_chat": [
+      {
+        "role": "assistant",
+        "content": "Bonjour ! Je peux vous expliquer votre dossier, les documents requis ou vous aider à améliorer votre profil.",
+        "time": "19:23"
+      },
+      {
+        "role": "user",
+        "content": "j pas compris je suis en refus ?",
+        "time": "19:24"
+      },
+      {
+        "role": "assistant",
+        "content": "Non, vous n'êtes pas en refus. Votre dossier est actuellement en alerte, ce qui signifie qu'il nécessite un examen manuel par un conseiller humain. Cela n'est pas une décision négative, mais plutôt une étape intermédiaire. Pour clarifier, voici les trois statuts possibles : * Refus : Le dossier est rejeté en raison de critères qui dépassent les seuils réglementaires. * Alert : Le dossier nécessite un examen manuel en raison de points de vigilance, mais il peut encore être accepté après évaluation.",
+        "time": "19:24"
+      },
+      {
+        "role": "user",
+        "content": "chno mochkil 3LACCH  3andi alert ?",
+        "time": "19:25"
+      },
+      {
+        "role": "assistant",
+        "content": "مشكلة وجود بعض النقاط التي تحتاج إلى دراسة أكثر، مثل تاريخك الائتماني الشخصي الذي له تأثير طفيف على التقييم، بالإضافة إلى بعض العوامل الأخرى التي تطلب دراسة إضافية. سنقوم بمراجعة ملفك بدقة خلال 48 إلى 72 ساعة عمل. هل تريد أن أقدم لك بعض الاقتراحات لتحسين ملفك؟.",
+        "time": "19:25"
+      },
+      {
+        "role": "user",
+        "content": "chno nbedel bach t9ablou liya docier",
+        "time": "19:26"
+      },
+      {
+        "role": "assistant",
+        "content": "يمكنك تقديم وثائق إضافية أو تحديث المعلومات الحالية لتعزيز ملفك. على سبيل المثال، يمكنك تقديم مستندات تثبت استقرار دخلك أو تحسين تاريخك الائتماني. هل تريد أن أرشح لك بعض الوثائق التي يمكن أن تساعد في تقوية ملفك؟.",
+        "time": "19:26"
+      },
+      {
+        "role": "user",
+        "content": "je fais koi pour ameliorer le docier et s accepter",
+        "time": "19:27"
+      },
+      {
+        "role": "assistant",
+        "content": "Pour améliorer votre dossier et augmenter les chances d'acceptation, voici trois scénarios concrets que vous pouvez envisager : 1. **Réduire le montant demandé** : Si vous demandez 320 000 MAD, vous pouvez essayer de réduire ce montant pour diminuer la mensualité et améliorer votre taux d'endettement. Par exemple, si vous demandez 280 000 MAD, votre mensualité pourrait diminuer, ce qui pourrait rendre votre dossier plus solide. 2. **Augmenter votre revenu net mensuel** : Si votre revenu net mensuel est de 12 000 MAD, vous pouvez essayer de trouver des moyens pour l'augmenter.",
+        "time": "19:28"
+      },
+      {
+        "role": "user",
+        "content": "donne la solution ultime pour etres accepter ? et si je dimiue le montant  demande ? cela peut faire l affaire",
+        "time": "19:29"
+      },
+      {
+        "role": "assistant",
+        "content": "Avec votre revenu de 12,000 MAD/mois, votre mensualité maximum est **4,800 MAD** (limite de 40%). Sur 180 mois : max **864,000 MAD** — sur 60 mois : max **288,000 MAD**. Quel montant ou quelle durée souhaitez-vous tester ?",
+        "time": "19:29"
+      },
+      {
+        "role": "user",
+        "content": "comment passe a 30% de taux d endettement",
+        "time": "19:31"
+      },
+      {
+        "role": "assistant",
+        "content": "Pour passer à un taux d'endettement de 30%, il faudrait que votre mensualité soit de 3 600 MAD (30% de 12 000 MAD). Actuellement, votre mensualité est de 1 778 MAD pour un montant de 320 000 MAD sur 180 mois. Pour atteindre un taux d'endettement de 30%, vous pourriez envisager de réduire le montant emprunté ou d'augmenter la durée du crédit. Par exemple, si vous empruntez 240 000 MAD sur 180 mois, votre mensualité serait d'environ 1 333 MAD, ce qui est encore en dessous des 3 600 MAD. Cependant, si vous empruntez 240 000 MAD sur 120 mois, votre mensualité serait d'environ 2 000 MAD, ce qui est toujours en dessous des 3 600 MAD.",
+        "time": "19:32"
+      },
+      {
+        "role": "user",
+        "content": "ok comment j ouvre un comte chez vous ?",
+        "time": "19:34"
+      },
+      {
+        "role": "assistant",
+        "content": "Pour ouvrir un compte chez Al Barid Bank, vous avez plusieurs options. Vous pouvez choisir entre différents types de comptes, tels que le Compte Chèque, le Compte Épargne Tawfir, ou les packages Assassi, Laky et Rawabit. Pour commencer, vous aurez besoin d'un document d'identité valide, comme une carte nationale d'identité, ainsi que d'un justificatif de domicile. Vous pouvez ouvrir votre compte en vous rendant dans l'une de nos agences ou en utilisant notre application mobile BBM, qui vous permet de réaliser une ouverture de compte en ligne avec une vidéo appel et un selfie. Voici les étapes à suivre pour ouvrir un compte en ligne : 1.",
+        "time": "19:35"
+      },
+      {
+        "role": "user",
+        "content": "qu elle soit toute les carte guiches que vs proposez",
+        "time": "19:36"
+      },
+      {
+        "role": "assistant",
+        "content": "Nous proposons une gamme de cartes de paiement et de guichets automatiques pour répondre à vos besoins. Voici quelques-unes des options disponibles : * **Carte de crédit Al Barid Bank** : Cette carte vous permet de faire des achats en ligne ou en magasin, de retirer de l'argent aux guichets automatiques et de bénéficier de réductions et d'avantages exclusifs. * **Carte de débit Al Barid Bank** : Cette carte est liée à votre compte courant et vous permet de faire des achats, de retirer de l'argent aux guichets automatiques et de vérifier votre solde. * **Carte prépayée Al Barid Bank** : Cette carte est rechargeable et vous permet de faire des achats en ligne ou en magasin, de retirer de l'argent aux guichets automatiques et de bénéficier de réductions et d'avantages exclusifs. * **Carte de fidélité Al Barid Bank** : Cette carte vous permet de cumuler des points de fidélité pour chaque achat que vous faites, que vous pouvez échanger contre des réductions, des avantages ou des cadeaux.",
+        "time": "19:36"
+      },
+      {
+        "role": "user",
+        "content": "proposez vous une carte free ?",
+        "time": "19:37"
+      },
+      {
+        "role": "assistant",
+        "content": "Oui, nous proposons une carte gratuite, appelée \"Carte Al Barid Bank Sans Frais\". Cette carte vous permet de faire des achats en ligne ou en magasin, de retirer de l'argent aux guichets automatiques et de bénéficier de réductions et d'avantages exclusifs, sans frais de gestion ou de maintenance. Voici les caractéristiques de cette carte : * Aucun frais de gestion ou de maintenance * Aucun frais pour les retraits aux guichets automatiques Al Barid Bank * Paiements en ligne et en magasin sans frais * Accès à des réductions et des avantages exclusifs * Carte valable partout où les cartes de paiement sont acceptées Il est important de noter que cette carte est soumise à des conditions d'éligibilité et que les frais peuvent varier en fonction de votre utilisation. Il est recommandé de consulter les conditions générales de la carte pour obtenir plus d'informations.",
+        "time": "19:37"
+      },
+      {
+        "role": "user",
+        "content": "c koi B- ?",
+        "time": "19:39"
+      },
+      {
+        "role": "assistant",
+        "content": "La note **B-** signifie que votre profil est risqué — des améliorations importantes sont nécessaires. Points positifs : Votre historique de crédit externe est excellent — un atout majeur et Ce facteur joue en votre faveur dans l'évaluation de votre dossier. Cependant, Ce facteur contribue négativement à l'évaluation de votre dossier et Le montant demandé est élevé par rapport à votre capacité de remboursement. Votre dossier est en cours d'analyse — un conseiller vous contactera.",
+        "time": "19:39"
+      },
+      {
+        "role": "user",
+        "content": "ET SI JE VEUX PAYER EN MENSUALITER QUE 1500",
+        "time": "19:39"
+      },
+      {
+        "role": "assistant",
+        "content": "Avec votre revenu de 12,000 MAD/mois, votre mensualité maximum est **4,800 MAD** (limite de 40%). Sur 180 mois : max **864,000 MAD** — sur 60 mois : max **288,000 MAD**. Quel montant ou quelle durée souhaitez-vous tester ?",
+        "time": "19:39"
+      },
+      {
+        "role": "user",
+        "content": "240",
+        "time": "19:40"
+      },
+      {
+        "role": "assistant",
+        "content": "Je vois que vous souhaitez une mensualité de 1 500 MAD. Pour cela, nous pouvons recalculer le montant du crédit en fonction de la durée du prêt. Avec une mensualité de 1 500 MAD, nous pouvons vous proposer un crédit de 240 000 MAD sur 160 mois. Voici les détails : * Montant du crédit : 240 000 MAD * Durée du prêt : 160 mois * Mensualité : 1 500 MAD * Taux d'endettement : 12,5% (en dessous de la limite de 40%) Cela vous convient-il. Ou souhaitez-vous explorer d'autres options?",
+        "time": "19:40"
+      },
+      {
+        "role": "user",
+        "content": "y a t il un bon plan pour les etudiants ?",
+        "time": "19:41"
+      },
+      {
+        "role": "assistant",
+        "content": "Oui, nous proposons un plan d'épargne spécialement conçu pour les étudiants, appelé \"Plan d'Épargne Éducation\". Ce plan vous permet de constituer progressivement un capital pour financer vos études supérieures, qu'il s'agisse d'université, d'études à l'étranger ou de formation professionnelle. Voici les caractéristiques de ce plan : * Versements réguliers mensuels ou annuels selon vos capacités * Taux d'intérêt compétitif pour aider votre épargne à fructifier * Possibilité de retirer les fonds à tout moment pour financer vos études * Aucun frais de gestion ou de maintenance * Accès à des réductions et des avantages exclusifs pour les étudiants Nous pouvons également vous proposer des conseils personnalisés pour vous aider à atteindre vos objectifs d'épargne et à financer vos études de manière efficace. Souhaitez-vous en savoir plus sur ce plan ou explorer d'autres options pour financer vos études?",
+        "time": "19:41"
+      },
+      {
+        "role": "user",
+        "content": "ouu",
+        "time": "19:42"
+      },
+      {
+        "role": "assistant",
+        "content": "Désolé, mais il semble que vous n'ayez pas posé une question claire. Pouvez-vous me donner plus de détails ou reformuler votre question afin que je puisse vous apporter une réponse précise et utile. Nous sommes là pour discuter de votre dossier de crédit ou de vos projets financiers, et je suis à votre écoute pour vous aider à trouver les meilleures solutions.",
+        "time": "19:42"
+      },
+      {
+        "role": "user",
+        "content": "pourquoi j vais depose mes doc alors que je suis refuse ?",
+        "time": "19:42"
+      },
+      {
+        "role": "assistant",
+        "content": "Je comprends votre frustration. Tout d'abord, je tiens à préciser que vous n'êtes pas refusé, mais votre dossier est actuellement en alerte. Cela signifie que nous avons besoin de vérifier certaines informations supplémentaires pour prendre une décision finale. Il est important de noter que le dépôt de vos documents est une étape nécessaire pour que nous puissions évaluer votre dossier de manière approfondie. Même si vous avez des inquiétudes, nous vous encourageons à fournir les documents demandés pour que nous puissions examiner votre situation de manière plus détaillée.",
+        "time": "19:43"
+      }
+    ]
+  },
+  {
+    "id": "DEMO-REFUSE-6871",
+    "timestamp": "2026-06-18 18:43:42",
+    "heure": "18:43",
+    "date": "18/06/2026",
+    "decision": "REFUSE_ELIG",
+    "type_credit": "immobilier",
+    "montant": 500000.0,
+    "duree": 240,
+    "mensualite": 2083.33,
+    "age": 45,
+    "revenu": 5000,
+    "ted": 0.4167,
+    "rav": 2916.67,
+    "age_fin": 65.0,
+    "csp": "G34_Commercants",
+    "anc_emp": 0.5,
+    "anc_banc": 0.5,
+    "proba_ml": 0,
+    "decision_ml": "N/A",
+    "seuil_ml": 0.56,
+    "marge_ml": 0,
+    "note_abb": "B-",
+    "pd_pit": 8.84,
+    "pd_ttc": 9.17,
+    "score_abb": -0.2087,
+    "notation_abb": 0.448,
+    "shap_vars": [],
+    "raisons": [
+      "R1b — Âge fin crédit 65.0 ans > 60 ans (limite ABB)",
+      "R2 — Taux d'endettement 41.7% > 40% (BAM)",
+      "R5 — Ancienneté emploi 0.5 an < 1 an minimum"
+    ],
+    "suggestions": [
+      {
+        "regle": "",
+        "options": [
+          {
+            "type": "reduire_duree",
+            "dmax": 180,
+            "mensualite": 2777.78,
+            "taux": 0.5556,
+            "ok": false
+          },
+          {
+            "type": "reduire_montant",
+            "mont_max": 360000.0,
+            "dmax": 180,
+            "mensualite": 2000.0,
+            "ok": true
+          }
+        ]
+      },
+      {
+        "regle": "",
+        "options": [
+          {
+            "type": "reduire_montant",
+            "mont_max": 480000.0,
+            "dmax": 240,
+            "mensualite": 2000.0,
+            "ok": true
+          }
+        ]
+      },
+      {
+        "regle": "",
+        "options": [
+          {
+            "type": "redeposer",
+            "mois": 6,
+            "ok": true
+          }
+        ]
+      }
+    ],
+    "detail": "",
+    "alertes": [],
+    "traite": false,
+    "decision_conseiller": null,
+    "note_interne": "",
+    "rappel_heure": null,
+    "messages_chat": [
+      {
+        "role": "assistant",
+        "content": "Bonjour ! Je peux vous expliquer votre dossier, les documents requis ou vous aider à améliorer votre profil.",
+        "time": "18:43"
+      },
+      {
+        "role": "user",
+        "content": "prk vs avez refus",
+        "time": "18:44"
+      },
+      {
+        "role": "assistant",
+        "content": "Notre modèle a évalué votre dossier sur les facteurs suivants :\n\n\n\nVotre demande a été refusée pour les raisons suivantes :\n  - avec une durée de 240 mois, votre âge à l'échéance serait de **65 ans**, ce qui dépasse la limite de 60 ans fixée par Al Barid Bank\n  - votre taux d'endettement actuel est de **41.7%**, soit **2,083 MAD** de mensualité sur 5,000 MAD de revenu, légèrement au-dessus du plafond de 40% autorisé\n  - votre ancienneté dans l'emploi actuel est de **6 mois**, inférieure au minimum d'un an requis\n\nVoulez-vous voir les 3 scénarios pour améliorer votre dossier ?",
+        "time": "18:44"
+      },
+      {
+        "role": "user",
+        "content": "oui",
+        "time": "18:45"
+      },
+      {
+        "role": "assistant",
+        "content": "Je vais vous présenter les trois scénarios pour améliorer votre dossier de crédit : **Scénario 1 : Réduction du montant demandé** - Montant maximum : **360 000 MAD** - Durée : **180 mois** - Mensualité : **2 000 MAD** **Scénario 2 : Réduction du montant demandé avec durée initiale** - Montant maximum : **480 000 MAD** - Durée : **240 mois** - Mensualité : **2 000 MAD** **Scénario 3 : Amélioration du profil avant redépôt** - Délai d'attente : **6 mois** pour améliorer votre profil, notamment en augmentant votre ancienneté dans l'emploi et en réduisant votre taux d'endettement. Ces scénarios visent à ramener votre taux d'endettement en dessous de 40% et à améliorer votre profil de crédit. Vous pouvez choisir celui qui vous convient le mieux ou discuter de possibilités d'ajustement. Voulez-vous que je vous aide à choisir un scénario ou que je vous explique comment améliorer votre profil de crédit?",
+        "time": "18:45"
+      },
+      {
+        "role": "user",
+        "content": "oui",
+        "time": "18:45"
+      },
+      {
+        "role": "user",
+        "content": "qu elle est ;e senario le plus ada[te  amon profil",
+        "time": "18:46"
+      },
+      {
+        "role": "assistant",
+        "content": "Sur la base de votre dossier, je dirais que le **Scénario 1 : Réduction du montant demandé** est le plus adapté à votre profil. En réduisant le montant demandé à **360 000 MAD** et en fixant la durée à **180 mois**, votre mensualité serait de **2 000 MAD**, ce qui ramènerait votre taux d'endettement à un niveau plus acceptable. Cela vous permettrait de respecter le plafond de 40% de taux d'endettement et de réduire votre charge mensuelle. De plus, une durée de remboursement plus courte pourrait vous permettre de sortir de ce crédit plus rapidement. Je vous recommande de prendre en considération ce scénario, car il semble être le plus équilibré par rapport à votre situation actuelle.",
+        "time": "18:46"
+      },
+      {
+        "role": "user",
+        "content": "qu elle est le senario le plus adapte  amon profl",
+        "time": "18:46"
+      },
+      {
+        "role": "assistant",
+        "content": "D'après votre dossier, je considère que le **Scénario 1 : Réduction du montant demandé** est le plus adapté à votre profil. En réduisant le montant demandé à **360 000 MAD** et en fixant la durée à **180 mois**, votre mensualité serait de **2 000 MAD**, ce qui ramènerait votre taux d'endettement à un niveau plus acceptable, en dessous des 40% exigés. Cela vous permettrait de respecter les critères d'éligibilité et de réduire votre charge mensuelle. De plus, une durée de remboursement plus courte pourrait vous permettre de sortir de ce crédit plus rapidement. Je vous recommande de prendre en considération ce scénario, car il semble être le plus équilibré par rapport à votre situation actuelle.",
+        "time": "18:46"
+      },
+      {
+        "role": "user",
+        "content": "ok comment je peux refaire la simulation",
+        "time": "18:47"
+      },
+      {
+        "role": "assistant",
+        "content": "Cliquez sur le bouton **🔄 Resimulation** — changez uniquement le montant et la durée, puis relancez. Toutes vos autres données (revenu, âge, situation professionnelle) sont déjà enregistrées, vous n'avez rien à ressaisir.",
+        "time": "18:47"
+      },
+      {
+        "role": "user",
+        "content": "et si je demande  montant  à **400 000 MAD** et en fixant la durée à **190 mois**? ca peux faire l affire ?",
+        "time": "18:48"
+      },
+      {
+        "role": "assistant",
+        "content": "Avec votre revenu de 5,000 MAD/mois, votre mensualité maximum est **2,000 MAD** (limite de 40%). Sur 240 mois : max **480,000 MAD** — sur 60 mois : max **120,000 MAD**. Quel montant ou quelle durée souhaitez-vous tester ?",
+        "time": "18:48"
+      },
+      {
+        "role": "user",
+        "content": "200 mois",
+        "time": "18:48"
+      },
+      {
+        "role": "assistant",
+        "content": "Si vous demandez un montant de **400 000 MAD** avec une durée de **200 mois**, votre mensualité serait d'environ **2 000 MAD**. Cela semble être une option viable, car votre taux d'endettement serait proche du plafond de 40%. Cependant, je vous recommande de vérifier les détails de votre dossier pour vous assurer que cela convient à votre situation financière. Voici un récapitulatif : * Montant demandé : **400 000 MAD** * Durée : **200 mois** * Mensualité : **environ 2 000 MAD** * Taux d'endettement : **proche de 40%** Il est important de noter que votre âge en fin de crédit (65 ans) dépasse toujours la limite de 60 ans, ce qui pourrait être un facteur de refus. Il est donc essentiel de prendre en compte cet élément lors de votre demande.",
+        "time": "18:49"
+      },
+      {
+        "role": "user",
+        "content": "ok et je veux parler a un vrai conseille",
+        "time": "18:50"
+      },
+      {
+        "role": "assistant",
+        "content": "Parfait. Je transmets votre dossier avec un résumé complet de notre échange à Karim Benali de l'Agence Belvedère.\n\n**Référence transmise** : DEMO-REFUSE-6871\n**Délai de rappel estimé** : sous 24h ouvrées\n**Résumé joint** : oui\n\nVeuillez saisir votre numéro de téléphone — un conseiller vous contactera dans les plus brefs délais.",
+        "time": "18:50"
+      },
+      {
+        "role": "user",
+        "content": "0987654321",
+        "time": "18:50"
+      },
+      {
+        "role": "assistant",
+        "content": "Merci pour le numéro de téléphone. Votre demande a été transmise avec succès au conseiller Karim Benali de l'Agence Belvedère. Vous pouvez vous attendre à un rappel dans les 24 heures ouvrées. **Référence de votre demande** : DEMO-REFUSE **Conseiller assigné** : Karim Benali **Agence** : Belvedère **Délai de rappel estimé** : sous 24h ouvrées N'hésitez pas à nous contacter si vous avez d'autres questions ou préoccupations. Nous sommes là pour vous aider.",
+        "time": "18:50"
+      },
+      {
+        "role": "user",
+        "content": "je trouve que votre service est simpa j aimerais bien ouverire un compte chez vs je fais comment",
+        "time": "18:51"
+      },
+      {
+        "role": "assistant",
+        "content": "Merci beaucoup pour vos compliments. Nous sommes ravis de vous avoir aidé. Pour ouvrir un compte chez nous, il est très simple. Vous pouvez choisir entre différents types de comptes adaptés à vos besoins : * Compte Courant : idéal pour vos opérations quotidiennes, avec une carte débit incluse. * Compte Épargne : pour placer votre argent de manière sécurisée et bénéficier d'un taux d'intérêt bonifié.",
+        "time": "18:52"
+      },
+      {
+        "role": "user",
+        "content": "je trouve que votre service est simpa coment j ouvre un compte chez vous",
+        "time": "18:52"
+      },
+      {
+        "role": "assistant",
+        "content": "Dites-moi ce que vous souhaitez savoir sur votre dossier — décision, documents, note, montant, ou prise de rendez-vous.",
+        "time": "18:52"
+      },
+      {
+        "role": "user",
+        "content": "quel sont les type de compte que vous proposez",
+        "time": "18:53"
+      },
+      {
+        "role": "assistant",
+        "content": "Nous proposons plusieurs types de comptes pour répondre à vos besoins : 1. **Compte Courant** : Idéal pour vos opérations quotidiennes, avec une carte débit incluse. 2. **Compte Épargne** : Pour placer votre argent de manière sécurisée et bénéficier d'un taux d'intérêt bonifié. 3.",
+        "time": "18:54"
+      },
+      {
+        "role": "user",
+        "content": "quelle sont les type de carte que vous proposez",
+        "time": "18:54"
+      },
+      {
+        "role": "assistant",
+        "content": "Nous proposons plusieurs types de cartes bancaires pour répondre à vos besoins : 1. **Carte de Crédit** : Idéale pour vos achats et paiements, avec une limite de crédit personnalisée. 2. **Carte de Débit** : Parfaite pour vos opérations quotidiennes, avec un accès direct à vos fonds. 3.",
+        "time": "18:54"
+      }
+    ]
+  },
+  {
+    "id": "DEMO-REFUSE-1142",
+    "timestamp": "2026-06-18 17:49:57",
+    "heure": "17:49",
+    "date": "18/06/2026",
+    "decision": "REFUSE_ELIG",
+    "type_credit": "immobilier",
+    "montant": 500000.0,
+    "duree": 240,
+    "mensualite": 2083.33,
+    "age": 45,
+    "revenu": 5000,
+    "ted": 0.4167,
+    "rav": 2916.67,
+    "age_fin": 65.0,
+    "csp": "G34_Commercants",
+    "anc_emp": 0.5,
+    "anc_banc": 0.5,
+    "proba_ml": 0,
+    "decision_ml": "N/A",
+    "seuil_ml": 0.56,
+    "marge_ml": 0,
+    "note_abb": "B-",
+    "pd_pit": 8.84,
+    "pd_ttc": 9.17,
+    "score_abb": -0.2087,
+    "notation_abb": 0.448,
+    "shap_vars": [],
+    "raisons": [
+      "R1b — Âge fin crédit 65.0 ans > 60 ans (limite ABB)",
+      "R2 — Taux d'endettement 41.7% > 40% (BAM)",
+      "R5 — Ancienneté emploi 0.5 an < 1 an minimum"
+    ],
+    "suggestions": [
+      {
+        "regle": "",
+        "options": [
+          {
+            "type": "reduire_duree",
+            "dmax": 180,
+            "mensualite": 2777.78,
+            "taux": 0.5556,
+            "ok": false
+          },
+          {
+            "type": "reduire_montant",
+            "mont_max": 360000.0,
+            "dmax": 180,
+            "mensualite": 2000.0,
+            "ok": true
+          }
+        ]
+      },
+      {
+        "regle": "",
+        "options": [
+          {
+            "type": "reduire_montant",
+            "mont_max": 480000.0,
+            "dmax": 240,
+            "mensualite": 2000.0,
+            "ok": true
+          }
+        ]
+      },
+      {
+        "regle": "",
+        "options": [
+          {
+            "type": "redeposer",
+            "mois": 6,
+            "ok": true
+          }
+        ]
+      }
+    ],
+    "detail": "",
+    "alertes": [],
+    "traite": false,
+    "decision_conseiller": null,
+    "note_interne": "",
+    "rappel_heure": null,
+    "messages_chat": [
+      {
+        "role": "assistant",
+        "content": "Bonjour ! Je peux vous expliquer votre dossier, les documents requis ou vous aider à améliorer votre profil.",
+        "time": "17:49"
+      },
+      {
+        "role": "user",
+        "content": "pourquoi refus ?",
+        "time": "17:50"
+      },
+      {
+        "role": "assistant",
+        "content": "Notre modèle a évalué votre dossier sur les facteurs suivants :\n\n\n\nVotre demande a été refusée pour les raisons suivantes :\n  - avec une durée de 240 mois, votre âge à l'échéance serait de **65 ans**, ce qui dépasse la limite de 60 ans fixée par Al Barid Bank\n  - votre taux d'endettement actuel est de **41.7%**, soit **2,083 MAD** de mensualité sur 5,000 MAD de revenu, légèrement au-dessus du plafond de 40% autorisé\n  - votre ancienneté dans l'emploi actuel est de **6 mois**, inférieure au minimum d'un an requis\n\nVoulez-vous voir les 3 scénarios pour améliorer votre dossier ?",
+        "time": "17:50"
+      },
+      {
+        "role": "user",
+        "content": "oui",
+        "time": "17:50"
+      },
+      {
+        "role": "assistant",
+        "content": "Je comprends. Votre dossier a été refusé en raison de trois principaux motifs : 1. **Âge à l'échéance** : Avec une durée de crédit de 240 mois, votre âge à l'échéance serait de 65 ans, ce qui dépasse la limite de 60 ans fixée par la banque. 2. **Taux d'endettement** : Votre taux d'endettement actuel est de 41,7%, ce qui signifie que vous consacrez plus de 40% de votre revenu net mensuel à rembourser vos dettes.",
+        "time": "17:50"
+      },
+      {
+        "role": "user",
+        "content": "qu est ce que tu me propose mmnt ?",
+        "time": "17:52"
+      },
+      {
+        "role": "assistant",
+        "content": "Je vous propose trois scénarios concrets pour améliorer votre dossier : 1. **Réduire le montant demandé** : Si vous demandez un montant inférieur, votre mensualité diminuera, ce qui pourrait faire baisser votre taux d'endettement en dessous de 40%. Par exemple, si vous demandez 400 000 MAD au lieu de 500 000 MAD, votre mensualité pourrait passer à environ 1 667 MAD, ce qui réduirait votre taux d'endettement à 33,3%. 2. **Augmenter votre revenu net mensuel** : Si vous parvenez à augmenter votre revenu net mensuel, vous pourrez supporter une mensualité plus élevée sans dépasser le taux d'endettement de 40%.",
+        "time": "17:52"
+      },
+      {
+        "role": "user",
+        "content": "qu elle est la meileuure option poiur moi",
+        "time": "17:53"
+      },
+      {
+        "role": "assistant",
+        "content": "La meilleure option pour vous dépend de vos priorités et de vos capacités financières. Cependant, je peux vous suggérer quelques pistes à explorer : 1. **Réduire le montant demandé** : Si vous pouvez vous contenter d'un montant inférieur, cela pourrait vous permettre de bénéficier d'un taux d'endettement plus faible et donc d'augmenter vos chances d'obtenir un crédit. 2. **Augmenter votre revenu net mensuel** : Si vous pouvez trouver un moyen d'augmenter votre revenu, cela pourrait vous permettre de bénéficier d'un taux d'endettement plus faible et donc d'augmenter vos chances d'obtenir un crédit.",
+        "time": "17:53"
+      }
+    ]
+  },
+  {
+    "id": "DEMO-ALERTE-1645",
+    "timestamp": "2026-06-18 16:04:23",
+    "heure": "16:04",
+    "date": "18/06/2026",
+    "decision": "ALERTE",
+    "type_credit": "immobilier",
+    "montant": 320000.0,
+    "duree": 180,
+    "mensualite": 1777.78,
+    "age": 40,
+    "revenu": 12000,
+    "ted": 0.1481,
+    "rav": 10222.22,
+    "age_fin": 55.0,
+    "csp": "G34_Commercants",
+    "anc_emp": 2.5,
+    "anc_banc": 1,
+    "proba_ml": 0.2062,
+    "decision_ml": "BON PAYEUR",
+    "seuil_ml": 0.56,
+    "marge_ml": 0.3538,
+    "note_abb": "B-",
+    "pd_pit": 7.0,
+    "pd_ttc": 7.27,
+    "score_abb": -0.7452,
+    "notation_abb": 0.3219,
+    "shap_vars": [
+      {
+        "feature": "EXT_SOURCE_MEAN",
+        "shap_value": -1.1436,
+        "direction": "PROTECTEUR"
+      },
+      {
+        "feature": "CODE_GENDER",
+        "shap_value": 0.1488,
+        "direction": "RISQUE"
+      },
+      {
+        "feature": "AMT_CREDIT",
+        "shap_value": 0.1207,
+        "direction": "RISQUE"
+      },
+      {
+        "feature": "AMT_GOODS_PRICE",
+        "shap_value": -0.095,
+        "direction": "PROTECTEUR"
+      },
+      {
+        "feature": "SKIP_SCORE_2",
+        "shap_value": -0.0819,
+        "direction": "PROTECTEUR"
+      }
+    ],
+    "raisons": [],
+    "suggestions": [],
+    "detail": "ABB signale un risque — ML OK — vérification requise",
+    "alertes": [],
+    "traite": false,
+    "decision_conseiller": null,
+    "note_interne": "",
+    "rappel_heure": null,
+    "messages_chat": [
+      {
+        "role": "assistant",
+        "content": "Bonjour ! Je peux vous expliquer votre dossier, les documents requis ou vous aider à améliorer votre profil.",
+        "time": "15:49"
+      },
+      {
+        "role": "user",
+        "content": "prk vous avez refuser mon docier",
+        "time": "16:04"
+      },
+      {
+        "role": "assistant",
+        "content": "Je vois que vous êtes frustré par le refus de votre dossier. Laissez-moi être transparent avec vous : votre dossier a été évalué comme solide avec un risque faible, mais votre note ABB est actuellement B-, ce qui indique un profil un peu risqué. Voulez-vous que je vous explique comment améliorer votre dossier?",
+        "time": "16:04"
+      },
+      {
+        "role": "user",
+        "content": "mnt c quoi le delire je suis refiuse ou koi",
+        "time": "16:05"
+      },
+      {
+        "role": "assistant",
+        "content": "Je comprends votre frustration. Votre dossier a été refusé principalement en raison de certains facteurs qui ont un impact négatif sur votre évaluation. Votre profil a un léger impact sur l'évaluation, et il y a quelques points à améliorer. Mais rassurez-vous, on peut travailler ensemble pour améliorer votre dossier. Voulez-vous que je vous donne plus de détails sur les points à améliorer?",
+        "time": "16:05"
+      }
+    ]
+  },
+  {
+    "id": "DEMO-ALERTE-6693",
+    "timestamp": "2026-06-18 16:01:30",
+    "heure": "16:01",
+    "date": "18/06/2026",
+    "decision": "ALERTE",
+    "type_credit": "immobilier",
+    "montant": 320000.0,
+    "duree": 180,
+    "mensualite": 1777.78,
+    "age": 40,
+    "revenu": 12000,
+    "ted": 0.1481,
+    "rav": 10222.22,
+    "age_fin": 55.0,
+    "csp": "G34_Commercants",
+    "anc_emp": 2.5,
+    "anc_banc": 1,
+    "proba_ml": 0.2062,
+    "decision_ml": "BON PAYEUR",
+    "seuil_ml": 0.56,
+    "marge_ml": 0.3538,
+    "note_abb": "B-",
+    "pd_pit": 7.0,
+    "pd_ttc": 7.27,
+    "score_abb": -0.7452,
+    "notation_abb": 0.3219,
+    "shap_vars": [
+      {
+        "feature": "EXT_SOURCE_MEAN",
+        "shap_value": -1.1436,
+        "direction": "PROTECTEUR"
+      },
+      {
+        "feature": "CODE_GENDER",
+        "shap_value": 0.1488,
+        "direction": "RISQUE"
+      },
+      {
+        "feature": "AMT_CREDIT",
+        "shap_value": 0.1207,
+        "direction": "RISQUE"
+      },
+      {
+        "feature": "AMT_GOODS_PRICE",
+        "shap_value": -0.095,
+        "direction": "PROTECTEUR"
+      },
+      {
+        "feature": "SKIP_SCORE_2",
+        "shap_value": -0.0819,
+        "direction": "PROTECTEUR"
+      }
+    ],
+    "raisons": [],
+    "suggestions": [],
+    "detail": "ABB signale un risque — ML OK — vérification requise",
+    "alertes": [],
+    "traite": false,
+    "decision_conseiller": null,
+    "note_interne": "",
+    "rappel_heure": null,
+    "messages_chat": [
+      {
+        "role": "assistant",
+        "content": "Bonjour ! Je peux vous expliquer votre dossier, les documents requis ou vous aider à améliorer votre profil.",
+        "time": "16:00"
+      },
+      {
+        "role": "user",
+        "content": "Prk mon docier est en alerte",
+        "time": "16:01"
+      },
+      {
+        "role": "assistant",
+        "content": "Ne vous inquiétez pas, votre dossier est solide avec un risque faible, mais il y a quelques points à améliorer. Votre note ABB est B-, ce qui signifie que vous avez un profil acceptable, mais avec quelques éléments à renforcer. Qu'est-ce que vous aimeriez savoir en premier. Votre situation actuelle ou comment améliorer votre dossier?",
+        "time": "16:01"
+      }
+    ]
+  },
+  {
+    "id": "DEMO-ALERTE-8848",
+    "timestamp": "2026-06-18 14:55:05",
+    "heure": "14:55",
+    "date": "18/06/2026",
+    "decision": "ALERTE",
+    "type_credit": "immobilier",
+    "montant": 320000.0,
+    "duree": 180,
+    "mensualite": 1777.78,
+    "age": 40,
+    "revenu": 12000,
+    "ted": 0.1481,
+    "rav": 10222.22,
+    "age_fin": 55.0,
+    "csp": "G34_Commercants",
+    "anc_emp": 2.5,
+    "anc_banc": 1,
+    "proba_ml": 0.2062,
+    "decision_ml": "BON PAYEUR",
+    "seuil_ml": 0.56,
+    "marge_ml": 0.3538,
+    "note_abb": "B-",
+    "pd_pit": 7.0,
+    "pd_ttc": 7.27,
+    "score_abb": -0.7452,
+    "notation_abb": 0.3219,
+    "shap_vars": [
+      {
+        "feature": "EXT_SOURCE_MEAN",
+        "shap_value": -1.1436,
+        "direction": "PROTECTEUR"
+      },
+      {
+        "feature": "CODE_GENDER",
+        "shap_value": 0.1488,
+        "direction": "RISQUE"
+      },
+      {
+        "feature": "AMT_CREDIT",
+        "shap_value": 0.1207,
+        "direction": "RISQUE"
+      },
+      {
+        "feature": "AMT_GOODS_PRICE",
+        "shap_value": -0.095,
+        "direction": "PROTECTEUR"
+      },
+      {
+        "feature": "SKIP_SCORE_2",
+        "shap_value": -0.0819,
+        "direction": "PROTECTEUR"
+      }
+    ],
+    "raisons": [],
+    "suggestions": [],
+    "detail": "ABB signale un risque — ML OK — vérification requise",
+    "alertes": [],
+    "traite": false,
+    "decision_conseiller": null,
+    "note_interne": "",
+    "rappel_heure": null,
+    "messages_chat": [
+      {
+        "role": "assistant",
+        "content": "Bonjour ! Je peux vous expliquer votre dossier, les documents requis ou vous aider à améliorer votre profil.",
+        "time": "14:54"
+      }
+    ]
+  },
+  {
+    "id": "ABB-2026-86963",
+    "timestamp": "2026-06-18 14:36:20",
+    "heure": "14:36",
+    "date": "18/06/2026",
+    "decision": "REFUSE",
+    "type_credit": "consommation",
+    "montant": 45000.0,
+    "duree": 84,
+    "mensualite": 535.71,
+    "age": 35.00068446269678,
+    "revenu": 90000.0,
+    "ted": 0.0615,
+    "rav": 84464.29,
+    "age_fin": 42.0,
+    "csp": "G34_Commercants",
+    "anc_emp": 2.0,
+    "anc_banc": null,
+    "proba_ml": 0.6343,
+    "decision_ml": "DEFAUT",
+    "seuil_ml": 0.56,
+    "marge_ml": 0.0743,
+    "note_abb": "B",
+    "pd_pit": 4.33,
+    "pd_ttc": 4.78,
+    "score_abb": -1.3648,
+    "notation_abb": 0.2035,
+    "shap_vars": [
+      {
+        "feature": "AMT_GOODS_PRICE",
+        "shap_value": 0.2438,
+        "direction": "RISQUE"
+      },
+      {
+        "feature": "duree_credit_mois",
+        "shap_value": 0.2174,
+        "direction": "RISQUE"
+      },
+      {
+        "feature": "SKIP_SCORE_2",
+        "shap_value": 0.1915,
+        "direction": "RISQUE"
+      },
+      {
+        "feature": "age_ans",
+        "shap_value": -0.1828,
+        "direction": "PROTECTEUR"
+      },
+      {
+        "feature": "flag_ext1_disponible",
+        "shap_value": 0.181,
+        "direction": "RISQUE"
+      }
+    ],
+    "raisons": [],
+    "suggestions": [],
+    "detail": "ML et ABB en accord — risque élevé confirmé",
+    "alertes": [],
+    "traite": false,
+    "decision_conseiller": null,
+    "note_interne": "",
+    "rappel_heure": null,
+    "messages_chat": [
+      {
+        "role": "assistant",
+        "content": "Bonjour ! Je peux vous expliquer votre dossier, les documents requis ou vous aider à améliorer votre profil.",
+        "time": "14:33"
+      },
+      {
+        "role": "user",
+        "content": "3lach refedto liya l9ard",
+        "time": "14:37"
+      },
+      {
+        "role": "assistant",
+        "content": "لقد رفضنا ملفك بسبب مخاطر عالية تم تحديدها من قبل البنك، و بسبب قيمة العقار أو السلعة مرتفعة نسبياً مقارنة بالقرض، ومدة القرض طويلة نسبياً. هل تريد معرفة كيفية تحسين ملفك؟.",
+        "time": "14:37"
+      },
+      {
+        "role": "user",
+        "content": "wach nhebet lmouda",
+        "time": "14:37"
+      },
+      {
+        "role": "assistant",
+        "content": "نحن نبحث عن تحسين ملفك لجعل القرض أكثر أماناً. يمكننا مناقشة خفض المبلغ المطلوب أو تغيير مدة القرض لجعل الشروط أكثر ملاءمة. ما رأيك؟.",
+        "time": "14:37"
+      },
+      {
+        "role": "user",
+        "content": "ch7al n9der nakhod f mablagh lmatloub",
+        "time": "14:37"
+      },
+      {
+        "role": "assistant",
+        "content": "بدخلك (90,000 درهم/شهر)، الحد الأقصى هو **3,024,000 درهم** على 84 شهر — القسط: 36,000 درهم.",
+        "time": "14:37"
+      },
+      {
+        "role": "user",
+        "content": "ch7al ghay kon andi f l9ist chahri",
+        "time": "14:38"
+      },
+      {
+        "role": "assistant",
+        "content": "بدخلك (90,000 درهم/شهر)، الحد الأقصى هو **3,024,000 درهم** على 84 شهر — القسط: 36,000 درهم.",
+        "time": "14:38"
+      },
+      {
+        "role": "user",
+        "content": "ch7a;l ghan weli nkheles f chhar",
+        "time": "14:38"
+      },
+      {
+        "role": "assistant",
+        "content": "نعم، يمكننا مناقشة خفض المبلغ المطلوب أو تغيير مدة القرض لجعل الشروط أكثر ملاءمة. هل تريد معرفة كيف يمكن أن يكون التأثير على القسط الشهري؟.",
+        "time": "14:38"
+      },
+      {
+        "role": "user",
+        "content": "ch7al ghan wali nkheles chahriyan",
+        "time": "14:39"
+      },
+      {
+        "role": "assistant",
+        "content": "بدخلك (90,000 درهم/شهر)، الحد الأقصى هو **3,024,000 درهم** على 84 شهر — القسط: 36,000 درهم.",
+        "time": "14:39"
+      },
+      {
+        "role": "user",
+        "content": "36000 bzaf ?",
+        "time": "14:39"
+      },
+      {
+        "role": "assistant",
+        "content": "نعم، القسط الشهري البالغ 36,000 درهم قد يكون مرتفعًا بالنسبة لبعض الميزانيات. هل تريد معرفة كيف يمكن تقليله؟.",
+        "time": "14:39"
+      },
+      {
+        "role": "user",
+        "content": "ah",
+        "time": "14:39"
+      },
+      {
+        "role": "assistant",
+        "content": "نعم، يمكننا النظر في خيارات أخرى لخفض القسط الشهري. إذا قمت بتقليل المبلغ المطلوب أو تمديد مدة القرض، يمكن أن يؤدي ذلك إلى تقليل القسط الشهري. هل تريد أن أคำلك بعض الخيارات؟.",
+        "time": "14:39"
+      }
+    ]
+  },
+  {
+    "id": "ABB-2026-27313",
+    "timestamp": "2026-06-18 13:49:31",
+    "heure": "13:49",
+    "date": "18/06/2026",
+    "decision": "REFUSE",
+    "type_credit": "immobilier",
+    "montant": 10000.0,
+    "duree": 143,
+    "mensualite": 69.93,
+    "age": 35.03353867214237,
+    "revenu": 20000.0,
+    "ted": 0.0035,
+    "rav": 19930.07,
+    "age_fin": 47.0,
+    "csp": "G34_Commercants",
+    "anc_emp": 4.0,
+    "anc_banc": null,
+    "proba_ml": 0.6271,
+    "decision_ml": "DEFAUT",
+    "seuil_ml": 0.56,
+    "marge_ml": 0.0671,
+    "note_abb": "B+",
+    "pd_pit": 2.2,
+    "pd_ttc": 2.29,
+    "score_abb": -2.0234,
+    "notation_abb": 0.1168,
+    "shap_vars": [
+      {
+        "feature": "EXT_SOURCE_MEAN",
+        "shap_value": 0.4939,
+        "direction": "RISQUE"
+      },
+      {
+        "feature": "flag_ext1_disponible",
+        "shap_value": 0.1949,
+        "direction": "RISQUE"
+      },
+      {
+        "feature": "profession_groupe_conso",
+        "shap_value": 0.1319,
+        "direction": "RISQUE"
+      },
+      {
+        "feature": "duree_credit_mois",
+        "shap_value": -0.1131,
+        "direction": "PROTECTEUR"
+      },
+      {
+        "feature": "age_ans",
+        "shap_value": 0.1109,
+        "direction": "RISQUE"
+      }
+    ],
+    "raisons": [],
+    "suggestions": [],
+    "detail": "ML détecte un risque — ABB acceptable — prudence recommandée",
+    "alertes": [],
+    "traite": false,
+    "decision_conseiller": null,
+    "note_interne": "",
+    "rappel_heure": null,
+    "messages_chat": [
+      {
+        "role": "assistant",
+        "content": "Bonjour ! Je peux vous expliquer votre dossier, les documents requis ou vous aider à améliorer votre profil.",
+        "time": "13:45"
+      }
+    ]
+  },
+  {
+    "id": "ABB-2026-66372",
+    "timestamp": "2026-06-18 13:44:53",
+    "heure": "13:44",
+    "date": "18/06/2026",
+    "decision": "REFUSE_ELIG",
+    "type_credit": "consommation",
+    "montant": 232887.0,
+    "duree": 71,
+    "mensualite": 3280.1,
+    "age": 26.026009582477755,
+    "revenu": 4000.0,
+    "ted": 0.82,
+    "rav": 719.9,
+    "age_fin": 31.9,
+    "csp": "G34_Commercants",
+    "anc_emp": 4.0,
+    "anc_banc": null,
+    "proba_ml": 0,
+    "decision_ml": "N/A",
+    "seuil_ml": 0.56,
+    "marge_ml": 0,
+    "note_abb": "B",
+    "pd_pit": 4.33,
+    "pd_ttc": 4.78,
+    "score_abb": -1.5457,
+    "notation_abb": 0.1757,
+    "shap_vars": [],
+    "raisons": [
+      "R2 — Taux d'endettement 82.0% > 40% (BAM)",
+      "R3 — Reste à vivre 720 MAD < 1 500 MAD"
+    ],
+    "suggestions": [
+      {
+        "regle": "",
+        "options": [
+          {
+            "type": "reduire_montant",
+            "mont_max": 113600.0,
+            "dmax": 71,
+            "mensualite": 1600.0,
+            "ok": true
+          }
+        ]
+      },
+      {
+        "regle": "",
+        "options": [
+          {
+            "type": "reduire_mensualite",
+            "deficit": 780.1,
+            "mont_cible": 177500.0,
+            "ok": true
+          }
+        ]
+      }
+    ],
+    "detail": "",
+    "alertes": [],
+    "traite": false,
+    "decision_conseiller": null,
+    "note_interne": "",
+    "rappel_heure": null,
+    "messages_chat": [
+      {
+        "role": "assistant",
+        "content": "Bonjour ! Je peux vous expliquer votre dossier, les documents requis ou vous aider à améliorer votre profil.",
+        "time": "13:34"
+      }
+    ]
+  },
+  {
+    "id": "456147",
+    "timestamp": "2026-06-17 21:54:28",
+    "heure": "21:54",
+    "date": "17/06/2026",
+    "decision": "ACCORD",
+    "type_credit": "immobilier",
+    "montant": 100000.0,
+    "duree": 214,
+    "mensualite": 467.29,
+    "age": 38.0,
+    "revenu": 7500.0,
+    "ted": 0.0623,
+    "rav": 7032.71,
+    "age_fin": 55.8,
+    "csp": "G34_Commercants",
+    "anc_emp": 4.2,
+    "anc_banc": 9.39,
+    "proba_ml": 0.3017,
+    "decision_ml": "BON PAYEUR",
+    "seuil_ml": 0.56,
+    "marge_ml": 0.2583,
+    "note_abb": "B+",
+    "pd_pit": 3.36,
+    "pd_ttc": 3.49,
+    "score_abb": -1.4575,
+    "notation_abb": 0.1889,
+    "shap_vars": [
+      {
+        "feature": "SKIP_SCORE_2",
+        "shap_value": -0.1553,
+        "direction": "PROTECTEUR"
+      },
+      {
+        "feature": "AMT_GOODS_PRICE",
+        "shap_value": 0.1281,
+        "direction": "RISQUE"
+      },
+      {
+        "feature": "anciennete_emploi_ans",
+        "shap_value": -0.1058,
+        "direction": "PROTECTEUR"
+      },
+      {
+        "feature": "CODE_GENDER",
+        "shap_value": -0.103,
+        "direction": "PROTECTEUR"
+      },
+      {
+        "feature": "EXT_SOURCE_MEAN",
+        "shap_value": -0.078,
+        "direction": "PROTECTEUR"
+      }
+    ],
+    "raisons": [],
+    "suggestions": [],
+    "detail": "ML et ABB en accord — profil favorable",
+    "alertes": [],
+    "traite": false,
+    "decision_conseiller": null,
+    "note_interne": "",
+    "rappel_heure": null,
+    "messages_chat": [
+      {
+        "role": "assistant",
+        "content": "Bonjour ! Je peux vous expliquer votre dossier, les documents requis ou vous aider à améliorer votre profil.",
+        "time": "21:52"
+      }
+    ]
+  },
+  {
+    "id": "ABB-2026-10195",
+    "timestamp": "2026-06-17 19:21:28",
+    "heure": "19:21",
+    "date": "17/06/2026",
+    "decision": "ACCORD",
+    "type_credit": "immobilier",
+    "montant": 700000.0,
+    "duree": 186,
+    "mensualite": 3763.44,
+    "age": 26.458590006844627,
+    "revenu": 20000.0,
+    "ted": 0.1882,
+    "rav": 16236.56,
+    "age_fin": 42.0,
+    "csp": "G34_Commercants",
+    "anc_emp": 4.0,
+    "anc_banc": null,
+    "proba_ml": 0.3995,
+    "decision_ml": "BON PAYEUR",
+    "seuil_ml": 0.56,
+    "marge_ml": 0.1605,
+    "note_abb": "B+",
+    "pd_pit": 3.36,
+    "pd_ttc": 3.49,
+    "score_abb": -1.7407,
+    "notation_abb": 0.1492,
+    "shap_vars": [
+      {
+        "feature": "EXT_SOURCE_MEAN",
+        "shap_value": 1.1859,
+        "direction": "RISQUE"
+      },
+      {
+        "feature": "duree_credit_mois",
+        "shap_value": -0.4836,
+        "direction": "PROTECTEUR"
+      },
+      {
+        "feature": "age_ans",
+        "shap_value": -0.2749,
+        "direction": "PROTECTEUR"
+      },
+      {
+        "feature": "flag_ext1_disponible",
+        "shap_value": -0.1822,
+        "direction": "PROTECTEUR"
+      },
+      {
+        "feature": "revenu_stable",
+        "shap_value": -0.1347,
+        "direction": "PROTECTEUR"
+      }
+    ],
+    "raisons": [],
+    "suggestions": [],
+    "detail": "ML et ABB en accord — profil favorable",
+    "alertes": [],
+    "traite": false,
+    "decision_conseiller": null,
+    "note_interne": "",
+    "rappel_heure": null,
+    "messages_chat": [
+      {
+        "role": "assistant",
+        "content": "Bonjour ! Je peux vous expliquer votre dossier, les documents requis ou vous aider à améliorer votre profil.",
+        "time": "19:16"
+      },
+      {
+        "role": "assistant",
+        "content": "✅ Vos documents sont bien reçus ! Pour finaliser votre dossier, je vous propose de prendre un rendez-vous en agence. Dans quelle ville êtes-vous ?",
+        "time": "19:20"
+      }
+    ]
+  },
+  {
+    "id": "ABB-2026-12557",
+    "timestamp": "2026-06-17 19:19:17",
+    "heure": "19:19",
+    "date": "17/06/2026",
+    "decision": "ACCORD",
+    "type_credit": "immobilier",
+    "montant": 700000.0,
+    "duree": 100,
+    "mensualite": 7000.0,
+    "age": 26.458590006844627,
+    "revenu": 20000.0,
+    "ted": 0.35,
+    "rav": 13000.0,
+    "age_fin": 34.8,
+    "csp": "G34_Commercants",
+    "anc_emp": 4.0,
+    "anc_banc": null,
+    "proba_ml": 0.4222,
+    "decision_ml": "BON PAYEUR",
+    "seuil_ml": 0.56,
+    "marge_ml": 0.1378,
+    "note_abb": "B+",
+    "pd_pit": 3.36,
+    "pd_ttc": 3.49,
+    "score_abb": -1.8709,
+    "notation_abb": 0.1334,
+    "shap_vars": [
+      {
+        "feature": "EXT_SOURCE_MEAN",
+        "shap_value": -0.1257,
+        "direction": "PROTECTEUR"
+      },
+      {
+        "feature": "flag_ext1_disponible",
+        "shap_value": 0.12,
+        "direction": "RISQUE"
+      },
+      {
+        "feature": "age_ans",
+        "shap_value": 0.1135,
+        "direction": "RISQUE"
+      },
+      {
+        "feature": "SKIP_SCORE_2",
+        "shap_value": -0.0972,
+        "direction": "PROTECTEUR"
+      },
+      {
+        "feature": "duree_credit_mois",
+        "shap_value": 0.082,
+        "direction": "RISQUE"
+      }
+    ],
+    "raisons": [],
+    "suggestions": [],
+    "detail": "ML et ABB en accord — profil favorable",
+    "alertes": [],
+    "traite": false,
+    "decision_conseiller": null,
+    "note_interne": "",
+    "rappel_heure": null,
+    "messages_chat": [
+      {
+        "role": "assistant",
+        "content": "Bonjour ! Je peux vous expliquer votre dossier, les documents requis ou vous aider à améliorer votre profil.",
+        "time": "19:16"
+      },
+      {
+        "role": "assistant",
+        "content": "✅ Vos documents sont bien reçus ! Pour finaliser votre dossier, je vous propose de prendre un rendez-vous en agence. Dans quelle ville êtes-vous ?",
+        "time": "19:20"
+      }
+    ]
+  },
+  {
+    "id": "ABB-2026-80406",
+    "timestamp": "2026-06-17 18:54:39",
+    "heure": "18:54",
+    "date": "17/06/2026",
+    "decision": "REFUSE_ELIG",
+    "type_credit": "immobilier",
+    "montant": 70000.0,
+    "duree": 210,
+    "mensualite": 333.33,
+    "age": 35.011635865845314,
+    "revenu": 20000.0,
+    "ted": 0.0167,
+    "rav": 19666.67,
+    "age_fin": 52.5,
+    "csp": "G34_Commercants",
+    "anc_emp": 0.5,
+    "anc_banc": 0,
+    "proba_ml": 0,
+    "decision_ml": "N/A",
+    "seuil_ml": 0.56,
+    "marge_ml": 0,
+    "note_abb": "B+",
+    "pd_pit": 3.36,
+    "pd_ttc": 3.49,
+    "score_abb": -1.3872,
+    "notation_abb": 0.1998,
+    "shap_vars": [],
+    "raisons": [
+      "R5 — Ancienneté emploi 0.5 an < 1 an minimum"
+    ],
+    "suggestions": [
+      {
+        "regle": "",
+        "options": [
+          {
+            "type": "redeposer",
+            "mois": 6,
+            "ok": true
+          }
+        ]
+      }
+    ],
+    "detail": "",
+    "alertes": [],
+    "traite": false,
+    "decision_conseiller": null,
+    "note_interne": "",
+    "rappel_heure": null,
+    "messages_chat": [
+      {
+        "role": "assistant",
+        "content": "Bonjour ! Je peux vous expliquer votre dossier, les documents requis ou vous aider à améliorer votre profil.",
+        "time": "18:48"
+      }
+    ]
+  },
+  {
+    "id": "ABB-2026-42027",
+    "timestamp": "2026-06-17 15:22:50",
+    "heure": "15:22",
+    "date": "17/06/2026",
+    "decision": "REFUSE_ELIG",
+    "type_credit": "consommation",
+    "montant": 700000.0,
+    "duree": 210,
+    "mensualite": 3333.33,
+    "age": 25.982203969883642,
+    "revenu": 20000.0,
+    "ted": 0.1667,
+    "rav": 16666.67,
+    "age_fin": 43.5,
+    "csp": "G34_Commercants",
+    "anc_emp": 0.5,
+    "anc_banc": null,
+    "proba_ml": 0,
+    "decision_ml": "N/A",
+    "seuil_ml": 0.56,
+    "marge_ml": 0,
+    "note_abb": "B",
+    "pd_pit": 4.33,
+    "pd_ttc": 4.78,
+    "score_abb": -1.3648,
+    "notation_abb": 0.2035,
+    "shap_vars": [],
+    "raisons": [
+      "R5 — Ancienneté emploi 0.5 an < 1 an minimum"
+    ],
+    "suggestions": [
+      {
+        "regle": "",
+        "options": [
+          {
+            "type": "redeposer",
+            "mois": 6,
+            "ok": true
+          }
+        ]
+      }
+    ],
+    "detail": "",
+    "alertes": [],
+    "traite": false,
+    "decision_conseiller": null,
+    "note_interne": "",
+    "rappel_heure": null,
+    "messages_chat": [
+      {
+        "role": "assistant",
+        "content": "Bonjour ! Je peux vous expliquer votre dossier, les documents requis ou vous aider à améliorer votre profil.",
+        "time": "15:05"
+      },
+      {
+        "role": "user",
+        "content": "pourquoi vous avez refuser mon credit ?",
+        "time": "15:23"
+      },
+      {
+        "role": "assistant",
+        "content": "Votre demande n'a pas pu être acceptée en l'état car votre ancienneté dans l'emploi actuel est de **6 mois**, inférieure au minimum d'un an requis.\n\nVoulez-vous qu'on explore les solutions concrètes ?",
+        "time": "15:23"
+      }
+    ]
+  },
+  {
+    "id": "ABB-2026-84570",
+    "timestamp": "2026-06-17 15:02:48",
+    "heure": "15:02",
+    "date": "17/06/2026",
+    "decision": "REFUSE_ELIG",
+    "type_credit": "consommation",
+    "montant": 70000.0,
+    "duree": 69,
+    "mensualite": 1014.49,
+    "age": 35.00889801505818,
+    "revenu": 20000.0,
+    "ted": 0.0507,
+    "rav": 18985.51,
+    "age_fin": 40.8,
+    "csp": "G34_Commercants",
+    "anc_emp": 0.5,
+    "anc_banc": null,
+    "proba_ml": 0,
+    "decision_ml": "N/A",
+    "seuil_ml": 0.56,
+    "marge_ml": 0,
+    "note_abb": "B",
+    "pd_pit": 4.33,
+    "pd_ttc": 4.78,
+    "score_abb": -1.3648,
+    "notation_abb": 0.2035,
+    "shap_vars": [],
+    "raisons": [
+      "R5 — Ancienneté emploi 0.5 an < 1 an minimum"
+    ],
+    "suggestions": [
+      {
+        "regle": "",
+        "options": [
+          {
+            "type": "redeposer",
+            "mois": 6,
+            "ok": true
+          }
+        ]
+      }
+    ],
+    "detail": "",
+    "alertes": [],
+    "traite": false,
+    "decision_conseiller": null,
+    "note_interne": "",
+    "rappel_heure": null,
+    "messages_chat": [
+      {
+        "role": "assistant",
+        "content": "Bonjour ! Je peux vous expliquer votre dossier, les documents requis ou vous aider à améliorer votre profil.",
+        "time": "14:59"
+      },
+      {
+        "role": "user",
+        "content": "prk vous avez refuse mon docier",
+        "time": "15:03"
+      },
+      {
+        "role": "assistant",
+        "content": "Votre demande n'a pas pu être acceptée en l'état car votre ancienneté dans l'emploi actuel est de **6 mois**, inférieure au minimum d'un an requis.\n\nVoulez-vous qu'on explore les solutions concrètes ?",
+        "time": "15:03"
+      },
+      {
+        "role": "user",
+        "content": "non j ai  entre 1 et 3 ans qu est se que tu me racontes",
+        "time": "15:04"
+      },
+      {
+        "role": "assistant",
+        "content": "Je m'excuse pour l'erreur. Selon vos informations, vous avez entre 1 et 3 ans d'ancienneté dans votre emploi actuel, ce qui est mieux que ce que j'avais initialement indiqué. Cependant, votre dossier a été refusé pour d'autres raisons. Pouvez-vous me donner plus de détails sur ce que vous attendez de moi pour améliorer votre situation?",
+        "time": "15:04"
+      }
+    ]
+  },
+  {
+    "id": "DEMO-ALERTE-9279",
+    "timestamp": "2026-06-17 14:59:39",
+    "heure": "14:59",
+    "date": "17/06/2026",
+    "decision": "ALERTE",
+    "type_credit": "immobilier",
+    "montant": 320000.0,
+    "duree": 180,
+    "mensualite": 1777.78,
+    "age": 40,
+    "revenu": 12000,
+    "ted": 0.1481,
+    "rav": 10222.22,
+    "age_fin": 55.0,
+    "csp": "G34_Commercants",
+    "anc_emp": 2.5,
+    "anc_banc": 1,
+    "proba_ml": 0.2062,
+    "decision_ml": "BON PAYEUR",
+    "seuil_ml": 0.56,
+    "marge_ml": 0.3538,
+    "note_abb": "B-",
+    "pd_pit": 7.0,
+    "pd_ttc": 7.27,
+    "score_abb": -0.7452,
+    "notation_abb": 0.3219,
+    "shap_vars": [
+      {
+        "feature": "EXT_SOURCE_MEAN",
+        "shap_value": -1.1436,
+        "direction": "PROTECTEUR"
+      },
+      {
+        "feature": "CODE_GENDER",
+        "shap_value": 0.1488,
+        "direction": "RISQUE"
+      },
+      {
+        "feature": "AMT_CREDIT",
+        "shap_value": 0.1207,
+        "direction": "RISQUE"
+      },
+      {
+        "feature": "AMT_GOODS_PRICE",
+        "shap_value": -0.095,
+        "direction": "PROTECTEUR"
+      },
+      {
+        "feature": "SKIP_SCORE_2",
+        "shap_value": -0.0819,
+        "direction": "PROTECTEUR"
+      }
+    ],
+    "raisons": [],
+    "suggestions": [],
+    "detail": "ABB signale un risque — ML OK — vérification requise",
+    "alertes": [],
+    "traite": false,
+    "decision_conseiller": null,
+    "note_interne": "",
+    "rappel_heure": null,
+    "messages_chat": [
+      {
+        "role": "assistant",
+        "content": "Bonjour ! Je peux vous expliquer votre dossier, les documents requis ou vous aider à améliorer votre profil.",
+        "time": "14:59"
+      }
+    ]
+  },
+  {
+    "id": "ABB-2026-37831",
+    "timestamp": "2026-06-17 14:51:04",
+    "heure": "14:51",
+    "date": "17/06/2026",
+    "decision": "REFUSE_ELIG",
+    "type_credit": "consommation",
+    "montant": 700000.0,
+    "duree": 176,
+    "mensualite": 3977.27,
+    "age": 35.00068446269678,
+    "revenu": 20000.0,
+    "ted": 0.1989,
+    "rav": 16022.73,
+    "age_fin": 49.7,
+    "csp": "G34_Commercants",
+    "anc_emp": 0.5,
+    "anc_banc": null,
+    "proba_ml": 0,
+    "decision_ml": "N/A",
+    "seuil_ml": 0.56,
+    "marge_ml": 0,
+    "note_abb": "B",
+    "pd_pit": 4.33,
+    "pd_ttc": 4.78,
+    "score_abb": -1.3648,
+    "notation_abb": 0.2035,
+    "shap_vars": [],
+    "raisons": [
+      "R5 — Ancienneté emploi 0.5 an < 1 an minimum"
+    ],
+    "suggestions": [
+      {
+        "regle": "",
+        "options": [
+          {
+            "type": "redeposer",
+            "mois": 6,
+            "ok": true
+          }
+        ]
+      }
+    ],
+    "detail": "",
+    "alertes": [],
+    "traite": false,
+    "decision_conseiller": null,
+    "note_interne": "",
+    "rappel_heure": null,
+    "messages_chat": [
+      {
+        "role": "assistant",
+        "content": "Bonjour ! Je peux vous expliquer votre dossier, les documents requis ou vous aider à améliorer votre profil.",
+        "time": "14:49"
+      },
+      {
+        "role": "user",
+        "content": "pourquoi vous avez refuse mon docier",
+        "time": "14:51"
+      },
+      {
+        "role": "assistant",
+        "content": "Votre demande n'a pas pu être acceptée en l'état car votre ancienneté dans l'emploi actuel est de **6 mois**, inférieure au minimum d'un an requis.\n\nVoulez-vous qu'on explore les solutions concrètes ?",
+        "time": "14:51"
+      }
+    ]
+  },
+  {
     "id": "DEMO-ALERTE-9396",
     "timestamp": "2026-06-08 17:49:06",
     "heure": "17:49",

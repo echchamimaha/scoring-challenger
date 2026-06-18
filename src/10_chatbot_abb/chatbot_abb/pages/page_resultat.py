@@ -542,6 +542,40 @@ def _raisons_sugges_html(raisons, sugges, lang):
 </div>"""
 
 
+def _build_chat_intro(dec: str, client: dict, dossier_id: str, shap_v: list) -> str:
+    """Contextual, emotionally-aware opening message for the chatbot."""
+    did     = dossier_id or "—"
+    montant = float(client.get('montant_credit_mad', 0))
+    duree   = int(client.get('duree_credit_mois', 0))
+    mensual = float(client.get('mensualite_estimee', 0))
+    ted_raw = float(client.get('taux_endettement', 0))
+    ted_pct = ted_raw if ted_raw > 1 else ted_raw * 100
+
+    if dec == 'ACCORD':
+        return (
+            f"Bonjour. Excellente nouvelle concernant votre dossier **{did}**.\n\n"
+            f"Votre demande de crédit a été **acceptée automatiquement**.\n\n"
+            f"Montant accordé : **{montant:,.0f} MAD** · Durée : **{duree} mois** · "
+            f"Mensualité estimée : **{mensual:,.0f} MAD** · Taux d'endettement : **{ted_pct:.1f}%**\n\n"
+            "Des questions sur les prochaines étapes, la signature du contrat ou le virement ?"
+        )
+    elif dec == 'ALERTE':
+        return (
+            f"Bonjour. Votre dossier **{did}** a été analysé. La décision est **en alerte** — "
+            f"ni un refus, ni une acceptation directe.\n\n"
+            "Cela signifie que votre profil présente des points positifs, mais certains éléments "
+            "nécessitent une vérification humaine avant validation. "
+            "Posez-moi vos questions — je suis là pour tout vous expliquer."
+        )
+    else:  # REFUSE / REFUSE_ELIG
+        return (
+            f"Bonjour. J'ai reçu la décision concernant votre dossier **{did}**.\n\n"
+            "Je sais que ce n'est pas la réponse que vous espériez. "
+            "Je suis là pour vous expliquer les raisons précisément — "
+            "et surtout pour vous dire ce que vous pouvez faire concrètement."
+        )
+
+
 def _footer_html():
     yr = datetime.datetime.now().year
     return f"""
@@ -893,26 +927,11 @@ div[class*="st-key-banner_btn_row"] [data-testid="stDownloadButton"] button:acti
         c1, c2, c3 = st.columns([1, 1, 1])
         with c1:
             if st.button(f"↩ {t('btn_resimuler')}", key='top_resimuler', use_container_width=True):
-                _sc = st.session_state.get("scoring_context") or st.session_state.get("last_sc") or sc
-                _client = _sc.get("client", {}) if _sc else {}
-                if _client:
-                    st.session_state.champs = {
-                        "revenu_mensuel_MAD":      _client.get("revenu_mensuel_MAD", 0),
-                        "age_ans":                 _client.get("age_ans", 0),
-                        "anciennete_emploi_ans":   _client.get("anciennete_emploi_ans", 0),
-                        "anciennete_bancaire_ans": _client.get("anciennete_bancaire_ans", 0),
-                        "CODE_GENDER":             _client.get("CODE_GENDER", "M"),
-                        "csp_abb":                 _client.get("csp_abb", ""),
-                        "profession_groupe_immo":  _client.get("profession_groupe_immo", ""),
-                        "profession_groupe_conso": _client.get("profession_groupe_conso", ""),
-                        "activite_groupe_conso":   _client.get("activite_groupe_conso", ""),
-                        "CNT_FAM_MEMBERS":         _client.get("CNT_FAM_MEMBERS", 2),
-                        "EXT_SOURCE_MEAN":         _client.get("EXT_SOURCE_MEAN", 0.5),
-                        "SKIP_SCORE_1":            _client.get("SKIP_SCORE_1", 0.5),
-                        "SKIP_SCORE_2":            _client.get("SKIP_SCORE_2", 0.5),
-                        "flag_ext1_disponible":    _client.get("flag_ext1_disponible", 0),
-                    }
-                st.session_state.page = 'form_3q'; st.rerun()
+                # Restaurer _form_data depuis le snapshot de la dernière soumission
+                _submitted_fd = st.session_state.get("_submitted_form_data")
+                if _submitted_fd:
+                    st.session_state["_form_data"] = dict(_submitted_fd)
+                st.session_state.page = 'eligibilite'; st.rerun()
         with c2:
             if st.button(f"💬 {t('btn_conseiller')}", key='top_conseiller', use_container_width=True):
                 st.session_state.chat_open = True
@@ -948,7 +967,7 @@ div[class*="st-key-banner_btn_row"] [data-testid="stDownloadButton"] button:acti
         docs_html = ''.join(f'<div style="font-size:13px;padding:5px 0;color:var(--ink);">→ {d}</div>' for d in docs)
         html_p2 += (f'<div class="res-card" style="margin-bottom:20px;">'
                     f'<div class="card-h"><div class="ch-dot green"></div>'
-                    f'<h2>📋 Documents à apporter en agence</h2></div>'
+                    f'<h2>{t("docs_agence_title")}</h2></div>'
                     f'{docs_html}</div>')
     html_p2 += _footer_html()
     html_p2 += '</div>'
@@ -976,8 +995,10 @@ div[class*="st-key-upload_section_wrap"] {{
     with st.container(key="upload_section_wrap"):
         render_upload_section(dossier_id)
 
-    init_msgs = {'ACCORD':t('chat_accord'),'ALERTE':t('chat_alerte'),'REFUSE':t('chat_refuse'),'REFUSE_ELIG':t('chat_refuse_elig')}
-    render_chat_panel(repondre_fn=lambda msg: repondre_chat(msg,engines), init_msg=init_msgs.get(dec,t('chat_welcome')))
+    render_chat_panel(
+        repondre_fn=lambda msg: repondre_chat(msg, engines),
+        init_msg=_build_chat_intro(dec, client, dossier_id, shap_v),
+    )
 
     _msgs = st.session_state.get('messages', [])
     if _msgs and dossier_id:

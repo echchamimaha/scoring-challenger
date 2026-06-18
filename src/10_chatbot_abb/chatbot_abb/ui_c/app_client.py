@@ -44,7 +44,6 @@ def _charger_cle_api() -> str:
         pass
     return os.environ.get("GROQ_API_KEY", "")
 cle = _charger_cle_api()
-print(f"[DEBUG] Clé API chargée : '{cle[:15] if cle else 'VIDE'}...'")
 
 # ── Init session ──────────────────────────────────────────────────────
 init_session()

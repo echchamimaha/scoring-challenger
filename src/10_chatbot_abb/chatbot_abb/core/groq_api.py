@@ -92,7 +92,7 @@ def _masquer_pii(texte: str) -> str:
 
 
 def _construire_contexte(decision, shap_v, cli, docs, ctx_rag, lang) -> str:
-    """Contexte complet — sans données confidentielles brutes."""
+    """Contexte complet injecté dans le system prompt à CHAQUE tour de conversation."""
     proba   = float(cli.get("_proba_ml", 0))
     note    = cli.get("note_abb", "")
     montant = float(cli.get("montant_credit_mad", 0))
@@ -105,7 +105,6 @@ def _construire_contexte(decision, shap_v, cli, docs, ctx_rag, lang) -> str:
     else:
         ted_pct = ted * 100
         ted_dec = ted
-    raisons = cli.get("_raisons", [])
 
     # Champs enrichis depuis helpers.py
     age_cur  = cli.get("age_actuel") or cli.get("age_ans")
@@ -115,100 +114,197 @@ def _construire_contexte(decision, shap_v, cli, docs, ctx_rag, lang) -> str:
     anc_e    = cli.get("anciennete_emploi_ans")
     anc_b    = cli.get("anciennete_bancaire_ans")
     ext_sc   = cli.get("score_externe") or cli.get("EXT_SOURCE_MEAN")
-    montant_dur = int(cli.get("duree_credit_mois", 0) or 0)
+    montant_dur    = int(cli.get("duree_credit_mois", 0) or 0)
+    charges_act    = float(cli.get("charges_actuelles", 0) or 0)
+    type_credit    = cli.get("type_credit", "")
+    dossier_id     = cli.get("dossier_id", "")
+    historique_abb = cli.get("historique_abb", "")
+    motifs_human   = cli.get("motifs_decision_human", [])
+
+    # Mapping décision → statut_decision (vocabulaire du nouveau prompt)
+    _STATUT_MAP = {"ACCORD": "ACCEPTE", "REFUSE": "REFUS", "REFUSE_ELIG": "REFUS", "ALERTE": "ALERTE"}
+    statut_decision = _STATUT_MAP.get(decision, decision)
 
     risque_humain = simplifier_proba(proba, lang)
     note_humain   = simplifier_note_abb(note, lang) if note else ""
 
-    lines = [
-        f"[Situation dossier] {decision}",
-        f"[Risque évalué] {risque_humain}",
-    ]
-    # Note ABB : valeur brute + label humain
+    lines = []
+
+    # ── Identifiant dossier ───────────────────────────────────────────
+    if dossier_id:
+        lines.append(f"[Identifiant dossier] {dossier_id}")
+    else:
+        lines.append("[Identifiant dossier] ⚠ NON DISPONIBLE")
+
+    # ── Statut décision ───────────────────────────────────────────────
+    lines.append(f"[Statut décision] {statut_decision}")
+    lines.append(f"[Risque évalué] {risque_humain}")
+
+    # ── Type crédit ───────────────────────────────────────────────────
+    if type_credit:
+        lines.append(f"[Type crédit] {type_credit}")
+
+    # ── Note ABB ─────────────────────────────────────────────────────
     if note:
         lines.append(f"[Note ABB] {note}" + (f" — {note_humain}" if note_humain else ""))
-    # Âge courant et fin de crédit — toujours afficher en entier
+    if historique_abb:
+        lines.append(f"[Historique ABB] {historique_abb}")
+
+    # ── Âge courant et fin de crédit ──────────────────────────────────
     if age_cur is not None:
         try:
             lines.append(f"[Âge actuel] {int(round(float(age_cur)))} ans")
         except Exception:
             pass
+    else:
+        lines.append("[Âge actuel] ⚠ NON DISPONIBLE")
     if age_fin is not None:
         try:
             af = int(round(float(age_fin)))
-            limite = "⚠ dépasse la limite de 63 ans (crédit immobilier)" if af > 63 else "✓ dans les limites autorisées (≤ 63 ans)"
+            limite = "⚠ dépasse la limite de 60 ans" if af > 60 else "✓ dans les limites autorisées (≤ 60 ans)"
             lines.append(f"[Âge fin crédit] {af} ans — {limite}")
         except Exception:
             pass
+
+    # ── Montant / durée ───────────────────────────────────────────────
     if montant > 0:
         lines.append(f"[Montant demandé] {montant:,.0f} MAD")
+    else:
+        lines.append("[Montant demandé] ⚠ NON DISPONIBLE — ne pas inventer de chiffre")
     if montant_dur > 0:
         lines.append(f"[Durée] {montant_dur} mois")
+
+    # ── Revenu / mensualité ───────────────────────────────────────────
     if revenu > 0:
-        lines.append(f"[Revenu mensuel] {revenu:,.0f} MAD")
-        lines.append(f"[Mensualité max possible] {revenu * 0.40:,.0f} MAD/mois")
+        lines.append(f"[Revenu net mensuel] {revenu:,.0f} MAD")
+        lines.append(f"[Mensualité max autorisée (40%)] {revenu * 0.40:,.0f} MAD/mois")
     else:
-        # GARDE ANTI-HALLUCINATION : revenu absent → interdire toute invention
         lines.append(
-            "[Revenu mensuel] ⚠ NON RENSEIGNÉ — "
-            "NE PAS INVENTER de valeur. "
-            "Demander au client de préciser son salaire mensuel net."
+            "[Revenu net mensuel] ⚠ NON RENSEIGNÉ — "
+            "NE PAS INVENTER de valeur. Demander au client son salaire mensuel net."
         )
     if mens > 0:
         lines.append(f"[Mensualité calculée] {mens:,.0f} MAD/mois")
+    else:
+        lines.append("[Mensualité calculée] ⚠ NON DISPONIBLE")
+
+    # ── Charges actuelles (crédits hors ABB) ─────────────────────────
+    if charges_act > 0:
+        lines.append(f"[Charges actuelles (crédits hors ABB)] {charges_act:,.0f} MAD/mois")
+
+    # ── Taux d'endettement ────────────────────────────────────────────
     if ted_pct > 0:
-        seuil_ted = "⚠ dépasse le plafond de 40%" if ted_dec > 0.40 else "✓ dans les normes (≤ 40%)"
-        lines.append(f"[Taux endettement] {ted_pct:.1f}% — {seuil_ted}")
+        seuil_ted = "⚠ DÉPASSE le plafond BAM de 40% — motif de refus réglementaire" if ted_dec > 0.40 else "✓ dans les normes (≤ 40%)"
+        lines.append(f"[Taux d'endettement] {ted_pct:.1f}% — {seuil_ted}")
+    else:
+        lines.append("[Taux d'endettement] ⚠ NON CALCULABLE (revenu manquant)")
+
+    # ── Reste à vivre ─────────────────────────────────────────────────
     if rav > 0:
-        seuil_rav = "⚠ inférieur au minimum de 1500 MAD" if rav < 1500 else "✓ suffisant"
+        seuil_rav = "⚠ inférieur au minimum de 1 500 MAD" if rav < 1500 else "✓ suffisant (≥ 1 500 MAD)"
         lines.append(f"[Reste à vivre] {rav:,.0f} MAD/mois — {seuil_rav}")
+    elif revenu > 0 and mens > 0:
+        _rav_calc = revenu - mens - charges_act
+        seuil_rav = "⚠ inférieur au minimum" if _rav_calc < 1500 else "✓ suffisant"
+        lines.append(f"[Reste à vivre] {_rav_calc:,.0f} MAD/mois (estimé) — {seuil_rav}")
+
+    # ── Anciennetés ───────────────────────────────────────────────────
     if anc_e is not None:
         lines.append(f"[Ancienneté emploi] {_fmt_anc(anc_e)}")
+    else:
+        lines.append("[Ancienneté emploi] ⚠ NON DISPONIBLE")
     if anc_b is not None:
         lines.append(f"[Ancienneté bancaire] {_fmt_anc(anc_b)}")
+
+    # ── Score crédit externe ──────────────────────────────────────────
     if ext_sc is not None:
         try:
-            lines.append(f"[Score crédit externe] {float(ext_sc):.2f}")
+            _sc_v = float(ext_sc)
+            _sc_label = (
+                "élevé (favorable)" if _sc_v >= 0.7
+                else "limite basse (vigilance)" if _sc_v >= 0.5
+                else "insuffisant (risque)"
+            )
+            lines.append(f"[Score crédit externe (EXT_SOURCE)] {_sc_v:.2f} — {_sc_label}")
         except Exception:
             pass
+    else:
+        lines.append("[Score crédit externe (EXT_SOURCE)] ⚠ NON DISPONIBLE")
 
-    # SHAP simplifié avec indices d'impact relatif (%)
-    # DÉDUPLICATION : on n'ajoute jamais deux fois la même phrase
+    # ── Motifs de décision ────────────────────────────────────────────
+    if motifs_human:
+        lines.append("[Motifs de décision]:")
+        for m in motifs_human[:3]:
+            lines.append(f"  - {m}")
+    elif cli.get("_raisons"):
+        lines.append("[Motifs de décision (codes)]:")
+        for r in cli["_raisons"][:3]:
+            lines.append(f"  - {r}")
+
+    # ── SHAP : points forts / points faibles ──────────────────────────
     if shap_v:
         from core.darija_safety import simplifier_shap_variable
         risques = [v for v in shap_v if v.get("direction") == "RISQUE"]
         prot    = [v for v in shap_v if v.get("direction") == "PROTECTEUR"]
-        # Impact relatif : normalise les valeurs SHAP absolues en % (0–100)
         _total_abs = sum(abs(float(v.get("shap_value", 0))) for v in shap_v) or 1.0
-        if risques:
-            lines.append("[Points à améliorer]:")
-            phrases_vues = set()
-            for v in risques[:3]:
-                phrase = simplifier_shap_variable(
-                    v["feature"], "RISQUE", float(v["shap_value"]), lang)
-                if phrase and phrase not in phrases_vues:
-                    impact_pct = abs(float(v["shap_value"])) / _total_abs * 100
-                    lines.append(f"  • {phrase} (impact: {impact_pct:.0f}%)")
-                    phrases_vues.add(phrase)
         if prot:
-            lines.append("[Points positifs]:")
-            phrases_vues_prot = set()
-            for v in prot[:2]:
-                phrase = simplifier_shap_variable(
-                    v["feature"], "PROTECTEUR", float(v["shap_value"]), lang)
-                if phrase and phrase not in phrases_vues_prot:
+            lines.append("[Points forts du dossier]:")
+            seen = set()
+            for v in prot[:3]:
+                phrase = simplifier_shap_variable(v["feature"], "PROTECTEUR", float(v["shap_value"]), lang)
+                if phrase and phrase not in seen:
                     impact_pct = abs(float(v["shap_value"])) / _total_abs * 100
-                    lines.append(f"  • {phrase} (impact: {impact_pct:.0f}%)")
-                    phrases_vues_prot.add(phrase)
+                    lines.append(f"  • {phrase} (poids: {impact_pct:.0f}%)")
+                    seen.add(phrase)
+        if risques:
+            lines.append("[Points faibles / à améliorer]:")
+            seen2 = set()
+            for v in risques[:3]:
+                phrase = simplifier_shap_variable(v["feature"], "RISQUE", float(v["shap_value"]), lang)
+                if phrase and phrase not in seen2:
+                    impact_pct = abs(float(v["shap_value"])) / _total_abs * 100
+                    lines.append(f"  • {phrase} (poids: {impact_pct:.0f}%)")
+                    seen2.add(phrase)
 
-    if raisons:
-        lines.append("[Raisons officielles]:")
-        for r in raisons[:2]:
-            lines.append(f"  - {r}")
+    # ── Scénarios d'amélioration calculés ────────────────────────────
+    suggestions = cli.get("suggestions", [])
+    if suggestions and isinstance(suggestions, list):
+        _TYPE_LABEL = {
+            "reduire_montant": "Réduire le montant demandé",
+            "reduire_duree":   "Réduire la durée du crédit",
+            "redeposer":       "Redéposer le dossier après amélioration du profil",
+            "apport":          "Apporter un apport personnel",
+            "co_emprunteur":   "Ajouter un co-emprunteur",
+        }
+        scenarios_ok = []
+        for grp in suggestions:
+            opts = grp.get("options", []) if isinstance(grp, dict) else []
+            for opt in opts:
+                if opt.get("ok", False):
+                    scenarios_ok.append(opt)
+                    break
+        if scenarios_ok:
+            lines.append("[Scénarios d'amélioration calculés — utiliser UNIQUEMENT ces chiffres]:")
+            for idx, opt in enumerate(scenarios_ok, 1):
+                t = opt.get("type", "")
+                label = _TYPE_LABEL.get(t, t)
+                parts = [f"Scénario {idx} : {label}"]
+                if opt.get("mont_max"):
+                    parts.append(f"montant max = {float(opt['mont_max']):,.0f} MAD")
+                if opt.get("dmax"):
+                    parts.append(f"durée = {opt['dmax']} mois")
+                if opt.get("mensualite"):
+                    parts.append(f"mensualité = {float(opt['mensualite']):,.0f} MAD")
+                if opt.get("taux"):
+                    parts.append(f"taux endettement résultant = {float(opt['taux'])*100:.1f}%")
+                if opt.get("mois"):
+                    parts.append(f"délai d'attente = {opt['mois']} mois")
+                lines.append("  " + " | ".join(parts))
+            lines.append(
+                "INTERDICTION : Ne jamais citer d'autres montants que ceux listés ci-dessus."
+            )
 
-    # ── FIX BUG : documents_requis enfin injectés dans le contexte ──
-    # Avant ce fix, `docs` était reçu mais jamais utilisé → LLM inventait
-    # une liste générique (CIN, pension...) au lieu des vrais documents SHAP.
+    # ── Documents à apporter ──────────────────────────────────────────
     if docs and isinstance(docs, dict):
         tous = docs.get("tous", [])
         if tous:
@@ -217,9 +313,71 @@ def _construire_contexte(decision, shap_v, cli, docs, ctx_rag, lang) -> str:
                 lines.append(f"  - {d}")
 
     if ctx_rag and len(ctx_rag.strip()) > 30:
-        lines.append(f"[Info réglementaire]: {ctx_rag[:300]}")
+        lines.append(f"[Info réglementaire BAM]: {ctx_rag[:300]}")
 
     return "\n".join(lines)
+
+
+# ══════════════════════════════════════════════════════════════════
+# GARDE DE COHÉRENCE — filet de sécurité avant affichage client
+# ══════════════════════════════════════════════════════════════════
+
+def verifier_coherence_reponse(reponse_llm: str, statut_reel: str) -> bool:
+    """
+    Vérifie que la réponse du LLM ne contredit pas le statut réel du dossier.
+    Retourne True si cohérente, False si incohérente (à rejeter/régénérer).
+
+    Règles :
+      - ALERTE : la réponse ne doit pas affirmer "votre dossier est refusé"
+        sans immédiatement corriger la prémisse.
+      - ACCEPTE/ACCORD : la réponse ne doit pas dire "refusé" ou "refus".
+      - REFUS : la réponse ne doit pas annoncer un accord.
+    """
+    if not reponse_llm or not statut_reel:
+        return True
+
+    r = reponse_llm.lower()
+
+    _REFUS_AFFIRMATIFS = [
+        "votre dossier est refusé", "votre demande est refusée",
+        "votre dossier a été refusé", "dossier est refusé",
+        "dossier refusé", "est bien refusé", "a été rejeté",
+        "marfud", "marfoud", "mrafad",
+        "ملفك مرفوض", "طلبك مرفوض", "رُفض طلبك",
+    ]
+    _ALERTE_CORRECTEURS = [
+        "n'est pas refusé", "pas refusé", "pas encore refusé",
+        "n'est pas un refus", "ce n'est pas un refus",
+        "pas un refus", "en alerte", "en examen", "examen humain",
+        "pas encore décidé", "mach marfud", "machi marfud",
+        "ليس مرفوضاً", "قيد المراجعة",
+    ]
+    _ACCORD_AFFIRMATIFS = [
+        "votre dossier est approuvé", "votre dossier est accepté",
+        "votre demande est acceptée", "est bien accepté",
+        "félicitations", "mabrouk",
+    ]
+
+    statut_norm = statut_reel.upper()
+
+    if statut_norm in ("ALERTE",):
+        has_refus_affirmatif  = any(p in r for p in _REFUS_AFFIRMATIFS)
+        has_correcteur        = any(p in r for p in _ALERTE_CORRECTEURS)
+        if has_refus_affirmatif and not has_correcteur:
+            print(f"[COHERENCE] Incohérence détectée : réponse affirme REFUS pour un dossier ALERTE")
+            return False
+
+    if statut_norm in ("ACCEPTE", "ACCORD"):
+        if any(p in r for p in _REFUS_AFFIRMATIFS):
+            print(f"[COHERENCE] Incohérence : réponse mentionne un refus pour un dossier ACCEPTE")
+            return False
+
+    if statut_norm in ("REFUS", "REFUSE", "REFUSE_ELIG"):
+        if any(p in r for p in _ACCORD_AFFIRMATIFS):
+            print(f"[COHERENCE] Incohérence : réponse annonce un accord pour un dossier REFUSÉ")
+            return False
+
+    return True
 
 
 # ══════════════════════════════════════════════════════════════════
@@ -242,7 +400,7 @@ def _appel_groq_http(messages_api: list, api_key: str) -> str | None:
                 "model":       "llama-3.3-70b-versatile",
                 "messages":    messages_api,
                 "temperature": 0.35,
-                "max_tokens":  480,
+                "max_tokens":  2000,
                 "top_p":       0.85,
             },
             timeout=20.0,
@@ -284,7 +442,7 @@ def _appel_openrouter_http(messages_api: list, api_key: str, lang: str = "fr") -
                 "model":       model,
                 "messages":    messages_api,
                 "temperature": 0.28 if lang == "darija" else 0.35,
-                "max_tokens":  480,
+                "max_tokens":  2000,
                 "top_p":       0.9,
             },
             timeout=25.0,
@@ -382,13 +540,16 @@ def repondre(
             system += (
                 "\n\n⚠️ INTENT OUVERTURE COMPTE — PRIORITÉ ABSOLUE :"
                 "\nLe client veut ouvrir un compte. NE parle PAS du crédit ni du dossier."
-                "\nExplique les types de comptes Al Barid Bank :"
-                "\n  • Compte Courant — opérations quotidiennes, carte débit incluse"
-                "\n  • Compte Épargne — placement sécurisé, taux bonifié"
-                "\n  • Compte Rémunéré — intérêts mensuels automatiques"
-                "\n  • CCP Al Barid — compte postal accessible partout"
-                "\nDocuments pour ouverture : CIN + justificatif de domicile."
-                "\nTermine en orientant vers l'agence."
+                "\nExplique les comptes Al Barid Bank (données officielles) :"
+                "\n  • Compte Chèque (Courant) — gestion quotidienne, carte Visa incluse, frais 45,10 MAD/trimestre"
+                "\n  • Compte Épargne Tawfir (CEN) — placement sécurisé, taux 2,75% net, tenue gratuite"
+                "\n  • Package Assassi — compte + carte Visa + BBM, frais groupés avantageux"
+                "\n  • Package Laky — offre premium avec services étendus"
+                "\n  • Package Rawabit — dédié MRE (Marocains résidant à l'étranger)"
+                "\n  • Convention Ezy Jeunes — compte jeunes 18-30 ans, carte Minhaty"
+                "\nDocuments pour ouverture : CIN valide (+ justificatif domicile selon profil)."
+                "\nOuverture possible en agence OU 100% mobile via BBM (appel vidéo + selfie)."
+                "\nTermine en orientant vers l'agence ou l'appli BBM."
             )
 
         elif intent == "documents":
@@ -439,7 +600,7 @@ def repondre(
 
     # ── 6. HISTORIQUE (8 derniers tours) ──────────────────────
     hist = [
-        {"role": h["role"], "content": str(h["content"])[:500]}
+        {"role": h["role"], "content": str(h["content"])[:1500]}
         for h in (historique or [])[-8:]
         if h.get("role") in ("user", "assistant") and h.get("content")
     ]
@@ -461,32 +622,35 @@ def repondre(
     groq_key = lire_cle_groq()
     or_key   = lire_cle_openrouter()
 
+    # Statut réel pour la garde de cohérence
+    _STATUT_MAP = {"ACCORD": "ACCEPTE", "REFUSE": "REFUS", "REFUSE_ELIG": "REFUS", "ALERTE": "ALERTE"}
+    _statut_reel = _STATUT_MAP.get(decision.upper(), decision)
+
     # ── 7. ROUTING LANGUE ─────────────────────────────────────
     # Darija → OpenRouter PREMIER (mixtral-8x7b, meilleur sur dialecte marocain)
     # Autres → Groq premier (llama-3.3-70b, rapide)
     if lang == "darija" and or_key:
         rep = _appel_openrouter_http(messages_api, or_key, lang)
-        if rep:
+        if rep and verifier_coherence_reponse(rep, _statut_reel):
             rep = filtrer_reponse(rep, lang)
             return {"reponse": rep, "langue": lang, "source": "openrouter_darija"}
-        # Fallback Groq si OpenRouter échoue
+        # Fallback Groq si OpenRouter échoue ou réponse incohérente
         if groq_key:
             rep = _appel_groq_http(messages_api, groq_key)
-            if rep:
+            if rep and verifier_coherence_reponse(rep, _statut_reel):
                 rep = filtrer_reponse(rep, lang)
                 return {"reponse": rep, "langue": lang, "source": "groq_fallback"}
     else:
         # Langues non-darija → Groq premier
-        # Guard: reject response if it's contaminated with darija markers
         if groq_key:
             rep = _appel_groq_http(messages_api, groq_key)
-            if rep and not _is_darija_contaminated(rep):
+            if rep and not _is_darija_contaminated(rep) and verifier_coherence_reponse(rep, _statut_reel):
                 rep = filtrer_reponse(rep, lang)
                 return {"reponse": rep, "langue": lang, "source": "groq"}
-        # Fallback OpenRouter si Groq échoue ou réponse contaminée
+        # Fallback OpenRouter si Groq échoue, réponse contaminée, ou incohérente
         if or_key:
             rep = _appel_openrouter_http(messages_api, or_key, lang)
-            if rep and not _is_darija_contaminated(rep):
+            if rep and not _is_darija_contaminated(rep) and verifier_coherence_reponse(rep, _statut_reel):
                 rep = filtrer_reponse(rep, lang)
                 return {"reponse": rep, "langue": lang, "source": "openrouter_fallback"}
 

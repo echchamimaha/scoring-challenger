@@ -1,137 +1,154 @@
-# PACKAGES BANCAIRES AL BARID BANK
+# PACKAGES BANCAIRES AL BARID BANK — GUIDE COMPLET
 
-## Description
+## Qu'est-ce qu'un package bancaire ?
 
-Les packages bancaires d’Al Barid Bank regroupent plusieurs services financiers dans une offre unique permettant aux clients de bénéficier de tarifs avantageux et d’une gestion bancaire simplifiée.
+Un package (ou pack) regroupe plusieurs services bancaires en une formule unique à tarif avantageux : compte + carte + services digitaux. Les packages ABB exonèrent généralement les frais de tenue de compte et offrent des services groupés moins chers qu'à l'unité.
 
-Les packs incluent généralement :
+## Les packages disponibles
 
-- Compte bancaire.
-- Carte bancaire.
-- BBM.
-- Notifications SMS.
-- Exonération frais de tenue de compte.
-- Services digitaux.
+### Package Assassi
+**Cible :** Grand public, actifs, fonctionnaires
 
-Les principaux packages comprennent :
+**Contenu :**
+- Compte Chèque courant
+- Carte Visa Classic
+- Accès BBM (Barid Bank Mobile)
+- SMS Banking / Notifications
+- Chéquier disponible
 
-- Assassi.
-- Laky.
-- Rawabit.
-- Offres jeunes et MRE.
+**Frais :**
+- Cotisation annuelle package : environ 120 à 180 MAD/an (selon conditions)
+- Frais de tenue de compte : **exonérés** (inclus dans le package)
+- Carte Visa Classic : incluse dans le pack (vs 90 MAD/an séparément)
 
-## Avantages
+**Avantages vs compte seul :**
+- Économie sur la carte (90 MAD/an) + tenue de compte (180 MAD/an) = ~270 MAD/an d'économie
+- Un seul interlocuteur, une seule cotisation
 
-- Réduction des frais bancaires.
-- Gratuité frais tenue compte.
-- Carte bancaire incluse.
-- Services digitaux intégrés.
-- Gestion simplifiée.
-- Offres adaptées profils clients.
+**Conditions :**
+- CIN valide
+- Justificatif de domicile
+- Ouverture en agence ou via BBM
 
-## Packages disponibles
+---
 
-### Pack Assassi
+### Package Laky
+**Cible :** Clients revenus moyens à élevés, voyageurs
 
-Offre de base incluant :
+**Contenu :**
+- Compte Chèque premium
+- Carte Visa Gold
+- Accès BBM + services étendus
+- SMS Banking / Notifications
+- Assistance voyage incluse
+- Assurance voyage et accidents
+- Service client prioritaire
 
-- Compte chèque.
-- Carte bancaire.
-- BBM.
+**Frais :**
+- Cotisation annuelle package : environ 300 à 400 MAD/an (selon conditions)
+- Frais de tenue de compte : **exonérés**
+- Carte Visa Gold : incluse dans le pack (vs 200 MAD/an séparément)
 
-### Pack Laky
+**Avantages :**
+- Plafonds carte élevés (retrait 5 000 MAD/jour, paiement 30 000 MAD/mois)
+- Assurances voyages automatiques
+- Accès salons VIP aéroport (selon partenariats)
 
-Offre avec avantages supplémentaires :
+**Conditions :**
+- CIN valide
+- Justificatif revenus
+- Profil client éligible
 
-- Services premium.
-- Notifications.
-- Tarification préférentielle.
+---
 
-### Pack Rawabit
+### Package Rawabit (MRE)
+**Cible :** Marocains Résidant à l'Étranger (MRE)
 
-Destiné principalement aux MRE.
+**Contenu :**
+- Compte en dirhams convertibles (DHC)
+- Carte Visa internationale
+- Gestion depuis l'étranger via BBM
+- Transferts internationaux facilités
+- Service client dédié MRE
 
-## Conditions
+**Frais :**
+- Tenue de compte DHC : 30 MAD TTC/trimestre = 120 MAD/an
+- Transferts internationaux : tarifs négociés
 
-- Ouverture compte bancaire.
-- Souscription contrat package.
-- Respect conditions produit.
+**Avantages :**
+- Gestion 100% à distance depuis l'étranger
+- Possibilité d'alimenter le compte depuis l'étranger
+- Famille au Maroc peut utiliser la carte Bali Hani liée
 
-## Pièces à fournir
+**Conditions :**
+- CIN marocaine valide
+- Carte de séjour pays de résidence
+- Passeport
 
-- CIN valide.
-- Documents compte bancaire.
+---
 
-## Procédure
+### Convention Ezy Jeunes
+**Cible :** Jeunes de 18 à 30 ans (étudiants, primo-actifs)
 
-1. Choisir le package adapté.
-2. Ouvrir ou utiliser un compte existant.
-3. Signer contrat.
-4. Activation services.
+**Contenu :**
+- Compte Chèque
+- Carte Minhaty (boursiers) ou Visa Classic tarif réduit
+- Accès BBM
+- Offres spéciales partenaires jeunes
 
-## Tarifs
+**Frais :**
+- Frais réduits ou offerts pour boursiers
+- Frais de tenue de compte : **exonérés ou réduits**
+- Carte : gratuite pour boursiers nationaux
 
-- Variables selon pack choisi.
-- Certains packs gratuits promotionnellement.
+**Conditions :**
+- CIN + preuve de statut étudiant ou primo-actif (18-30 ans)
 
-## Services associés
+---
 
-- BBM.
-- Cartes Visa.
-- SMS Banking.
-- Virements.
-- Paiements internet.
+## Comparatif des packages
 
-## Cas d’usage
+| Package | Pour qui | Carte incluse | Frais/an (estimé) | Frais tenue |
+|---|---|---|---|---|
+| Assassi | Grand public | Visa Classic | ~180 MAD | Exonérés |
+| Laky | Revenus élevés | Visa Gold | ~350 MAD | Exonérés |
+| Rawabit | MRE | Visa International | ~120 MAD | 30 MAD/trim |
+| Ezy Jeunes | 18-30 ans | Minhaty / Visa | Réduits | Exonérés |
 
-- Réduire frais bancaires.
-- Obtenir services groupés.
-- Simplifier gestion bancaire.
+## Sans package — Compte Chèque seul
 
-## Limitations
+- Tenue de compte : 45,10 MAD TTC/trimestre (≈ 180 MAD/an)
+- Carte Visa Classic séparée : 90 MAD/an
+- Total sans pack : environ 270 MAD/an
+- **Économie avec Pack Assassi : potentiellement 60-90 MAD/an + services inclus**
 
-- Certains avantages soumis conditions.
-- Tarifs évolutifs selon gamme.
+## Comment choisir son package ?
 
-## FAQ complémentaires
+| Profil | Recommandation |
+|---|---|
+| Actif, dépenses quotidiennes | Package Assassi |
+| Voyageur, revenus > 8 000 MAD/mois | Package Laky |
+| Marocain vivant à l'étranger | Package Rawabit |
+| Étudiant / jeune 18-30 ans | Convention Ezy Jeunes |
+| Uniquement épargne | Compte Tawfir (pas de package) |
 
-### Les frais de tenue de compte sont-ils gratuits ?
-
-Oui dans plusieurs packages.
+## FAQ packages
 
 ### Puis-je changer de package ?
+Oui — en agence, soumis à éligibilité du nouveau package.
 
-Oui selon les conditions bancaires.
+### Le package est-il engageant dans la durée ?
+Non — résiliable à tout moment, sans frais de résiliation.
 
-## Conseils sécurité
+### Les frais de tenue de compte sont-ils vraiment gratuits ?
+Oui pour Assassi, Laky et Ezy Jeunes — la cotisation du package remplace les frais de tenue.
 
-- Vérifier les services inclus.
-- Comparer les coûts annuels.
-- Contrôler les renouvellements automatiques.
+### Puis-je avoir un package sans carte ?
+Non — les packages incluent systématiquement une carte bancaire.
 
-## Intentions utilisateur liées
+### Peut-on combiner package + compte Tawfir ?
+Oui — un client peut avoir un package Assassi (compte courant) ET un compte Tawfir (épargne) simultanément.
 
-- package bancaire
-- pack ABB
-- frais gratuits
-- pack Rawabit
-- pack Assassi
+## Mots-clés RAG
 
-## Synonymes et recherches fréquentes
-
-- offre bancaire
-- formule bancaire
-- abonnement bancaire
-- pack compte bancaire
-
-## Expressions Darija fréquentes
-
-- pack banque
-- offre banque
-- compte gratuit
-- pack Rawabit
-- frais gratuits
-
-## Mots-clés RAG avancés
-
-packages bancaires Maroc, pack Al Barid Bank, formule bancaire ABB, pack Rawabit MRE, pack Assassi Maroc, frais tenue compte gratuits Maroc.
+Package Assassi Al Barid Bank, Package Laky ABB, Rawabit MRE, Convention Ezy Jeunes, frais package ABB, cotisation annuelle package bancaire Maroc, offre bancaire tout-en-un ABB, tenue compte gratuit Al Barid Bank, formule bancaire Maroc, pack compte carte BBM Al Barid Bank.

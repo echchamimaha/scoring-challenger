@@ -180,18 +180,24 @@ def _humaniser_raison(r: str, langue: str) -> str:
 def _expliquer_note_abb(note: str, langue: str) -> str:
     """Human-readable explanation of an ABB note."""
     _NOTE_GROUPS = {
-        "BBB": ("TRÈS BON", "Profil excellent — risque très faible",
-                "Profil mmtaz — risque dghiya"),
-        "BB":  ("BON",     "Profil favorable — risque modéré",
-                "Profil mzyan — risque metwaset"),
-        "B+":  ("LIMITE",  "Profil acceptable mais serré — amélioration recommandée",
-                "Profil 9bil l-qbul — khassi chwiya d-t7sin"),
-        "B":   ("RISQUÉ",  "Profil risqué — des améliorations importantes sont nécessaires",
-                "Profil fih risque — khassi t7sen bezzaf"),
-        "B-":  ("RISQUÉ",  "Profil très risqué — refus probable sauf amélioration majeure",
-                "Profil fih risque 3ali — refus momkin ila ma-t7sench"),
-        "CCC": ("ÉLEVÉ",   "Risque très élevé — dossier difficile à accepter",
-                "Risque 3ali bzzaf — dossier s3ib y9blo"),
+        "BBB": ("TRÈS BON",
+                "Profil excellent — votre dossier présente un risque très faible, il est bien positionné pour l'acceptation",
+                "Profil mmtaz — dossier dyalek fih khatar dghiya, wda3iytek mzyana l-qbul"),
+        "BB":  ("BON",
+                "Profil favorable — votre dossier est solide, un risque modéré subsiste sur certains points",
+                "Profil mzyan — dossier dyalek matin, chi khatar metwaset 3la ba3d l-7wayej"),
+        "B+":  ("ACCEPTABLE",
+                "Profil acceptable — votre dossier peut être accepté mais présente des points de vigilance qui méritent attention",
+                "Profil maqbul — dossier dyalek mumkin yit9bal, walakin kayen chi 7wayej khasni n9laq 3lihom"),
+        "B":   ("VIGILANCE",
+                "Profil sous surveillance — votre dossier n'exclut pas nécessairement l'obtention du crédit, mais des améliorations augmenteraient vos chances",
+                "Profil ta7t l-mra9aba — dossier dyalek ma-mstahl-sh, walakin t7sin ghadi yzid fors dyalek"),
+        "B-":  ("POINTS DE VIGILANCE",
+                "Profil avec points de vigilance — votre dossier présente certains éléments à surveiller, mais cela n'exclut pas nécessairement l'obtention du crédit. Un conseiller l'examinera en détail",
+                "Profil fih chi 7wayej t9ader tsolah — kayen chi 7wayej khasni nshufohom, walakin dossier dyalek ma-mstahl-sh b-sh-sh9ul"),
+        "CCC": ("RISQUE ÉLEVÉ",
+                "Profil à risque élevé — votre dossier nécessite des améliorations importantes avant de pouvoir être accepté",
+                "Profil fih khatar 3ali — dossier dyalek k7ssat t7sin muhim 9bal ma-yit9bal"),
     }
     for prefix, (cat, fr_exp, drj_exp) in _NOTE_GROUPS.items():
         if note.startswith(prefix):
@@ -424,16 +430,34 @@ def repondre_chat(msg: str, engines: dict) -> str:
         for v in shap_v[:5]
     ] if shap_v else []
 
-    # ── Debug : signaler les champs critiques absents ─────────────────────
-    import streamlit as _st
-    _champs_critiques = [
-        "age_actuel", "age_fin_credit", "note_abb",
-        "taux_endettement", "reste_a_vivre",
-        "mensualite_calculee", "revenu_net", "decision",
+    # ── Champs supplémentaires requis par le nouveau prompt ───────────────
+    # dossier_id — depuis session state (pas dans scoring dict)
+    cli["dossier_id"]         = st.session_state.get("dossier_id", "")
+    # type_credit — depuis champs du formulaire ou scoring client
+    _champs = sc.get("champs", {})
+    cli["type_credit"]        = (cli.get("type_credit")
+                                 or _champs.get("type_credit", ""))
+    # charges_actuelles = mensualité externe déclarée (crédits hors ABB)
+    cli["charges_actuelles"]  = float(
+        cli.get("mensualite_externe") or _champs.get("mensualite_externe") or 0
+    )
+    # historique_abb — dérivé de la note ABB (aucun champ "incidents" dans le scoring)
+    _note_abb = abb_data.get("note", "")
+    if _note_abb in ("BBB", "BB+", "BB", "BB-"):
+        cli["historique_abb"] = "aucun incident"
+    elif _note_abb in ("B+", "B"):
+        cli["historique_abb"] = "profil à surveiller"
+    elif _note_abb in ("B-", "CCC"):
+        cli["historique_abb"] = "incidents possibles"
+    else:
+        cli["historique_abb"] = ""
+    # motifs_decision humanisés (les codes bruts _raisons sont déjà là,
+    # on ajoute une version lisible pour le prompt)
+    cli["motifs_decision_human"] = [
+        _humaniser_raison(r, "fr") for r in cli.get("_raisons", [])
     ]
-    for _champ in _champs_critiques:
-        if cli.get(_champ) is None:
-            _st.warning(f"[DEBUG] Champ manquant dans cli: {_champ}")
+    # suggestions calculées — scénarios d'amélioration avec chiffres réels
+    cli["suggestions"] = sc.get("suggestions", [])
 
     hist = [{"role": m["role"], "content": m["content"]}
             for m in st.session_state.get("messages", [])[:-1]]
@@ -474,6 +498,9 @@ def repondre_chat(msg: str, engines: dict) -> str:
         "fr", "ar", "en", "darija",
         "a", "b", "c", "d",      # sélection de créneau
         "9h", "10h", "11h", "14h", "15h", "16h",
+        # affirmations Darija / familières
+        "ouu", "ouuu", "na3m", "naa3m", "iyeh", "mzyan", "safi safi",
+        "waxxa", "wakha", "d'accord", "parfait", "super", "bien",
     }
     _s = _msg_stripped
     _sl = _s.lower()
@@ -515,6 +542,41 @@ def repondre_chat(msg: str, engines: dict) -> str:
             "ar":     "لم أفهم رسالتك بشكل واضح. هل يمكنك إعادة صياغة طلبك؟",
         }
         return _rephrase.get(langue, _rephrase["fr"])
+
+    # ══════════════════════════════════════════════════════════
+    # STEP 0b2 : Affirmations courtes → acquiescement contextuel
+    # Ex : "ouu", "na3m", "d'accord", "super", "parfait"
+    # ══════════════════════════════════════════════════════════
+    _affirmation_words = {
+        "ouu", "ouuu", "oui oui", "na3m", "naa3m", "iyeh", "mzyan",
+        "waxxa", "wakha", "safi", "d'accord", "d accord", "parfait",
+        "super", "ok ok", "yes yes", "bien sur", "bien sûr",
+        "exactement", "tout a fait", "tout à fait", "tres bien", "très bien",
+        "nickel", "impeccable", "bsaha", "barak allahu fik",
+    }
+    _clean_msg = msg_lower.rstrip("!.،").strip()
+    if _clean_msg in _affirmation_words or _sl in _VALID_SHORT:
+        # Si le message est une simple affirmation, répondre positivement
+        _messages_ctx = st.session_state.get("messages", [])
+        _last_bot = next(
+            (m["content"] for m in reversed(_messages_ctx) if m["role"] == "assistant"),
+            ""
+        )
+        # Si le bot posait une question ou faisait une proposition, confirmer
+        _asking_keywords = ["?", "souhaitez", "voulez", "bghiti", "b9iti", "هل تريد",
+                            "convient", "explorer", "tester", "continuer"]
+        _was_asking = any(k in _last_bot.lower() for k in _asking_keywords)
+        if _was_asking:
+            _affirm_reps = {
+                "fr": ("Parfait ! Votre confirmation est bien enregistrée. "
+                       "Que souhaitez-vous explorer ensuite — des simulations, améliorer votre dossier, "
+                       "ou une autre question ?"),
+                "darija": ("Mzyan! Okayed. Ash bghiti daba — simulation, t7sin dossier, wla su2al akhor?"),
+                "ar": ("ممتاز! تم تأكيدك. ماذا تريد الآن — محاكاة، تحسين الملف، أم سؤال آخر؟"),
+                "en": ("Perfect! Confirmed. What would you like to do next — a simulation, "
+                       "improve your file, or another question?"),
+            }
+            return _affirm_reps.get(langue, _affirm_reps["fr"])
 
     # ══════════════════════════════════════════════════════════
     # STEP 0c : Urgences bancaires — priorité absolue (RULE 3)
@@ -806,31 +868,34 @@ def repondre_chat(msg: str, engines: dict) -> str:
                             _mens_a  = _r_mont / _dur_max_age
                             _ted_a   = (_mens_a / _r_rev) * 100
                             _age_end = _r_age_cur + _dur_max_age / 12
-                            _ok_a    = "✓" if _ted_a <= 40 else "⚠ encore au-dessus de 40%"
+                            _ok_a    = "✓" if _ted_a <= 40 else f"⚠ TED {_ted_a:.1f}%"
                             opts_fr.append(
-                                f"**Option 1 — réduire la durée à {_dur_max_age} mois** "
-                                f"(âge à l'échéance : {_age_end:.0f} ans ≤ 60) : "
-                                f"mensualité {_mens_a:,.0f} MAD, TED {_ted_a:.1f}% {_ok_a}."
+                                f"**Option 1 — Réduire la durée**\n"
+                                f"→ {_r_mont:,.0f} MAD · {_dur_max_age} mois "
+                                f"(âge à l'échéance : {_age_end:.0f} ans ≤ 60)\n"
+                                f"Mensualité : {_mens_a:,.0f} MAD/mois · TED : {_ted_a:.1f}% {_ok_a}"
                             )
                             opts_ar.append(
-                                f"**الخيار 1 — تقليص المدة إلى {_dur_max_age} شهراً** "
-                                f"(العمر عند الانتهاء: {_age_end:.0f} سنة ≤ 60) : "
-                                f"القسط {_mens_a:,.0f} درهم، نسبة المديونية {_ted_a:.1f}% {_ok_a}."
+                                f"**الخيار 1 — تقليص المدة**\n"
+                                f"← {_r_mont:,.0f} درهم · {_dur_max_age} شهراً "
+                                f"(العمر عند الانتهاء: {_age_end:.0f} سنة ≤ 60)\n"
+                                f"القسط : {_mens_a:,.0f} درهم · نسبة : {_ted_a:.1f}% {_ok_a}"
                             )
                             opts_en.append(
-                                f"**Option 1 — reduce term to {_dur_max_age} months** "
-                                f"(age at maturity: {_age_end:.0f} yrs ≤ 60): "
-                                f"payment {_mens_a:,.0f} MAD, TED {_ted_a:.1f}% {_ok_a}."
+                                f"**Option 1 — Reduce the term**\n"
+                                f"→ {_r_mont:,.0f} MAD · {_dur_max_age} months "
+                                f"(age at maturity: {_age_end:.0f} yrs ≤ 60)\n"
+                                f"Payment: {_mens_a:,.0f} MAD/mo · TED: {_ted_a:.1f}% {_ok_a}"
                             )
                             opts_drj.append(
-                                f"**Option 1 — t9les l-mudda l {_dur_max_age} chhour** "
-                                f"(3omrek f nihayt: {_age_end:.0f} 3am ≤ 60) : "
-                                f"qist {_mens_a:,.0f} MAD, nssba {_ted_a:.1f}% {_ok_a}."
+                                f"**Option 1 — T9les l-mudda**\n"
+                                f"← {_r_mont:,.0f} MAD · {_dur_max_age} chhour "
+                                f"(3omrek f nihayt: {_age_end:.0f} 3am ≤ 60)\n"
+                                f"Qist: {_mens_a:,.0f} MAD · Nssba: {_ted_a:.1f}% {_ok_a}"
                             )
 
                     # Option B : réduire le montant pour passer sous 40%
                     if (_blk_ted or _blk_age) and _r_rev > 0 and _r_dur > 0:
-                        # Calculer la durée à utiliser (max entre durée actuelle et max par âge)
                         _dur_ref = _r_dur
                         if _blk_age and _r_age_cur > 0:
                             _dur_ref = min(_r_dur, max(12, int((60 - _r_age_cur) * 12)))
@@ -839,24 +904,24 @@ def repondre_chat(msg: str, engines: dict) -> str:
                         if _mont_max_b < _r_mont:
                             _n = len(opts_fr) + 1
                             opts_fr.append(
-                                f"**Option {_n} — réduire le montant à {_mont_max_b:,.0f} MAD** "
-                                f"sur {_dur_ref} mois : mensualité {_mens_max_b:,.0f} MAD, "
-                                f"TED exactement 40% ✓."
+                                f"**Option {_n} — Réduire le montant**\n"
+                                f"→ {_mont_max_b:,.0f} MAD · {_dur_ref} mois\n"
+                                f"Mensualité : {_mens_max_b:,.0f} MAD/mois · TED : 40.0% ✓"
                             )
                             opts_ar.append(
-                                f"**الخيار {_n} — تخفيض المبلغ إلى {_mont_max_b:,.0f} درهم** "
-                                f"على {_dur_ref} شهراً : القسط {_mens_max_b:,.0f} درهم، "
-                                f"نسبة المديونية 40% بالضبط ✓."
+                                f"**الخيار {_n} — تخفيض المبلغ**\n"
+                                f"← {_mont_max_b:,.0f} درهم · {_dur_ref} شهراً\n"
+                                f"القسط : {_mens_max_b:,.0f} درهم · نسبة : 40.0% ✓"
                             )
                             opts_en.append(
-                                f"**Option {_n} — reduce amount to {_mont_max_b:,.0f} MAD** "
-                                f"over {_dur_ref} months: payment {_mens_max_b:,.0f} MAD, "
-                                f"TED exactly 40% ✓."
+                                f"**Option {_n} — Reduce the amount**\n"
+                                f"→ {_mont_max_b:,.0f} MAD · {_dur_ref} months\n"
+                                f"Payment: {_mens_max_b:,.0f} MAD/mo · TED: 40.0% ✓"
                             )
                             opts_drj.append(
-                                f"**Option {_n} — t9les l-mablagh l {_mont_max_b:,.0f} MAD** "
-                                f"3la {_dur_ref} chhour: qist {_mens_max_b:,.0f} MAD, "
-                                f"nssba gha 40% ✓."
+                                f"**Option {_n} — T9les l-mablagh**\n"
+                                f"← {_mont_max_b:,.0f} MAD · {_dur_ref} chhour\n"
+                                f"Qist: {_mens_max_b:,.0f} MAD · Nssba: 40.0% ✓"
                             )
 
                     # Option C : co-emprunteur (si aucune option précédente ne règle tout)
@@ -864,36 +929,83 @@ def repondre_chat(msg: str, engines: dict) -> str:
                         _rev_besoin = (_r_mens / 0.40) if _r_mens > 0 else 0
                         if _rev_besoin > _r_rev:
                             _n = len(opts_fr) + 1
+                            _delta_rev = _rev_besoin - _r_rev
                             opts_fr.append(
-                                f"**Option {_n} — ajouter un co-emprunteur** : "
-                                f"un revenu supplémentaire de {_rev_besoin - _r_rev:,.0f} MAD/mois "
-                                f"permettrait d'atteindre 40%."
+                                f"**Option {_n} — Ajouter un co-emprunteur**\n"
+                                f"→ Revenu supplémentaire nécessaire : {_delta_rev:,.0f} MAD/mois\n"
+                                f"Revenu combiné : {_rev_besoin:,.0f} MAD → TED : 40.0% ✓"
                             )
                             opts_ar.append(
-                                f"**الخيار {_n} — إضافة مقترض مشارك** : "
-                                f"دخل إضافي {_rev_besoin - _r_rev:,.0f} درهم/شهر يُحقق نسبة 40%."
+                                f"**الخيار {_n} — إضافة مقترض مشارك**\n"
+                                f"← دخل إضافي مطلوب : {_delta_rev:,.0f} درهم/شهر\n"
+                                f"الدخل المجمع : {_rev_besoin:,.0f} درهم → نسبة : 40.0% ✓"
                             )
                             opts_en.append(
-                                f"**Option {_n} — add a co-borrower** : "
-                                f"an additional income of {_rev_besoin - _r_rev:,.0f} MAD/month would reach 40%."
+                                f"**Option {_n} — Add a co-borrower**\n"
+                                f"→ Additional income needed: {_delta_rev:,.0f} MAD/month\n"
+                                f"Combined income: {_rev_besoin:,.0f} MAD → TED: 40.0% ✓"
                             )
                             opts_drj.append(
-                                f"**Option {_n} — dir modawin** : "
-                                f"dakhl zayad {_rev_besoin - _r_rev:,.0f} MAD/chhour ghadi ywsel l 40%."
+                                f"**Option {_n} — Dir modawin**\n"
+                                f"← Dakhl zayad li khassk: {_delta_rev:,.0f} MAD/chhour\n"
+                                f"Dakhl majmu3: {_rev_besoin:,.0f} MAD → Nssba: 40.0% ✓"
                             )
 
                     if opts_fr:
+                        # Build a combined "Option 3 — Les deux" when both montant + durée options exist
+                        _has_both = _blk_ted and _blk_age and len(opts_fr) >= 2
+                        if _has_both and _r_rev > 0:
+                            _dur_ref3  = max(12, int((60 - _r_age_cur) * 12)) if _r_age_cur > 0 else 48
+                            _mens_max3 = _r_rev * 0.40
+                            _mont3     = _mens_max3 * _dur_ref3
+                            _ted3      = (_mens_max3 / _r_rev) * 100
+                            _n3 = len(opts_fr) + 1
+                            opts_fr.append(
+                                f"**Option {_n3} — Les deux combinés** ★ Recommandé\n"
+                                f"→ {_mont3:,.0f} MAD · {_dur_ref3} mois · "
+                                f"Mensualité : {_mens_max3:,.0f} MAD/mois · TED : {_ted3:.1f}% ✓"
+                            )
+                            opts_ar.append(
+                                f"**الخيار {_n3} — الجمع بين الاثنين** ★ موصى به\n"
+                                f"← {_mont3:,.0f} درهم · {_dur_ref3} شهراً · "
+                                f"القسط: {_mens_max3:,.0f} درهم · نسبة: {_ted3:.1f}% ✓"
+                            )
+                            opts_en.append(
+                                f"**Option {_n3} — Both combined** ★ Recommended\n"
+                                f"→ {_mont3:,.0f} MAD · {_dur_ref3} months · "
+                                f"Payment: {_mens_max3:,.0f} MAD/mo · TED: {_ted3:.1f}% ✓"
+                            )
+                            opts_drj.append(
+                                f"**Option {_n3} — Jouj m3a ba3d** ★ Mansuh\n"
+                                f"← {_mont3:,.0f} MAD · {_dur_ref3} chhour · "
+                                f"Qist: {_mens_max3:,.0f} MAD · Nssba: {_ted3:.1f}% ✓"
+                            )
+
+                        n_opts = len(opts_fr)
                         intro = {
-                            "fr":     "Deux options s'offrent à vous :" if len(opts_fr) >= 2 else "Voici ce que vous pouvez faire :",
-                            "ar":     "إليك الخيارات المتاحة :" if len(opts_fr) >= 2 else "إليك ما يمكنك فعله :",
-                            "en":     "Two options are available:" if len(opts_fr) >= 2 else "Here is what you can do:",
-                            "darija": "Kayna jouj options:" if len(opts_fr) >= 2 else "Hada chno t9der dir:",
+                            "fr":     f"Voici {n_opts} scénario{'s' if n_opts > 1 else ''} calculé{'s' if n_opts > 1 else ''} sur votre dossier :",
+                            "ar":     f"إليك {n_opts} {'سيناريوهات' if n_opts > 1 else 'سيناريو'} محسوبة على ملفك :",
+                            "en":     f"Here {'are' if n_opts > 1 else 'is'} {n_opts} scenario{'s' if n_opts > 1 else ''} calculated for your file:",
+                            "darija": f"Hna {n_opts} {'options' if n_opts > 1 else 'option'} li 7sebna 3la dossier dyalek :",
+                        }
+                        _best_idx = len(opts_fr) - 1
+                        _closing = {
+                            "fr":     (f"\n\nL'option {_best_idx + 1} maximise vos chances d'approbation "
+                                       f"tout en gardant une mensualité confortable. "
+                                       f"Voulez-vous qu'on relance une simulation sur cette base ?"),
+                            "ar":     (f"\n\nالخيار {_best_idx + 1} يُعظّم فرص قبولك مع الحفاظ على قسط مريح. "
+                                       f"هل تريد إعادة المحاكاة بناءً عليه؟"),
+                            "en":     (f"\n\nOption {_best_idx + 1} maximises your approval chances "
+                                       f"while keeping a comfortable monthly payment. "
+                                       f"Would you like to resimulate on this basis?"),
+                            "darija": (f"\n\nL-option {_best_idx + 1} katkhallik 3andak tawaqo3 kbir "
+                                       f"m3a qist mri7. Bghiti n3awdo simulation 3la had l-asas?"),
                         }
                         reps = {
-                            "fr":     intro["fr"]     + "\n\n" + "\n\n".join(opts_fr),
-                            "ar":     intro["ar"]     + "\n\n" + "\n\n".join(opts_ar),
-                            "en":     intro["en"]     + "\n\n" + "\n\n".join(opts_en),
-                            "darija": intro["darija"] + "\n\n" + "\n\n".join(opts_drj),
+                            "fr":     intro["fr"]     + "\n\n" + "\n\n".join(opts_fr)     + _closing["fr"],
+                            "ar":     intro["ar"]     + "\n\n" + "\n\n".join(opts_ar)     + _closing["ar"],
+                            "en":     intro["en"]     + "\n\n" + "\n\n".join(opts_en)     + _closing["en"],
+                            "darija": intro["darija"] + "\n\n" + "\n\n".join(opts_drj)    + _closing["darija"],
                         }
                         return reps.get(langue, reps["fr"])
 
@@ -1027,11 +1139,63 @@ def repondre_chat(msg: str, engines: dict) -> str:
                     expl_drj = _build_explication(parts_drj, _intro_drj)
 
                     if expl_fr:
+                        # Build SHAP factor table (top 5 factors with status icons)
+                        def _shap_table(shap_v_local, lang):
+                            rows = []
+                            for v in shap_v_local[:5]:
+                                feat = v.get("feature", "")
+                                nm   = nom_shap(feat)
+                                dire = v.get("direction", "")
+                                sv   = float(v.get("shap_value", 0))
+                                if dire == "RISQUE" or sv < -0.05:
+                                    if abs(sv) > 0.15:
+                                        icon = {"fr": "🔴", "ar": "🔴", "en": "🔴", "darija": "🔴"}.get(lang, "🔴")
+                                    else:
+                                        icon = "🟡"
+                                elif dire == "PROTECTEUR" or sv > 0.05:
+                                    icon = "🟢"
+                                else:
+                                    icon = "⚪"
+                                # Add real value for key features
+                                _ted_v   = float(cli.get("taux_endettement", 0))
+                                _ted_v   = _ted_v if _ted_v > 1 else _ted_v * 100
+                                _dur_v   = int(cli.get("duree_credit_mois", 0) or 0)
+                                _anc_v   = float(cli.get("anciennete_emploi_ans") or 0)
+                                _age_v   = float(cli.get("age_fin_credit") or 0)
+                                if feat == "taux_endettement" and _ted_v > 0:
+                                    detail = {"fr": f"{_ted_v:.1f}% — seuil 40%", "ar": f"{_ted_v:.1f}% — الحد 40%",
+                                              "en": f"{_ted_v:.1f}% — cap 40%", "darija": f"{_ted_v:.1f}% — 7add 40%"}.get(lang, f"{_ted_v:.1f}%")
+                                elif feat == "duree_credit_mois" and _dur_v > 0:
+                                    detail = {"fr": f"{_dur_v} mois", "ar": f"{_dur_v} شهراً",
+                                              "en": f"{_dur_v} months", "darija": f"{_dur_v} chhour"}.get(lang, f"{_dur_v}")
+                                elif feat == "anciennete_emploi_ans" and _anc_v > 0:
+                                    detail = format_anciennete(_anc_v)
+                                elif feat == "age_ans" and _age_v > 0:
+                                    detail = {"fr": f"fin crédit : {_age_v:.0f} ans", "ar": f"نهاية القرض : {_age_v:.0f} سنة",
+                                              "en": f"credit end : {_age_v:.0f} yrs", "darija": f"nihayt qard: {_age_v:.0f} 3am"}.get(lang, "")
+                                else:
+                                    detail = ""
+                                suffix = f" — {detail}" if detail else ""
+                                rows.append(f"{icon} {nm}{suffix}")
+                            return "\n".join(rows)
+
+                        _intro_table = {
+                            "fr":     "Notre modèle a évalué votre dossier sur les facteurs suivants :\n\n",
+                            "ar":     "قيّم نموذجنا ملفك على العوامل التالية :\n\n",
+                            "en":     "Our model evaluated your file on the following factors:\n\n",
+                            "darija": "L-model dyalna 9ayym dossier dyalek 3la had l-3awamil :\n\n",
+                        }
+                        _next_step = {
+                            "fr":     "\n\nVoulez-vous voir les 3 scénarios pour améliorer votre dossier ?",
+                            "ar":     "\n\nهل تريد رؤية الخيارات الممكنة لتحسين ملفك؟",
+                            "en":     "\n\nWould you like to see the 3 scenarios to improve your file?",
+                            "darija": "\n\nBghiti tchouf 3 options bach t7sen dossier dyalek?",
+                        }
                         reps = {
-                            "fr":     expl_fr  + "\n\nVoulez-vous qu'on explore les solutions concrètes ?",
-                            "ar":     expl_ar  + "\n\nهل تريد استكشاف الحلول الممكنة؟",
-                            "en":     expl_en  + "\n\nWould you like to explore concrete solutions?",
-                            "darija": expl_drj + "\n\nBghiti nshuf m3ak l-7lul l-momkina?",
+                            "fr":     _intro_table["fr"]     + _shap_table(shap_v, "fr")     + "\n\n" + expl_fr  + _next_step["fr"],
+                            "ar":     _intro_table["ar"]     + _shap_table(shap_v, "ar")     + "\n\n" + expl_ar  + _next_step["ar"],
+                            "en":     _intro_table["en"]     + _shap_table(shap_v, "en")     + "\n\n" + expl_en  + _next_step["en"],
+                            "darija": _intro_table["darija"] + _shap_table(shap_v, "darija") + "\n\n" + expl_drj + _next_step["darija"],
                         }
                         return reps.get(langue, reps["fr"])
             except Exception:
@@ -1063,7 +1227,7 @@ def repondre_chat(msg: str, engines: dict) -> str:
                             "BB-": "votre profil est acceptable mais quelques points méritent attention",
                             "B+":  "votre profil est acceptable, mais il présente quelques points à surveiller",
                             "B":   "votre profil présente un risque modéré — des améliorations sont recommandées",
-                            "B-":  "votre profil est risqué — des améliorations importantes sont nécessaires",
+                            "B-":  "votre profil présente des points de vigilance, mais cela n'exclut pas nécessairement l'obtention du crédit — un conseiller l'examine en détail",
                             "CCC": "votre profil présente un risque élevé — le dossier est difficile en l'état",
                         },
                         "ar": {
@@ -1073,7 +1237,7 @@ def repondre_chat(msg: str, engines: dict) -> str:
                             "BB-": "ملفك مقبول لكن بعض النقاط تستحق الانتباه",
                             "B+":  "ملفك مقبول لكن فيه بعض نقاط يجب مراقبتها",
                             "B":   "ملفك يحمل مخاطر معتدلة — تحسينات موصى بها",
-                            "B-":  "ملفك محفوف بمخاطر — تحسينات مهمة ضرورية",
+                            "B-":  "ملفك يحتوي على بعض نقاط المراقبة — هذا لا يعني بالضرورة الرفض، سيفحصه المستشار بالتفصيل",
                             "CCC": "ملفك يحمل مخاطر عالية — الوضع الحالي صعب",
                         },
                         "en": {
@@ -1083,7 +1247,7 @@ def repondre_chat(msg: str, engines: dict) -> str:
                             "BB-": "your profile is acceptable but some points deserve attention",
                             "B+":  "your profile is acceptable but has some points to watch",
                             "B":   "your profile has moderate risk — improvements are recommended",
-                            "B-":  "your profile is risky — significant improvements are needed",
+                            "B-":  "your profile has some points to watch — this does not necessarily exclude approval, a counselor will examine it in detail",
                             "CCC": "your profile carries high risk — the file is difficult as-is",
                         },
                         "darija": {
@@ -2346,37 +2510,56 @@ def repondre_chat(msg: str, engines: dict) -> str:
             "délai virement", "quand est-ce que", "dans combien de temps",
             "délai déblocage", "délai de déblocage", "combien de jours",
             "wach wsal l-flus", "imta ghadi twsal", "wach kamelna",
-            # Phrases manquantes du test
             "quand vont être débloqués", "vont être débloqués", "quand vont etre debloques",
             "mes fonds", "débloquer mes fonds", "debloquer mes fonds",
             "متى ستُحرَّر", "متى يتم الصرف",
+            # Chip ACCORD : signature contrat
+            "quand puis-je signer", "signer le contrat", "signature du contrat",
+            "rendez-vous signature", "rdv signature", "finaliser mon dossier",
+            "متى يمكنني التوقيع", "imta n9der n9be3",
         ]
         if any(t in msg_lower for t in _deblocage_triggers):
             if dec == "ACCORD":
                 reps = {
                     "fr": (
-                        "Félicitations, votre dossier est approuvé ! "
-                        "Les prochaines étapes : **1)** Signez l'offre de prêt à l'agence, "
-                        "**2)** Le virement est effectué généralement **3 à 7 jours ouvrés** après signature. "
-                        "Apportez votre CIN et les documents demandés — votre conseiller vous contactera pour fixer le rendez-vous."
+                        "Votre demande a été acceptée — félicitations ! "
+                        "Dès réception et validation des documents requis, vous pourrez finaliser votre dossier.\n\n"
+                        "**Prochaines étapes :**\n"
+                        "**1.** Déposez vos documents à l'agence (CIN + pièces justificatives)\n"
+                        "**2.** Signature du contrat en agence après validation\n"
+                        "**3.** Virement sous **3 à 7 jours ouvrés** après la signature\n\n"
+                        "Pour fixer un rendez-vous, veuillez nous communiquer votre numéro de téléphone "
+                        "afin qu'un conseiller vous contacte. "
+                        "Vous pouvez également vous rendre directement dans une agence Al Barid Bank."
                     ),
                     "darija": (
                         "Mabrouk, dossier dyalek maqbul! "
-                        "L-étapes: 1) Wqa3 loffre f agence. "
-                        "2) Virement kaywsal ghir 3 l 7 jours b3d l-wqi3. "
-                        "L-conseiller dyalek ghadi yttisal bik bach y7ded l-maw3id."
+                        "Mn b3d ma t9dem l-wra9 w yit9ablaw, tqder tkmel dossier dyalek.\n\n"
+                        "1. Jib l-wra9 l-agence (CIN + wra9 okhra)\n"
+                        "2. Wqa3 l-3aqd f agence b3d l-9bul\n"
+                        "3. Virement kaywsal f 3 l 7 jours b3d l-wqi3\n\n"
+                        "3tini raqm t-tilifun dyalek bach l-conseiller yttisal bik l-rdv. "
+                        "Wla mshi ghir l-ay agence d-Al Barid Bank."
                     ),
                     "ar": (
-                        "مبروك! ملفك مقبول. "
-                        "الخطوات: 1) وقّع عرض القرض في الوكالة. "
-                        "2) يتم التحويل خلال 3 إلى 7 أيام عمل بعد التوقيع. "
-                        "سيتواصل معك مستشارك لتحديد الموعد."
+                        "تم قبول طلبك — مبروك! "
+                        "بعد استلام وثائقك والتحقق منها، يمكنك إتمام ملفك.\n\n"
+                        "**الخطوات التالية:**\n"
+                        "1. قدّم وثائقك في الوكالة (بطاقة التعريف + وثائق أخرى)\n"
+                        "2. توقيع العقد في الوكالة بعد التحقق\n"
+                        "3. التحويل خلال 3 إلى 7 أيام عمل بعد التوقيع\n\n"
+                        "يُرجى إعطاؤنا رقم هاتفك حتى يتواصل معك مستشار لتحديد موعد، "
+                        "أو يمكنك التوجه مباشرة إلى أي وكالة بريد بنك."
                     ),
                     "en": (
-                        "Congratulations, your application is approved! "
-                        "Next steps: 1) Sign the loan offer at the branch. "
-                        "2) Funds are transferred within 3–7 business days after signing. "
-                        "Your advisor will contact you to schedule the appointment."
+                        "Your application has been approved — congratulations! "
+                        "Once your documents are received and validated, you can finalize your file.\n\n"
+                        "**Next steps:**\n"
+                        "1. Submit your documents at the branch (ID + supporting docs)\n"
+                        "2. Sign the contract at the branch after validation\n"
+                        "3. Funds transferred within **3–7 business days** after signing\n\n"
+                        "Please provide your phone number so an advisor can contact you to schedule an appointment. "
+                        "You can also go directly to any Al Barid Bank branch."
                     ),
                 }
             else:
@@ -2412,6 +2595,151 @@ def repondre_chat(msg: str, engines: dict) -> str:
                        "كم يبلغ راتبك الشهري الصافي بالدرهم؟"),
                 "en": ("To calculate your borrowing capacity, I need your monthly net income. "
                        "What is your monthly net salary (in MAD)?"),
+            }
+            return reps.get(langue, reps["fr"])
+
+        # ── TYPES DE COMPTES — handler direct (hors LLM) ──────────────
+        _comptes_triggers = [
+            "type de compte", "types de comptes", "quels comptes", "quel compte",
+            "comptes proposez", "comptes propose", "comptes offrez",
+            "compte disponible", "comptes disponibles",
+            "offre de compte", "offres de compte",
+        ]
+        if any(t in msg_lower for t in _comptes_triggers):
+            reps = {
+                "fr": (
+                    "Al Barid Bank propose **6 types de comptes** :\n\n"
+                    "**1. Compte Chèque (Courant)**\n"
+                    "→ Gestion quotidienne, carte Visa incluse, retraits GAB, virements\n"
+                    "→ Frais : 45,10 MAD TTC/trimestre\n\n"
+                    "**2. Compte Épargne Tawfir (CEN)**\n"
+                    "→ Placement sécurisé, taux 2,75% net/an, tenue de compte gratuite\n"
+                    "→ Retrait possible à tout moment en agence\n\n"
+                    "**3. Package Assassi**\n"
+                    "→ Compte + carte Visa Classic + BBM + SMS Banking, frais groupés\n\n"
+                    "**4. Package Laky**\n"
+                    "→ Offre premium — services étendus, plafonds élevés, avantages Visa Gold\n\n"
+                    "**5. Package Rawabit**\n"
+                    "→ Dédié MRE — gestion depuis l'étranger, transferts facilités\n\n"
+                    "**6. Convention Ezy Jeunes**\n"
+                    "→ 18-30 ans — carte Minhaty, frais réduits, offres boursiers\n\n"
+                    "Ouverture en agence (immédiate avec CIN) ou 100% mobile via BBM.\n"
+                    "Quel profil vous correspond ? Je vous guide vers l'offre adaptée."
+                ),
+                "ar": (
+                    "بريد بنك يقدم **6 أنواع من الحسابات** :\n\n"
+                    "**1. حساب الشيكات (الجاري)** — العمليات اليومية، بطاقة Visa مضمنة، رسوم 45,10 درهم/ربع سنة\n"
+                    "**2. حساب التوفير (CEN/Tawfir)** — توفير آمن، معدل 2,75% صافي، مجاني\n"
+                    "**3. باقة Assassi** — حساب + بطاقة + BBM + SMS\n"
+                    "**4. باقة Laky** — خدمات موسعة، سقوف مرتفعة\n"
+                    "**5. باقة Rawabit** — مخصصة للمغاربة المقيمين بالخارج\n"
+                    "**6. اتفاقية الشباب Ezy** — 18-30 سنة، بطاقة Minhaty\n\n"
+                    "الفتح في الوكالة (فوري بالبطاقة الوطنية) أو 100% عبر تطبيق BBM.\n"
+                    "ما هو ملفك؟ سأرشدك نحو العرض المناسب."
+                ),
+                "darija": (
+                    "Barid Bank 3andha **6 nou3 d-compte** :\n\n"
+                    "**1. Compte Chèque** — opérations quotidiennes, carte Visa, 45,10 MAD/trimestre\n"
+                    "**2. Tawfir (CEN)** — épargne, 2,75% net, tenue gratuite\n"
+                    "**3. Pack Assassi** — compte + carte + BBM\n"
+                    "**4. Pack Laky** — premium, plafonds élevés\n"
+                    "**5. Pack Rawabit** — MRE, transferts faciles\n"
+                    "**6. Ezy Jeunes** — 18-30 ans, carte Minhaty\n\n"
+                    "Fth f agence (daba m3a CIN) wla 100% mobile 3la BBM.\n"
+                    "Ash profil dyalek? Nrshdk l-offre mnasbak."
+                ),
+                "en": (
+                    "Al Barid Bank offers **6 types of accounts** :\n\n"
+                    "**1. Current Account (Compte Chèque)** — daily operations, Visa card included, 45.10 MAD/quarter\n"
+                    "**2. Savings Account Tawfir (CEN)** — secure savings, 2.75% net rate, free maintenance\n"
+                    "**3. Assassi Package** — account + Visa card + BBM app + SMS Banking\n"
+                    "**4. Laky Package** — premium offer, extended services\n"
+                    "**5. Rawabit Package** — dedicated to MRE (Moroccans abroad)\n"
+                    "**6. Ezy Youth Convention** — 18-30 years, Minhaty card\n\n"
+                    "Open in-branch (immediate with ID) or 100% mobile via BBM app.\n"
+                    "Which profile matches you? I'll guide you to the right offer."
+                ),
+            }
+            return reps.get(langue, reps["fr"])
+
+        # ── TYPES DE CARTES — handler direct (hors LLM) ───────────────
+        _cartes_triggers = [
+            "type de carte", "types de cartes", "quelles cartes", "quelle carte",
+            "cartes proposez", "cartes propose", "cartes offrez",
+            "carte disponible", "cartes disponibles",
+            "offre de carte", "offres de carte",
+            "carte bancaire proposez", "carte bancaire abb",
+            # variantes supplémentaires (anti-hallucination)
+            "carte free", "carte gratuit", "carte gratuite", "carte sans frais",
+            "carte gratis", "carte offerte",
+            "toute les carte", "toutes les carte", "toutes vos cartes", "vos cartes",
+            "liste des carte", "liste de carte",
+            "carte que vous proposez", "cartes que vous proposez",
+            "carte que vs proposez", "carte que vous offrez",
+            "les cartes proposees", "les cartes proposées",
+            "les cartes abb", "les cartes al barid",
+            "carte guiche", "carte guichet",
+        ]
+        if any(t in msg_lower for t in _cartes_triggers):
+            reps = {
+                "fr": (
+                    "Al Barid Bank propose **7 types de cartes** :\n\n"
+                    "**1. Visa Classic**\n"
+                    "→ Retraits GAB + paiements nationaux/internationaux + e-commerce\n"
+                    "→ Frais annuels : ~90 MAD TTC\n\n"
+                    "**2. Visa Gold**\n"
+                    "→ Plafonds élevés, assistance voyage, accès salons aéroport\n"
+                    "→ Frais annuels : ~200 MAD TTC\n\n"
+                    "**3. Visa Infinite**\n"
+                    "→ Top de gamme — conciergerie, assurances voyages premium\n\n"
+                    "**4. Carte Prépayée**\n"
+                    "→ Rechargeable, contrôle budget, idéale pour l'e-commerce\n"
+                    "→ Pas de compte courant requis\n\n"
+                    "**5. E-Carte Klik Visa** (virtuelle)\n"
+                    "→ Numéro unique pour chaque achat internet — sécurité maximale\n\n"
+                    "**6. Carte Minhaty**\n"
+                    "→ Dédiée étudiants boursiers, rechargée par l'État directement\n\n"
+                    "**7. Carte Bali Hani**\n"
+                    "→ Transfert familial, recharge à distance depuis l'étranger\n\n"
+                    "Toutes compatibles BBM et paiement sans contact. "
+                    "Quelle utilisation prévoyez-vous ? Je vous recommande la carte adaptée."
+                ),
+                "ar": (
+                    "بريد بنك يقدم **7 أنواع من البطاقات** :\n\n"
+                    "**1. Visa Classic** — سحب + دفع وطني/دولي، رسوم ~90 درهم/سنة\n"
+                    "**2. Visa Gold** — سقوف مرتفعة، تأمين سفر، ~200 درهم/سنة\n"
+                    "**3. Visa Infinite** — أرقى خدمات، كونسيرج، تأمينات شاملة\n"
+                    "**4. البطاقة المدفوعة مسبقاً** — قابلة للشحن، بدون حساب جاري\n"
+                    "**5. E-Carte Klik Visa** — رقم افتراضي لكل عملية شراء إلكتروني\n"
+                    "**6. بطاقة Minhaty** — خاصة بالطلبة الحاملين للمنحة\n"
+                    "**7. بطاقة Bali Hani** — تحويل عائلي، شحن عن بُعد\n\n"
+                    "جميعها متوافقة مع تطبيق BBM والدفع بدون تلامس.\n"
+                    "ما هو استخدامك المتوقع؟ سأرشدك نحو البطاقة المناسبة."
+                ),
+                "darija": (
+                    "Barid Bank 3andha **7 nou3 d-carte** :\n\n"
+                    "**1. Visa Classic** — retrait + paiement, ~90 MAD/an\n"
+                    "**2. Visa Gold** — plafonds 3alyin, ~200 MAD/an\n"
+                    "**3. Visa Infinite** — top gamme, conciergerie, assurances\n"
+                    "**4. Carte Prépayée** — tchargi w khdm biha, bla compte\n"
+                    "**5. E-Carte Klik** — virtuelle l internet, kull mra raqm jdid\n"
+                    "**6. Minhaty** — l-talab l-7amlin l-minha\n"
+                    "**7. Bali Hani** — transfert familial, tchargi mn l-kharij\n\n"
+                    "Kollhom compatible BBM + paiement sans contact.\n"
+                    "Ash kadir bha? Nrshdk l-carte mnasbak."
+                ),
+                "en": (
+                    "Al Barid Bank offers **7 types of cards** :\n\n"
+                    "**1. Visa Classic** — ATM withdrawals + national/international payments, ~90 MAD/year\n"
+                    "**2. Visa Gold** — higher limits, travel insurance, ~200 MAD/year\n"
+                    "**3. Visa Infinite** — top tier — concierge, comprehensive travel insurance\n"
+                    "**4. Prepaid Card** — rechargeable, no current account needed\n"
+                    "**5. E-Carte Klik Visa** — virtual card, unique number per internet purchase\n"
+                    "**6. Minhaty Card** — for scholarship students, recharged by the State\n"
+                    "**7. Bali Hani Card** — family transfer, remote top-up from abroad\n\n"
+                    "All compatible with BBM app and contactless payment.\n"
+                    "What's your intended use? I'll recommend the right card."
+                ),
             }
             return reps.get(langue, reps["fr"])
 
@@ -2741,11 +3069,12 @@ def repondre_chat(msg: str, engines: dict) -> str:
         # ── ESCALADE ─────────────────────────────────────────
         if analyse.get("escalade"):
             tel = agence.get("tel", "080 200 32 32")
+            _did_esc = st.session_state.get("dossier_id", "—")
             try:
                 router = engines.get("router")
                 if router and hasattr(router, "notifier_conseiller"):
                     router.notifier_conseiller(
-                        dossier_id  = st.session_state.get("dossier_id", ""),
+                        dossier_id  = _did_esc,
                         client_data = cli,
                         decision    = dec,
                         historique  = hist[-6:],
@@ -2753,15 +3082,38 @@ def repondre_chat(msg: str, engines: dict) -> str:
             except Exception:
                 pass
             reps = {
-                "darija": (f"Mfhum, ghadi nwssel dossier dyalek l-{agence['conseiller']} "
-                           f"f-{agence['nom']}. Kat9dr t3ayet 3lih 3la {tel}. "
-                           f"Ghadi yttisal bik f-aqrab wa9t."),
-                "ar":     (f"حسناً، سأحيل ملفك إلى {agence['conseiller']} "
-                           f"في فرع {agence['nom']}. يمكنك الاتصال على {tel}."),
-                "fr":     (f"Je transmets votre dossier à {agence['conseiller']} "
-                           f"de l'{agence['nom']}. Vous pouvez l'appeler au {tel}."),
-                "en":     (f"Transferring your file to {agence['conseiller']} "
-                           f"at {agence['nom']}. Reach them at {tel}."),
+                "darija": (
+                    f"Mfhum. Ghadi nwssel dossier dyalek m3a résumé d-l-7war dyalna "
+                    f"l-{agence['conseiller']} f-{agence['nom']}.\n\n"
+                    f"**Réf. transmise** : {_did_esc}\n"
+                    f"**Délai de rappel** : sous 24h ouvrées\n"
+                    f"**Résumé joint** : oui\n\n"
+                    f"Kteb liya numero dyalek bash yt9bek l-conseiller bach y2akkad."
+                ),
+                "ar": (
+                    f"حسناً. سأحيل ملفك مع ملخص محادثتنا إلى {agence['conseiller']} "
+                    f"في فرع {agence['nom']}.\n\n"
+                    f"**المرجع المُحال** : {_did_esc}\n"
+                    f"**مدة الرد** : خلال 24 ساعة عمل\n"
+                    f"**الملخص مرفق** : نعم\n\n"
+                    f"أعطني رقم هاتفك حتى يتصل بك المستشار للتأكيد."
+                ),
+                "fr": (
+                    f"Parfait. Je transmets votre dossier avec un résumé complet de notre échange "
+                    f"à {agence['conseiller']} de l'{agence['nom']}.\n\n"
+                    f"**Référence transmise** : {_did_esc}\n"
+                    f"**Délai de rappel estimé** : sous 24h ouvrées\n"
+                    f"**Résumé joint** : oui\n\n"
+                    f"Veuillez saisir votre numéro de téléphone — un conseiller vous contactera dans les plus brefs délais."
+                ),
+                "en": (
+                    f"Done. I'm transferring your file with a full conversation summary "
+                    f"to {agence['conseiller']} at {agence['nom']}.\n\n"
+                    f"**Reference transferred**: {_did_esc}\n"
+                    f"**Estimated callback**: within 24 business hours\n"
+                    f"**Summary attached**: yes\n\n"
+                    f"Please share your phone number so the advisor can confirm the appointment."
+                ),
             }
             return reps.get(langue, reps["fr"])
 
