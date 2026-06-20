@@ -8,6 +8,16 @@ from ui.translations import sync_langue
 from ui.format_utils import format_anciennete
 
 
+_RE_SOURCE_TAG = _re.compile(
+    r'\[Source:[^\]]+\]\n?',   # [Source: cartes_bancaires.md | Pertinence: Haute (0.82)]
+    _re.IGNORECASE,
+)
+
+def _strip_sources_rag(rep: str) -> str:
+    """Supprime les balises [Source: ...] que le LLM peut copier depuis le contexte RAG."""
+    return _RE_SOURCE_TAG.sub('', rep).strip()
+
+
 def _patch_valeurs_vides(rep: str, cli: dict) -> str:
     ted = cli.get("taux_endettement")
     if ted is None:
@@ -4252,7 +4262,28 @@ def repondre_chat(msg: str, engines: dict) -> str:
         if rag_e:
             try:
                 r = rag_e.rechercher_avec_sources(msg, n_resultats=3)
-                ctx_rag = r.get("contexte", "")
+                _rag_conf   = r.get("confidence", 0.0)
+                _ctx_new    = r.get("contexte", "")
+                _ctx_prev   = st.session_state.get("_last_rag_ctx", "")
+                _conf_prev  = st.session_state.get("_last_rag_conf", 0.0)
+
+                if _ctx_new and _rag_conf >= 0.55:
+                    # Bonne confiance → nouveau contexte prioritaire + sauvegarde
+                    ctx_rag = _ctx_new
+                    st.session_state["_last_rag_ctx"]  = _ctx_new
+                    st.session_state["_last_rag_conf"] = _rag_conf
+                elif _ctx_new and _rag_conf >= 0.40:
+                    # Confiance moyenne → fusionner avec l'ancien si plus fiable
+                    if _ctx_prev and _conf_prev > _rag_conf:
+                        ctx_rag = _ctx_new + "\n\n---\n\n" + _ctx_prev
+                    else:
+                        ctx_rag = _ctx_new
+                        st.session_state["_last_rag_ctx"]  = _ctx_new
+                        st.session_state["_last_rag_conf"] = _rag_conf
+                else:
+                    # Faible confiance (question courte, follow-up implicite) →
+                    # réutiliser le dernier contexte de qualité
+                    ctx_rag = _ctx_prev
             except Exception:
                 try:
                     ctx_rag = rag_e.rechercher(msg)
@@ -4373,6 +4404,8 @@ def repondre_chat(msg: str, engines: dict) -> str:
             if rep:
                 # Patcher les valeurs vides laissées par le LLM
                 rep = _patch_valeurs_vides(rep, cli)
+                # Nettoyer les fuites de métadonnées RAG avant affichage client
+                rep = _strip_sources_rag(rep)
                 return rep
     except Exception:
         pass
