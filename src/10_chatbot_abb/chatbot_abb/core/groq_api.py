@@ -312,7 +312,26 @@ def _construire_contexte(decision, shap_v, cli, docs, ctx_rag, lang) -> str:
     # ── Revenu / mensualité ───────────────────────────────────────────
     if revenu > 0:
         lines.append(f"[Revenu net mensuel] {revenu:,.0f} MAD")
-        lines.append(f"[Mensualité max autorisée (40%)] {revenu * 0.40:,.0f} MAD/mois")
+        # Capacité réelle = 40% revenu – charges existantes (crédits hors ABB)
+        _capacite = max(0.0, revenu * 0.40 - charges_act)
+        if statut_decision in ("REFUS", "REFUSE", "REFUSE_ELIG"):
+            lines.append(
+                f"[Capacité mensuelle disponible] {_capacite:,.0f} MAD/mois "
+                f"(= {revenu:,.0f} × 40% − charges actuelles {charges_act:,.0f})"
+            )
+            lines.append(
+                "INSTRUCTION MONTANT MAX : dossier REFUSÉ — ne PAS annoncer "
+                "'votre mensualité maximum est X'. Expliquer POURQUOI le dossier "
+                "est refusé, puis calculer ce qui serait possible SI les conditions "
+                "(ancienneté, TED, âge) étaient remplies."
+            )
+        else:
+            lines.append(f"[Mensualité max autorisée (40%)] {revenu * 0.40:,.0f} MAD/mois")
+            if _capacite < revenu * 0.40:
+                lines.append(
+                    f"[Capacité mensuelle disponible] {_capacite:,.0f} MAD/mois "
+                    f"(après charges actuelles {charges_act:,.0f} MAD/mois)"
+                )
     else:
         lines.append(
             "[Revenu net mensuel] ⚠ NON RENSEIGNÉ — "

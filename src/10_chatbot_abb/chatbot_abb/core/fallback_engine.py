@@ -189,6 +189,12 @@ INTENTS = {
         'reduire', 'baisser', 'changer', 'modifier', 'autre',
         'alternative', 'simulation', 'si je', 'et si',
         'n9ess', 'bdel', 'montant', 'duree', 'mois',
+        # Requêtes "montant max / combien puis-je emprunter"
+        'emprunter', 'vous pouvez me donner', 'vous me donnez',
+        'je peux obtenir', 'je peux avoir', 'je peux prendre',
+        'montant max', 'mablagh max', 'max momkin',
+        'combien emprunter', 'combien puis', 'combien pourrais',
+        'sh7al momkin', 'ch7al t3twni', '9addash momkin',
         'تخفيض', 'تعديل', 'بديل',
     ],
     'document': [
@@ -1015,56 +1021,250 @@ class FallbackEngine:
 
             return expl
 
-        # ── Intent : simulation / alternative ────────────────────
+        # ── Intent : simulation / montant max ────────────────────
         if intent == 'simulation':
-            if decision in ('REFUSE', 'REFUSE_ELIG', 'ALERTE'):
-                raisons  = client_data.get('_raisons', [])
-                mens_max = revenu * 0.40
-                mont_max = mens_max * duree if duree > 0 else 0
 
-                opts_fr, opts_dar, opts_en = [], [], []
+            # ── Données numériques propres ────────────────────────
+            rev       = float(revenu or 0)
+            charges   = float(client_data.get('charges_actuelles',
+                              client_data.get('mensualite_externe', 0)) or 0)
+            ted_val   = float(ted or 0)
+            if ted_val > 1:          # déjà en % (ex : 41.7) → convertir en décimal
+                ted_val = ted_val / 100
+            age_val   = float(age or 0)
+            duree_val = int(duree or 0)
+            anciennete = float(client_data.get('anciennete_emploi_ans', 0) or 0)
 
-                if ted > 0.40 or any('R2' in r for r in raisons):
-                    diff = int((ted - 0.40) * revenu * duree) if duree > 0 else 0
-                    opts_fr.append(f"Reduire le montant de {diff:,} MAD pour passer sous 40% endettement")
-                    opts_dar.append(f"N9ess l-mablagh b {diff:,} MAD")
-                    opts_en.append(f"Reduce amount by {diff:,} MAD to go below 40% debt ratio")
+            # ── Capacité réelle (TED restant disponible) ──────────
+            # charges = mensualités existantes hors crédit demandé
+            mens_existantes = charges if charges > 0 else (ted_val * rev if ted_val > 0 and rev > 0 else 0)
+            capacite        = max(0.0, rev * 0.40 - mens_existantes)
 
-                if age_fin > 60 or any('R1b' in r for r in raisons):
-                    dmax = int((60 - age) * 12) if age > 0 and age < 60 else 0
-                    if dmax > 0:
-                        opts_fr.append(f"Reduire la duree a {dmax} mois maximum (votre age = {age:.0f} ans)")
-                        opts_dar.append(f"N9ess l-mudda l {dmax} chhour")
-                        opts_en.append(f"Reduce duration to {dmax} months maximum")
+            # ── Durée maximale selon âge (fin crédit ≤ 60 ans BAM) ─
+            if age_val > 0 and age_val < 60:
+                duree_max_age = int((60 - age_val) * 12)
+            else:
+                duree_max_age = 240  # 20 ans par défaut
+            duree_calc = min(duree_val if duree_val > 0 else 120, duree_max_age)
 
-                if any('R5' in r for r in raisons):
-                    opts_fr.append("Attendre 12 mois d'anciennete dans votre emploi actuel")
-                    opts_dar.append("Tsber 12 chhour f-khidma dyalek")
-                    opts_en.append("Wait for 12 months seniority in your current job")
+            # ── Montant max réel ──────────────────────────────────
+            montant_max_reel = capacite * duree_calc
 
-                if not opts_fr:
-                    opts_fr  = [f"Montant maximum possible : {mont_max:,.0f} MAD avec votre revenu actuel"]
-                    opts_dar = [f"Mablagh max : {mont_max:,.0f} MAD"]
-                    opts_en  = [f"Maximum possible amount: {mont_max:,.0f} MAD with your current income"]
+            # ── Délai ancienneté ──────────────────────────────────
+            import math
+            if anciennete < 1.0 and anciennete >= 0:
+                delai_mois = max(1, math.ceil((1.0 - anciennete) * 12))
+            else:
+                delai_mois = 0
 
-                titres = {
-                    'fr':     "Voici ce que vous pouvez modifier pour obtenir votre credit :\n",
-                    'darija': "Haw ash ymken tbeddel bach tdoz :\n",
-                    'ar':     "ما يمكنك تغييره للحصول على القرض :\n",
-                    'en':     "Here is what you can change to get your credit :\n",
+            # ══ CAS ACCORD ════════════════════════════════════════
+            if decision == 'ACCORD':
+                mens_str  = f"{mensual:,.0f} MAD/mois" if mensual > 0 else "selon barème"
+                duree_str = f"{duree_val} mois" if duree_val > 0 else ""
+                rep_acc = {
+                    'fr': (
+                        f"Votre dossier est approuvé pour **{montant:,.0f} MAD**"
+                        + (f" sur {duree_str}" if duree_str else "")
+                        + f" (mensualité : {mens_str}). "
+                        "Rendez-vous en agence avec vos originaux pour finaliser."
+                    ),
+                    'darija': (
+                        f"Dossier dyalek tqabbal l **{montant:,.0f} MAD**"
+                        + (f" f {duree_str}" if duree_str else "")
+                        + f" — qist : {mens_str}. "
+                        "Dkhol l-agence m3a les originaux bach tkammel."
+                    ),
+                    'ar': (
+                        f"تمت الموافقة على ملفك بمبلغ **{montant:,.0f} درهم**"
+                        + (f" على {duree_str}" if duree_str else "")
+                        + f" (القسط الشهري : {mens_str}). "
+                        "توجه للوكالة بالوثائق الأصلية لإتمام العملية."
+                    ),
+                    'en': (
+                        f"Your file is approved for **{montant:,.0f} MAD**"
+                        + (f" over {duree_str}" if duree_str else "")
+                        + f" (instalment: {mens_str}). "
+                        "Visit your branch with originals to finalise."
+                    ),
                 }
-                all_opts = {'fr': opts_fr, 'darija': opts_dar, 'ar': opts_fr, 'en': opts_en}
-                rep = titres.get(langue, titres['fr'])
-                for opt in all_opts.get(langue, opts_fr):
-                    rep += "-> " + opt + "\n"
-                fin = {
-                    'fr':     "\nSouhaitez-vous une simulation pour l'une de ces options ?",
-                    'darija': "\nBghiti n7seb lik simulation ?",
-                    'ar':     "\nهل تريد حساب محاكاة ؟",
-                    'en':     "\nWould you like a simulation for one of these options ?",
+                return rep_acc.get(langue, rep_acc['fr'])
+
+            # ══ CAS ALERTE ════════════════════════════════════════
+            if decision == 'ALERTE':
+                ted_pct = ted_val * 100
+                rep_al = {
+                    'fr': (
+                        f"Avec votre revenu de **{rev:,.0f} MAD/mois**, "
+                        f"votre capacité mensuelle disponible est de **{capacite:,.0f} MAD** "
+                        f"(40% = {rev*0.40:,.0f} − charges actuelles {mens_existantes:,.0f}). "
+                        f"Sur {duree_calc} mois, cela correspond à un montant maximum de "
+                        f"**{montant_max_reel:,.0f} MAD**."
+                        + (f" Votre taux d'endettement actuel est de {ted_pct:.1f}%." if ted_val > 0 else "")
+                    ),
+                    'darija': (
+                        f"M3a revenu dyalek dial **{rev:,.0f} MAD/mois**, "
+                        f"kapasiti dyalek hiya **{capacite:,.0f} MAD f-chhar**. "
+                        f"F {duree_calc} chhour, l-mablagh max ghadi ikun "
+                        f"**{montant_max_reel:,.0f} MAD**."
+                    ),
+                    'ar': (
+                        f"بدخلك **{rev:,.0f} درهم/شهر**، "
+                        f"قدرتك الشهرية المتاحة هي **{capacite:,.0f} درهم**. "
+                        f"على {duree_calc} شهراً، يتوافق ذلك مع مبلغ أقصى قدره "
+                        f"**{montant_max_reel:,.0f} درهم**."
+                    ),
+                    'en': (
+                        f"With your income of **{rev:,.0f} MAD/month**, "
+                        f"your available monthly capacity is **{capacite:,.0f} MAD** "
+                        f"(40% = {rev*0.40:,.0f} − existing charges {mens_existantes:,.0f}). "
+                        f"Over {duree_calc} months this gives a maximum of "
+                        f"**{montant_max_reel:,.0f} MAD**."
+                    ),
                 }
-                rep += fin.get(langue, fin['fr'])
-                return rep
+                return rep_al.get(langue, rep_al['fr'])
+
+            # ══ CAS REFUS ═════════════════════════════════════════
+            # Identifier les blocages réels
+            raisons   = client_data.get('_raisons', [])
+            blocages  = []
+            solutions = []
+
+            # Blocage 1 — TED
+            if ted_val > 0.40:
+                depassement   = (ted_val - 0.40) * rev
+                blocages.append({
+                    'fr':     f"TED actuel {ted_val*100:.1f}% > limite BAM 40% "
+                              f"(dépassement : {depassement:,.0f} MAD/mois)",
+                    'darija': f"TED dyalek {ted_val*100:.1f}% kaytjawaz l-had dyal 40%",
+                    'en':     f"Current TED {ted_val*100:.1f}% > BAM 40% limit",
+                })
+                if capacite > 0:
+                    mont_possible = capacite * duree_calc
+                    solutions.append({
+                        'fr':     f"Réduire le montant demandé → montant max possible "
+                                  f"**{mont_possible:,.0f} MAD** sur {duree_calc} mois "
+                                  f"(mensualité {capacite:,.0f} MAD, TED résultant : "
+                                  f"{(mens_existantes + capacite)/rev*100:.1f}%)",
+                        'darija': f"N9ess l-mablagh → max **{mont_possible:,.0f} MAD** "
+                                  f"f {duree_calc} chhour",
+                        'en':     f"Reduce amount → max possible **{mont_possible:,.0f} MAD** "
+                                  f"over {duree_calc} months (instalment {capacite:,.0f} MAD)",
+                    })
+                else:
+                    solutions.append({
+                        'fr':     "Vos charges actuelles dépassent déjà 40% de votre revenu. "
+                                  "Solder un crédit existant avant de soumettre un nouveau dossier.",
+                        'darija': "Les charges dyalek kaytjawzu 40% dyal revenu. "
+                                  "Khless credit khor 9bal ma tqdem dossier jdid.",
+                        'en':     "Your existing charges already exceed 40% of income. "
+                                  "Pay off an existing credit before applying.",
+                    })
+
+            # Blocage 2 — Ancienneté emploi
+            if anciennete < 1.0:
+                blocages.append({
+                    'fr':     f"Ancienneté emploi : {anciennete*12:.0f} mois "
+                              f"(minimum requis : 12 mois)",
+                    'darija': f"9adimiya : {anciennete*12:.0f} chhour "
+                              f"(khassna 12 chhour)",
+                    'en':     f"Job seniority: {anciennete*12:.0f} months "
+                              f"(minimum required: 12 months)",
+                })
+                if capacite > 0 and montant_max_reel > 0:
+                    solutions.append({
+                        'fr':     f"Attendre {delai_mois} mois pour atteindre 12 mois d'ancienneté. "
+                                  f"Ensuite, avec {capacite:,.0f} MAD/mois sur {duree_calc} mois → "
+                                  f"**{montant_max_reel:,.0f} MAD** (TED : "
+                                  f"{(mens_existantes + capacite)/rev*100:.1f}%)",
+                        'darija': f"Tsber {delai_mois} chhour. B3d {delai_mois} chhour, "
+                                  f"t9der tdoz l **{montant_max_reel:,.0f} MAD** "
+                                  f"f {duree_calc} chhour.",
+                        'en':     f"Wait {delai_mois} months to reach 12 months seniority. "
+                                  f"Then: **{montant_max_reel:,.0f} MAD** over {duree_calc} months "
+                                  f"(instalment {capacite:,.0f} MAD/month).",
+                    })
+                else:
+                    solutions.append({
+                        'fr':     f"Attendre {delai_mois} mois puis resoumettre le dossier.",
+                        'darija': f"Tsber {delai_mois} chhour u 3awd qdem.",
+                        'en':     f"Wait {delai_mois} months then resubmit.",
+                    })
+
+            # Blocage 3 — Âge / durée
+            if age_val > 0 and age_fin > 60:
+                duree_possible = max(0, int((60 - age_val) * 12))
+                blocages.append({
+                    'fr':     f"Fin crédit à {age_fin:.0f} ans > limite BAM 60 ans. "
+                              f"Durée max autorisée : {duree_possible} mois",
+                    'darija': f"3omr fin dyal credit ({age_fin:.0f}) kaytjawaz 60 3am",
+                    'en':     f"End age {age_fin:.0f} > BAM 60-year limit. "
+                              f"Max duration: {duree_possible} months",
+                })
+                if duree_possible > 0 and capacite > 0:
+                    mont_age = capacite * duree_possible
+                    solutions.append({
+                        'fr':     f"Réduire la durée à {duree_possible} mois → "
+                                  f"montant max **{mont_age:,.0f} MAD** "
+                                  f"(mensualité {capacite:,.0f} MAD)",
+                        'darija': f"N9ess l-mudda l {duree_possible} chhour → "
+                                  f"mablagh max **{mont_age:,.0f} MAD**",
+                        'en':     f"Reduce duration to {duree_possible} months → "
+                                  f"max amount **{mont_age:,.0f} MAD** "
+                                  f"(instalment {capacite:,.0f} MAD)",
+                    })
+
+            # Si aucun blocage identifié → message générique avec calcul
+            if not blocages:
+                if capacite > 0 and montant_max_reel > 0:
+                    blocages  = [{'fr': "Profil financier insuffisant pour ce montant.",
+                                  'darija': "Profile dyalek machi kafi l-had l-mablagh.",
+                                  'en': "Financial profile insufficient for this amount."}]
+                    solutions = [{'fr': f"Montant max possible avec votre profil actuel : "
+                                        f"**{montant_max_reel:,.0f} MAD** sur {duree_calc} mois "
+                                        f"(mensualité **{capacite:,.0f} MAD**).",
+                                  'darija': f"Mablagh max : **{montant_max_reel:,.0f} MAD** "
+                                            f"f {duree_calc} chhour.",
+                                  'en': f"Max possible: **{montant_max_reel:,.0f} MAD** "
+                                        f"over {duree_calc} months "
+                                        f"(instalment **{capacite:,.0f} MAD**).",}]
+                else:
+                    return {
+                        'fr':     "Votre dossier actuel ne permet pas d'obtenir ce crédit. "
+                                  "Je vous invite à contacter votre agence pour une analyse personnalisée.",
+                        'darija': "Dossier dyalek machi kafi daba. Nji l-agence bach n7lu m3ak.",
+                        'en':     "Your current file does not qualify for this credit. "
+                                  "Please visit your branch for a personalised review.",
+                    }.get(langue, "Votre dossier actuel ne permet pas d'obtenir ce crédit.")
+
+            # Construire la réponse REFUS structurée
+            lines_rep = []
+            intro = {
+                'fr':     "Votre dossier actuel ne permet pas d'obtenir ce crédit. "
+                          "Voici pourquoi et ce qui est possible :\n",
+                'darija': "Dossier dyalek machi kafi daba. Had sh7al o ash ymken :\n",
+                'ar':     "ملفك الحالي لا يؤهلك للحصول على هذا القرض. إليك التفاصيل :\n",
+                'en':     "Your current file does not qualify for this credit. "
+                          "Here is why and what is possible:\n",
+            }
+            lines_rep.append(intro.get(langue, intro['fr']))
+
+            blocage_titre = {
+                'fr': "🔴 Blocages :", 'darija': "🔴 L-mochkilat :",
+                'ar': "🔴 عوائق :", 'en': "🔴 Blockers:",
+            }
+            lines_rep.append(blocage_titre.get(langue, blocage_titre['fr']))
+            for b in blocages:
+                lines_rep.append("  • " + b.get(langue, b.get('fr', '')))
+
+            sol_titre = {
+                'fr': "\n✅ Ce qui est possible :", 'darija': "\n✅ Ash ymken :",
+                'ar': "\n✅ الممكن :", 'en': "\n✅ What is possible:",
+            }
+            lines_rep.append(sol_titre.get(langue, sol_titre['fr']))
+            for s in solutions:
+                lines_rep.append("  • " + s.get(langue, s.get('fr', '')))
+
+            return "\n".join(lines_rep)
 
 
         # ── Intent : documents ────────────────────────────────────
