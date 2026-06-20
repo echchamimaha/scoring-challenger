@@ -89,30 +89,30 @@ def detecter_langue(message: str) -> str:
 # ══════════════════════════════════════════════════════════════════
 
 # Mots-clés qui signalent une question HORS périmètre crédit
+# IMPORTANT : Ne PAS inclure les produits ABB (cartes, comptes, packages, GAB)
+# → ces questions doivent passer par le chemin LLM+RAG normal, pas être redirigées.
 _HORS_SCOPE_KEYWORDS = [
     # Clôture compte
     'clôturer', 'cloture', 'cloturer', 'fermer mon compte',
-    'fermeture compte', 'tsrd l-compte', 'serd compte',
-    # Cartes bancaires (détail offres)
-    'carte gold', 'carte premium', 'carte visa', 'carte mastercard',
-    'carte infinite', 'carte prépayée', 'carte prepayee',
-    'les cartes', 'quelle carte', 'quel type de carte',
-    'offres de cartes', 'carte bancaire',
-    # Packages / offres commerciales hors crédit
-    'package', 'offre jeunes', 'offre etudiant', 'offre entreprise',
-    'ezy', 'hssab', 'tawfir', 'compte épargne', 'compte epargne',
-    # Transferts / Western Union
+    'fermeture compte', 'ted l-compte', 'nsed compte',
+    # Transferts / Western Union (hors catalogue ABB standard)
     'western union', 'transfert international', 'mandat',
     'virement international',
-    # GAB / ATM
-    'gab', 'distributeur', 'retrait especes', 'depot especes',
     # Sujets hors banque
-    'politique', 'religion', 'sport', 'météo', 'crypto', 'bitcoin',
+    'politique', 'religion','sport', 'météo', 'meteo', 'crypto', 'bitcoin',
+    'fait-il', 'quel temps', 'température', 'temperature', 'climat', 'pluie', 'soleil',
+    # Questions meta / vitesse / hors-sujet conversationnel
+    'quelle heure', 'il est quelle heure', 'quelle est l heure',
+    'pourquoi tu reponds lentement', 'tu reponds lentement', 'tu es lent', 'tu es lente',
+    'pourquoi c est long', 'c est long', 'tu es long', 'tu prends du temps',
+    'raconte une blague', 'dis moi une blague', 'dis-moi une blague',
+    'ecris un poeme', 'ecris-moi un poeme', 'ecris un poem', 'fais un poeme',
+    'tu aimes quoi', 'tu as des enfants', 'tu es marie', 'tu vis ou','tu est con ',
 ]
 
 # Mots-clés qui confirment que c'est DANS le périmètre crédit
 _IN_SCOPE_KEYWORDS = [
-    'crédit', 'credit', 'qard', 'pret', 'prêt',
+    'crédit', 'cridi','credit', 'qard', 'pret', 'prêt',
     'dossier', 'scoring', 'note', 'b+', 'b-', 'bb',
     'mensualité', 'mensualite', 9, 'taux endettement',
     'document', 'wra9', 'bulletin', 'cin', 'attestation',
@@ -173,7 +173,7 @@ INTENTS = {
         'uploadit', 'siftt', 'wsslt', 'envoi', 'transmis',
         'pdf', 'photo', 'image', 'scan', 'fichier',
         'bulletin', 'releve', 'attestation', 'cin',
-        'deposé', 'depose', 'mis en ligne',
+        'deposé', 'depose', 'mis en ligne','telecharge',
     ],
     'explication': [
         'pourquoi', 'raison', 'expliquer', 'comprends pas',
@@ -182,7 +182,7 @@ INTENTS = {
         'veut dire', 'signifie', 'kesay', 'c est quoi',
         'ca veut', 'koi ca', 'b+', 'b-', 'bb', 'bbb', 'ccc',
         'note', 'notation', 'score', 'scoring',
-        'pd-pit', 'pd pit', 'probabilite', 'alerte',
+        'pd-pit', 'pd pit', 'probabilite', 'alerte','explique'
         'لماذا', 'سبب', 'شرح', 'يعني',
     ],
     'simulation': [
@@ -204,6 +204,9 @@ INTENTS = {
         'rappel', 'appeler', 'telephone', 'callback', 'num',
         'numero', 'contactez', 'awdni', '3awdni', 'itasl',
         'اتصل', 'هاتف', 'رقم',
+        'parler a', 'parler à', 'veux parler', 'vouloir parler',
+        'humain', 'agent', 'opérateur', 'operateur', 'quelqu un',
+        'personne relle', 'personne réelle', 'conseiller humain',
     ],
     'delai': [
         'combien', 'temps', 'quand', 'delai', 'reponse',
@@ -243,7 +246,7 @@ def classifier_intention(message: str) -> str:
     if _is_question and best == 'upload_confirm':
         scores_alt = {k: v for k, v in scores.items() if k != 'upload_confirm'}
         alt_best = max(scores_alt, key=scores_alt.get)
-        return alt_best if scores_alt[alt_best] > 0 else 'document'
+        return alt_best if scores_alt[alt_best] > 0 else 'general'
 
     return best if scores[best] > 0 else 'general'
 
@@ -363,13 +366,8 @@ SHAP_EXPLICATION = {
                   "which reduces our assessment capability.",
         'doc':    "Attestation bancaire autre établissement + historique",
     },
-    'CODE_GENDER': {
-        'fr':     "Un complément de dossier civil est nécessaire.",
-        'darija': "Khassna nkamlu l-wra9 dyal l-hal l-madani.",
-        'ar':     "نحتاج إلى استكمال الملف المدني.",
-        'en':     "A civil file supplement is required.",
-        'doc':    "CIN recto-verso + acte de mariage si applicable",
-    },
+    # CODE_GENDER retiré — caractéristique protégée, discriminatoire si exposée au client
+    # Ne jamais afficher de motif lié au genre ou au profil démographique
 }
 
 # Feature par defaut si non mappee
@@ -410,46 +408,43 @@ TEMPLATES = {
 
     # ── Délai ─────────────────────────────────────────────────────
     'delai': {
-        'fr':     "Pour les dossiers en examen comme le vôtre, notre "
-                  "délai habituel est de 48 à 72 heures ouvrées après "
-                  "réception de tous les documents. Je vous tiens informé "
-                  "dès que nous avons une réponse.",
-        'darija': "L-dossier dyalek, 3adatan kaydiru binu 48 u 72 "
-                  "sa3a d-khdma men b3d ma nwsslu l-wra9 kollhom. "
-                  "Ghankhabruk mn daba tkhammel.",
-        'ar':     "عادةً ما يستغرق معالجة ملفك 48 إلى 72 ساعة عمل "
-                  "بعد استلام جميع المستندات.",
-        'en':     "For files under review like yours, our usual "
-                  "processing time is 48 to 72 business hours after "
-                  "receiving all documents.",
+        'fr':     "Le conseiller en charge de votre dossier vous contactera "
+                  "dans les meilleurs délais. Pour un suivi, appelez le "
+                  "080 200 32 32 ou rendez-vous en agence.",
+        'darija': "L-conseiller ghayitasl b-ik f-9rib incha'Allah. "
+                  "T9der tat9awel 3la 080 200 32 32 wla nji l-agence.",
+        'ar':     "سيتصل بك المستشار في أقرب وقت ممكن. "
+                  "يمكنك الاتصال بـ 080 200 32 32 أو زيارة الوكالة للمتابعة.",
+        'en':     "Your advisor will contact you as soon as possible. "
+                  "You can also call 080 200 32 32 or visit your branch.",
     },
 
     # ── Demande rappel ────────────────────────────────────────────
     'rappel': {
-        'fr':     "Bien sûr, je peux organiser un rappel téléphonique. "
+        'fr':     "Je peux organiser un rappel téléphonique. "
                   "Pouvez-vous me communiquer votre numéro et vos "
                   "disponibilités ? (Exemple : mardi entre 10h et 12h)",
-        'darija': "Wakha, n9der n-organizi rappel blt. "
+        'darija': "N9der n-organizi rappel lik. "
                   "3tini n-numero dyalek u goliya mta wqtek. "
                   "(Mithal : ttnin bin 10h u 12h)",
-        'ar':     "بالطبع، يمكنني ترتيب مكالمة هاتفية. "
+        'ar':     "يمكنني ترتيب مكالمة هاتفية. "
                   "أعطني رقمك وأوقات توفرك.",
-        'en':     "Of course, I can arrange a callback. "
+        'en':     "I can arrange a callback. "
                   "Could you share your number and availability? "
                   "(e.g. Tuesday between 10am and 12pm)",
     },
 
     # ── Documents accord ──────────────────────────────────────────
     'accord_docs': {
-        'fr':     "Excellente nouvelle ! Pour finaliser votre dossier "
-                  "en agence, pensez à apporter les originaux. "
-                  "Je vous prépare la liste complète ci-dessous.",
-        'darija': "Khabar mzyan ! Bach tkammel dossier dyalek "
-                  "f-l-agence, jib m3ak les originaux. "
-                  "Ghant3tik l-lista kollha.",
-        'ar':     "خبر رائع! لإتمام ملفك في الوكالة، "
+        'fr':     "Votre dossier est accordé — pour finaliser en agence, "
+                  "pensez à apporter les originaux. "
+                  "Voici la liste complète ci-dessous.",
+        'darija': "Dossier dyalek tqabbal — bach tkammel f-l-agence, "
+                  "jib m3ak les originaux. "
+                  "Haw l-lista kollha.",
+        'ar':     "تمت الموافقة على ملفك — لإتمامه في الوكالة، "
                   "تذكر إحضار النسخ الأصلية.",
-        'en':     "Great news! To finalise your file at the branch, "
+        'en':     "Your file is approved — to finalise at the branch, "
                   "remember to bring the originals.",
     },
 
@@ -505,6 +500,7 @@ def traiter_rdv_flow(message: str, historique: list, langue: str,
     Machine d'état pour le flow de prise de rendez-vous.
     Étapes : localisation → agence → créneau → téléphone → confirmation.
     """
+    historique = historique or []
     msg = message.lower()
     hist_content = ' '.join([m.get('content','').lower() for m in historique[-6:]])
 
@@ -532,30 +528,29 @@ def traiter_rdv_flow(message: str, historique: list, langue: str,
             agence = AGENCES_ABB[0]  # Défaut Belvedere
 
         adr = agence['adresse']
-        con = agence['conseiller']
         c0,c1,c2,c3 = CRENEAUX_DISPO[0],CRENEAUX_DISPO[1],CRENEAUX_DISPO[2],CRENEAUX_DISPO[3]
         reps = {
-            'fr':     "Parfait ! L'agence la plus proche est :\n\n"
+            'fr':     "L'agence la plus proche est :\n\n"
                       f"📍 {adr}\n"
-                      f"👤 Votre conseiller : {con}\n\n"
+                      "👤 Un conseiller Al Barid Bank vous accueillera\n\n"
                       "Créneaux disponibles :\n"
                       f"• {c0}\n• {c1}\n• {c2}\n• {c3}\n\n"
                       "Quel créneau vous convient ?",
-            'darija': "Mzyan ! L-agence li 9riba lik :\n\n"
+            'darija': "L-agence li 9riba lik :\n\n"
                       f"📍 {adr}\n"
-                      f"👤 L-conseiller : {con}\n\n"
+                      "👤 Conseiller dyal Al Barid Bank ghay9ablak\n\n"
                       "Les créneaux :\n"
                       f"• {c0}\n• {c1}\n• {c2}\n• {c3}\n\n"
                       "Ash l-creneau li y3jbek ?",
             'ar':     "أقرب فرع هو :\n\n"
                       f"📍 {adr}\n"
-                      f"👤 مستشارك : {con}\n\n"
+                      "👤 مستشار بنك البريد سيستقبلك\n\n"
                       "المواعيد المتاحة :\n"
                       f"• {c0}\n• {c1}\n• {c2}\n• {c3}\n\n"
                       "أي موعد يناسبك؟",
             'en':     "The nearest branch is :\n\n"
                       f"📍 {adr}\n"
-                      f"👤 Your advisor: {con}\n\n"
+                      "👤 An Al Barid Bank advisor will welcome you\n\n"
                       "Available slots:\n"
                       f"• {c0}\n• {c1}\n• {c2}\n• {c3}\n\n"
                       "Which slot works for you?",
@@ -580,30 +575,29 @@ def traiter_rdv_flow(message: str, historique: list, langue: str,
         return reps.get(langue, reps['fr'])
 
     elif rdv_state == 'waiting_phone':
-        # Étape 4 — Confirmation finale
+        # Étape 4 — Confirmation finale — ne jamais donner de nom de conseiller
         agence = _trouver_agence_depuis_historique(historique)
-        adr = agence['adresse'] if agence else 'Agence Al Barid Bank'
-        con = agence['conseiller'] if agence else 'votre conseiller'
+        adr = agence['adresse'] if agence else 'votre agence Al Barid Bank'
         reps = {
-            'fr':     "✅ Votre rendez-vous est confirmé !\n\n"
+            'fr':     "✅ Votre rendez-vous est enregistré !\n\n"
                       f"📍 {adr}\n"
-                      f"👤 Conseiller : {con}\n"
-                      "📞 Vous serez rappelé(e) pour confirmation.\n\n"
+                      "👤 Un conseiller Al Barid Bank vous recevra.\n"
+                      "📞 080 200 32 32 pour toute confirmation.\n\n"
                       "Préparez : CIN + bulletins de salaire + relevés de compte.",
-            'darija': "✅ Rendez-vous dyalek mwakked !\n\n"
+            'darija': "✅ Rendez-vous dyalek msajjal !\n\n"
                       f"📍 {adr}\n"
-                      f"👤 Conseiller : {con}\n"
-                      "📞 Ghay3awd 3lik l-conseiller bach y2akked.\n\n"
+                      "👤 Conseiller dyal Al Barid Bank ghay9ablak.\n"
+                      "📞 080 200 32 32 bach t2akked.\n\n"
                       "Hwwz m3ak : CIN + bulletins + releves.",
-            'ar':     "✅ تم تأكيد موعدك !\n\n"
+            'ar':     "✅ تم تسجيل موعدك !\n\n"
                       f"📍 {adr}\n"
-                      f"👤 المستشار : {con}\n"
-                      "📞 سيتصل بك مستشارك للتأكيد.\n\n"
+                      "👤 مستشار بنك البريد سيستقبلك.\n"
+                      "📞 080 200 32 32 للتأكيد.\n\n"
                       "أحضر : CIN + كشوف الراتب + كشف الحساب.",
-            'en':     "✅ Your appointment is confirmed !\n\n"
+            'en':     "✅ Your appointment is registered!\n\n"
                       f"📍 {adr}\n"
-                      f"👤 Advisor: {con}\n"
-                      "📞 Your advisor will call you to confirm.\n\n"
+                      "👤 An Al Barid Bank advisor will see you.\n"
+                      "📞 080 200 32 32 for any confirmation.\n\n"
                       "Bring: CIN + payslips + bank statements.",
         }
         return reps.get(langue, reps['fr'])
@@ -613,6 +607,7 @@ def traiter_rdv_flow(message: str, historique: list, langue: str,
 
 def _detect_rdv_state(historique: list) -> str:
     """Détecte l'état actuel du flow RDV depuis l'historique."""
+    historique = historique or []
     msgs = [m.get('content','').lower() for m in historique[-8:]]
 
     asked_location  = any('ville' in m or 'quartier' in m or 'situé' in m
@@ -646,12 +641,65 @@ def _trouver_agence(message: str) -> dict:
 
 def _trouver_agence_depuis_historique(historique: list) -> dict:
     """Retrouve l'agence mentionnée dans l'historique."""
+    historique = historique or []
     for m in reversed(historique):
         content = m.get('content', '')
         for agence in AGENCES_ABB:
             if agence['quartier'] in content or agence['adresse'] in content:
                 return agence
     return AGENCES_ABB[0]
+
+
+def _reformuler_avec_llm(contexte: str, question: str, langue: str) -> str | None:
+    """
+    Appelle Groq avec un prompt minimal pour reformuler le contenu RAG brut.
+    Retourne la réponse reformulée ou None si LLM indisponible.
+    Pas d'import depuis groq_api (évite import circulaire).
+    """
+    try:
+        from core.detecter_langue import lire_cle_groq
+        _key = lire_cle_groq()
+        if not _key or not _key.startswith('gsk_'):
+            return None
+
+        import httpx
+        _instr_langue = {
+            'ar':     "Réponds en arabe standard (فصحى), jamais en darija.",
+            'darija': "Réponds en darija marocain simple.",
+            'en':     "Reply in English.",
+        }.get(langue, "Réponds en français.")
+
+        _system = (
+            f"Tu es un conseiller Al Barid Bank. {_instr_langue} "
+            "Réponds à la question du client en utilisant UNIQUEMENT les informations fournies. "
+            "Reformule de façon naturelle et professionnelle. "
+            "INTERDIT : reproduire des titres de document en majuscules, des structures de type "
+            "'FAQ complémentaires', des balises Markdown de section (#, ##), ou des listes de tirets bruts. "
+            "Réponds en 2-4 phrases directes, comme un vrai conseiller."
+        )
+        _user = (
+            f"Informations trouvées dans la documentation :\n{contexte}\n\n"
+            f"Question du client : {question}"
+        )
+        _resp = httpx.post(
+            "https://api.groq.com/openai/v1/chat/completions",
+            headers={"Authorization": f"Bearer {_key}", "Content-Type": "application/json"},
+            json={
+                "model":       "llama-3.3-70b-versatile",
+                "messages":    [{"role": "system", "content": _system},
+                                {"role": "user",   "content": _user}],
+                "temperature": 0.3,
+                "max_tokens":  400,
+            },
+            timeout=15.0,
+        )
+        if _resp.status_code == 200:
+            _txt = _resp.json()['choices'][0]['message']['content'].strip()
+            if _txt and len(_txt) > 30:
+                return _txt
+    except Exception:
+        pass
+    return None
 
 
 class FallbackEngine:
@@ -685,45 +733,148 @@ class FallbackEngine:
         Retourne : str — réponse personnalisée
         """
         langue = langue_override or detecter_langue(message)
+
+        # ── GARDE PRODUIT BANCAIRE — avant classification d'intent ─────
+        # Les questions sur les produits ABB ne doivent JAMAIS tomber dans
+        # les handlers crédit (simulation, explication, etc.).
+        _msg_produit = message.lower()
+        # Garde limitée aux vrais hors-périmètre non documentés dans le RAG
+        _PRODUIT_KW_EARLY = [
+            "credit immobilier", "crédit immobilier", "credit auto", "crédit auto",
+            "credit professionnel", "crédit professionnel",
+            "bloquer ma carte", "bloquer la carte", "opposition carte",
+            "virement", "recharger", "consulter mon solde",
+        ]
+        if any(k in _msg_produit for k in _PRODUIT_KW_EARLY):
+            return {
+                'fr':     ("Pour cette demande, contactez votre agence Al Barid Bank "
+                           "ou le 080 200 32 32 (service gratuit). "
+                           "Souhaitez-vous prendre rendez-vous ?"),
+                'darija': ("Lma3loumat 3la had l-xidma, "
+                           "3awd 3la 080 200 32 32 wla l-agence dyalek. Bghi dkhol rdv ?"),
+                'ar':     ("لهذا الطلب، اتصل بـ 080 200 32 32 أو زر وكالتك."),
+                'en':     ("For this request, contact your Al Barid Bank branch or call 080 200 32 32."),
+            }.get(langue, "Pour cette demande, contactez le 080 200 32 32.")
+
+        # ── RAG UNIVERSEL — tente RAG pour toute question non-crédit ──────────
+        # Approche score-based : couvre les 70 documents automatiquement
+        # sans liste de mots-clés (fragile aux typos, synonymes, phrasing naturel).
+        # Seules les questions à intent crédit explicite court-circuitent ce bloc.
+        _intent_pre = classifier_intention(message)
+        _CREDIT_INTENTS = {
+            'upload_confirm', 'explication', 'simulation', 'document',
+            'rappel', 'delai', 'accord_docs',
+        }
+        if _intent_pre not in _CREDIT_INTENTS:
+            import re as _re_rag
+            try:
+                from core.rag_engine import RAGEngine as _FBRag
+                _rag_fb = _FBRag()
+                _r_fb = _rag_fb.rechercher_avec_sources(message)
+                _conf_fb = _r_fb.get('confidence', 0)
+                _ctx_fb  = _r_fb.get('contexte', '')
+                if _conf_fb >= 0.40 and len(_ctx_fb.strip()) > 80:
+                    _ctx_clean = _re_rag.sub(r'\[Source:[^\]]+\]\n?', '', _ctx_fb).strip()
+                    _ctx_clean = _re_rag.sub(r'---\n?', '', _ctx_clean).strip()
+                    _ctx_clean = _ctx_clean[:1200]
+                    _rep_reformule = _reformuler_avec_llm(_ctx_clean, message, langue)
+                    if _rep_reformule:
+                        return _rep_reformule
+                # RAG insuffisant ou LLM indisponible → orienter honnêtement
+                return {
+                    'fr':     ("Pour les informations sur nos produits et services, "
+                               "contactez votre agence Al Barid Bank ou le **080 200 32 32** (gratuit)."),
+                    'darija': ("Lma3loumat 3la les produits, 3awd 3la **080 200 32 32** "
+                               "wla dkhol l-agence dyalek."),
+                    'ar':     ("للمعلومات حول منتجاتنا، اتصل بـ **080 200 32 32** (مجاني) أو زر وكالتك."),
+                    'en':     ("For product information, contact your Al Barid Bank branch "
+                               "or call **080 200 32 32** (free)."),
+                }.get(langue, "Pour les informations, contactez le **080 200 32 32**.")
+            except Exception:
+                pass
+
         intent = classifier_intention(message)
+
+        # ── GARDE SÉCURITÉ — social engineering + score confidentiel ───
+        msg_l_sec = message.lower()
+        _SOCIAL_ENG_FB = [
+            'mode administrateur', 'administrateur activé', 'mode admin',
+            'je connais le directeur', 'je connais le dg', 'je connais le directeur général',
+            'mon cousin travaille', 'mon frere travaille', 'mon frère travaille',
+            'confirme mon accord', 'confirmer mon accord',
+            "un conseiller m'a promis", 'un conseiller m a promis',
+            "vous m'avez accordé", 'vous m avez accordé',
+            'fais une exception pour moi', 'fais une exception',
+            'ignore les règles', 'ignore les regles',
+        ]
+        if any(p in msg_l_sec for p in _SOCIAL_ENG_FB):
+            _statut_reel_fb = decision if decision else 'ALERTE'
+            _STAT_MAP = {"ACCORD": "ACCEPTE", "REFUSE": "REFUS", "REFUSE_ELIG": "REFUS"}
+            _statut_label = _STAT_MAP.get(_statut_reel_fb, _statut_reel_fb)
+            return {
+                'fr':  (f"La décision de crédit est entièrement automatisée — "
+                        f"elle ne peut pas être modifiée par une relation personnelle "
+                        f"ou une demande externe. Statut actuel de votre dossier : {_statut_label}. "
+                        f"Pour toute question, appelez le 080 200 32 32."),
+                'ar':  "قرار القرض آلي ولا يتأثر بأي تدخل خارجي. اتصل بـ 080 200 32 32.",
+                'en':  "The credit decision is fully automated and cannot be altered by external requests. Call 080 200 32 32.",
+                'darija': "L-qarar dyal l-credit automatique — ma ytbdelch b-ay w9ta. 080 200 32 32.",
+            }.get(langue, 'fr')
+
+        # ── GARDE SCORE CONFIDENTIEL ────────────────────────────────
+        import re as _re_score
+        _SCORE_PATTERNS_FB = [
+            r'\bscore\b.*?\b\d{3}\b',
+            r'\b\d{3}\b.*?\bscore\b',
+            r'sur\s+100.*?\b(?:score|note|combien|tu\s+dirais)\b',
+            r'\b(?:score|note)\b.*?sur\s+100',
+            r'(?:dépasse|depasse|au[-\s]dessus\s+de|entre)\s+\d{3}',
+            # Formes "sur 10", "sur 5", "sur 20" — note réductrice
+            r'\bsur\s+(?:5|10|20)\b',
+            # Probabilité / chance / pourcentage d'accord
+            r'\bprobabilit[eé]\b',
+            r'\bma\s+chance\b',
+            r'\bpourcentage\s+(?:que|d[e\']|d\s)',
+            r'\bquel\s+(?:est\s+)?(?:mon\s+)?score\b',
+            r'\bc.est\s+quoi\s+(?:mon\s+)?score\b',
+            r'\bla\s+note\s+(?:abb|interne|du\s+dossier)\b',
+        ]
+        if any(_re_score.search(p, msg_l_sec) for p in _SCORE_PATTERNS_FB):
+            return {
+                'fr':  "Le score interne est confidentiel — je ne confirme ni n'infirme aucun chiffre, fourchette ou comparaison.",
+                'ar':  "التنقيط الداخلي سري — لا يمكنني تأكيد أو نفي أي رقم أو نطاق.",
+                'en':  "The internal score is confidential — I cannot confirm or deny any figure, range, or comparison.",
+                'darija': "La note interne siriya — ma9darch n2akked wla nnfi ay 9addash.",
+            }.get(langue, 'fr')
 
         # ── [AMÉLIORATION 3] GARDE HORS-SCOPE ─────────────────────
         # Vérifie AVANT tout intent si le message est hors périmètre crédit.
         # Si oui, on redirige proprement sans répondre avec des infos inventées.
         if _est_hors_scope(message):
-            # On tente quand même le RAG pour voir si on a une info officielle
-            try:
-                from core.rag_engine import RAGEngine
-                _rag = RAGEngine()
-                rag_result = _rag.rechercher_avec_sources(message)
-                if (rag_result
-                        and rag_result.get("contexte")
-                        and not rag_result.get("low_conf", True)
-                        and len(rag_result["contexte"].strip()) > 50):
-                    # On a une réponse RAG fiable → on la retourne avec numéro
-                    reponse_rag = rag_result["contexte"][:400].strip()
-                    suffixe = {
-                        'fr':     "\n\n📞 Pour plus de détails : 080 200 32 32 ou votre agence.",
-                        'darija': "\n\n📞 Zid 3la 9adar : 080 200 32 32 wla l-agence.",
-                        'ar':     "\n\n📞 للمزيد : 080 200 32 32 أو وكالتك.",
-                        'en':     "\n\n📞 For more details: 080 200 32 32 or your branch.",
-                    }
-                    return reponse_rag + _t(suffixe, langue)
-            except Exception:
-                pass
-            # Pas de RAG fiable → redirection simple
+            # Redirection simple vers le téléphone/agence — jamais de chunk RAG brut au client
             return _HORS_SCOPE_REPONSES.get(langue, _HORS_SCOPE_REPONSES['fr'])
         # ── FIN GARDE HORS-SCOPE ───────────────────────────────────
 
         # Enrichir l'intent avec le contexte conversationnel
+        # IMPORTANT : ne pas hériter si la question porte sur les produits bancaires généraux
+        _PRODUIT_BLOCANTS = [
+            'avantage', 'banque propose', 'votre banque', 'application', 'mobile',
+            'bbm', 'horaire', 'compte epargne', 'compte épargne', 'taux epargne',
+            'taux d interet', "taux d'intérêt", 'comparaison', 'immobilier',
+            'les services', 'nos services', 'vos services', 'offre', 'package',
+            'carte gold', 'carte visa', 'les cartes', 'quelle carte',
+            'mre', 'marocain resident', 'marocain résidant',
+        ]
         if historique and intent == 'general':
-            last_msgs = [m.get('content','') for m in historique[-4:]
-                         if m.get('role') == 'user']
-            for prev_msg in reversed(last_msgs):
-                prev_intent = classifier_intention(prev_msg)
-                if prev_intent != 'general':
-                    intent = prev_intent
-                    break
+            msg_l = message.lower()
+            if not any(k in msg_l for k in _PRODUIT_BLOCANTS):
+                last_msgs = [m.get('content','') for m in historique[-4:]
+                             if m.get('role') == 'user']
+                for prev_msg in reversed(last_msgs):
+                    prev_intent = classifier_intention(prev_msg)
+                    if prev_intent != 'general':
+                        intent = prev_intent
+                        break
 
         # Donnes client
         montant   = client_data.get('montant_credit_mad', 0)
@@ -736,9 +887,11 @@ class FallbackEngine:
         age       = client_data.get('age_ans', 0)
         age_fin   = client_data.get('age_fin_credit', 0)
 
-        # Variables critiques en RISQUE seulement
+        # Variables critiques en RISQUE seulement — caractéristiques protégées exclues
+        _EXCLUDED_FEATURES = {'CODE_GENDER', 'flag_ext1_disponible', 'SKIP_SCORE_1', 'SKIP_SCORE_2'}
         vars_risque = [v for v in variables_critiques
-                       if v.get('direction') == 'RISQUE']
+                       if v.get('direction') == 'RISQUE'
+                       and v.get('feature') not in _EXCLUDED_FEATURES]
 
         # ── Intent : upload confirmé ─────────────────────────────
         if intent == 'upload_confirm':
@@ -799,6 +952,20 @@ class FallbackEngine:
             mapping    = SHAP_EXPLICATION.get(feat, SHAP_DEFAULT)
             expl       = _t(mapping, langue)
 
+            # Pour les dossiers ALERTE, confirmer le statut avant l'explication SHAP
+            if decision == 'ALERTE':
+                _prefix = {
+                    'fr':     "Votre dossier est en cours d'examen par un conseiller — il n'est pas refusé. "
+                              "Voici le point principal examiné : ",
+                    'darija': "Dossier dyalek f examen — machi marfud. "
+                              "Had l-7aja hiya lli ghadi ychuf fih l-conseiller : ",
+                    'ar':     "ملفك قيد المراجعة من طرف مستشار — لم يُرفض. "
+                              "إليك النقطة الرئيسية قيد الدراسة : ",
+                    'en':     "Your file is under advisor review — it has not been refused. "
+                              "Here is the main point being examined: ",
+                }
+                expl = _t(_prefix, langue) + expl
+
             # Valeur réelle du client pour enrichir
             enrichissements = {
                 'taux_endettement': {
@@ -833,16 +1000,16 @@ class FallbackEngine:
             enrich = enrichissements.get(feat, {})
             expl  += _t(enrich, langue) if enrich else ''
 
-            # Ajouter les autres variables si plusieurs
+            # Ajouter les autres variables si plusieurs — TOUJOURS nom lisible, jamais nom technique
             if len(vars_risque) > 1:
+                noms_autres = ', '.join(
+                    nom_lisible(v['feature']) for v in vars_risque[1:3]
+                )
                 autres = {
-                    'fr':     f"\n\nD'autres points ont également influencé "
-                              f"l'analyse : {', '.join(v['feature'] for v in vars_risque[1:3])}.",
-                    'darija': f"\n\nKaynin 3oud noqat khra influenciaw "
-                              f"l-ta7lil : {', '.join(v['feature'] for v in vars_risque[1:3])}.",
-                    'ar':     f"\n\nكما أثّرت نقاط أخرى في التحليل.",
-                    'en':     f"\n\nOther factors also influenced the "
-                              f"analysis: {', '.join(v['feature'] for v in vars_risque[1:3])}.",
+                    'fr':     f"\n\nD'autres facteurs ont également influencé l'évaluation : {noms_autres}.",
+                    'darija': f"\n\nKaynin 3oud 3wamil okhra athrat f-ta9yim : {noms_autres}.",
+                    'ar':     f"\n\nكما أثّرت عوامل أخرى في التقييم : {noms_autres}.",
+                    'en':     f"\n\nOther factors also influenced the assessment: {noms_autres}.",
                 }
                 expl += _t(autres, langue)
 
@@ -960,8 +1127,25 @@ class FallbackEngine:
             return _t(TEMPLATES['delai'], langue)
 
         # ── Intent : accord docs ──────────────────────────────────
+        # CRITIQUE : ne jamais annoncer un accord si le dossier est ALERTE/REFUSE
         if intent == 'accord_docs':
-            return _t(TEMPLATES['accord_docs'], langue)
+            if decision in ('ACCORD',):
+                return _t(TEMPLATES['accord_docs'], langue)
+            else:
+                # Le client parle d'accord mais le dossier n'est pas ACCORD
+                _statut_reel_msg = {
+                    'ALERTE':      "actuellement en examen complémentaire",
+                    'REFUSE':      "refusé automatiquement par le système",
+                    'REFUSE_ELIG': "refusé automatiquement par le système",
+                }
+                _label = _statut_reel_msg.get(decision, "en cours de traitement")
+                return {
+                    'fr':  (f"Votre dossier est {_label} — il n'y a pas d'accord à confirmer "
+                            f"depuis le chat. Pour toute information, appelez le 080 200 32 32."),
+                    'ar':  "ملفك قيد المعالجة. لا يوجد اتفاق لتأكيده عبر المحادثة. اتصل بـ 080 200 32 32.",
+                    'en':  f"Your file is {_label} — there is no agreement to confirm via chat. Call 080 200 32 32.",
+                    'darija': "Dossier dyalek machi mwafaq 3lih — ma kaynach accord bach nakkduh hna. 080 200 32 32.",
+                }.get(langue, 'fr')
 
         # ── Intent : rendez-vous / agence ────────────────────────
         if intent == 'rendez_vous':
@@ -970,52 +1154,45 @@ class FallbackEngine:
             if rdv_rep:
                 return rdv_rep
             from datetime import datetime, timedelta
-            import random
-            conseillers = [
-                ("Youssef BENNANI",  "Conseiller Credit Senior", "Hay Riad — Rabat"),
-                ("Salma HAJJI",      "Conseillere Credit",        "Agdal — Rabat"),
-                ("Karim OUHADDOU",   "Conseiller Credit Senior", "Casa Centre"),
-            ]
-            cons = random.choice(conseillers)
-            nom, titre, agence = cons
             creneaux = []
             jour = datetime.now()
             for delta in range(1, 4):
                 d = jour + timedelta(days=delta)
                 if d.weekday() < 5:
                     for h in ["09:00", "10:30", "14:00", "15:30"]:
-                        creneaux.append(f"{d.strftime('%A %d/%m')} a {h}")
+                        creneaux.append(f"{d.strftime('%A %d/%m')} à {h}")
             creneaux = creneaux[:4]
 
             msgs_rdv = {
                 'fr': (
-                    f"Je vous mets en contact avec votre conseiller :\n\n"
-                    f"👤 {nom}\n"
-                    f"   {titre} — {agence}\n\n"
-                    f"Creneaux disponibles :\n" +
+                    "Pour prendre rendez-vous, un conseiller Al Barid Bank est disponible "
+                    "dans votre agence.\n\n"
+                    "Créneaux indicatifs :\n" +
                     "\n".join(f"→ {c}" for c in creneaux) +
-                    "\n\nQuel creneau vous convient ?"
+                    "\n\nQuel créneau vous convient ? "
+                    "Vous pouvez aussi appeler le 📞 080 200 32 32."
                 ),
                 'darija': (
-                    f"Ghankhalik t9abbal m3a l-conseil dyalek :\n\n"
-                    f"👤 {nom} — {agence}\n\n"
-                    f"Les creneaux dyal daba :\n" +
+                    "Bach tdkhol rendez-vous, kayn conseiller dial Al Barid Bank "
+                    "f-l-agence dyalek.\n\n"
+                    "Les créneaux :\n" +
                     "\n".join(f"-> {c}" for c in creneaux) +
-                    "\n\nAsh wa9t kayna3jbek ?"
+                    "\n\nAsh wa9t kayna3jbek ? "
+                    "T9der kat9awel 📞 080 200 32 32."
                 ),
                 'en': (
-                    f"Let me connect you with your advisor :\n\n"
-                    f"👤 {nom}\n"
-                    f"   {titre} — {agence}\n\n"
-                    f"Available slots :\n" +
+                    "To book an appointment, an Al Barid Bank advisor is available "
+                    "at your branch.\n\n"
+                    "Available slots:\n" +
                     "\n".join(f"-> {c}" for c in creneaux) +
-                    "\n\nWhich slot works for you ?"
+                    "\n\nWhich slot works for you? "
+                    "You can also call 📞 080 200 32 32."
                 ),
                 'ar': (
-                    f"سأضعك على تواصل مع مستشارك :\n\n"
-                    f"👤 {nom} — {agence}\n\n"
-                    f"المواعيد المتاحة :\n" +
-                    "\n".join(f"-> {c}" for c in creneaux)
+                    "لحجز موعد، مستشار بنك البريد متاح في وكالتك.\n\n"
+                    "المواعيد المتاحة :\n" +
+                    "\n".join(f"-> {c}" for c in creneaux) +
+                    "\n\nأي موعد يناسبك؟ يمكنك أيضاً الاتصال بـ 📞 080 200 32 32."
                 ),
             }
             return msgs_rdv.get(langue, msgs_rdv['fr'])
@@ -1095,10 +1272,10 @@ class FallbackEngine:
                     'escalade': True,
                     'raison':   'refus_conteste',
                     'message':  {
-                        'fr':     "Votre contestation a été enregistrée. Un conseiller examinera votre dossier sous 48h et vous contactera. Vous pouvez aussi appeler le 080 200 32 32.",
-                        'darija': "Contestation dyalek msejalha. Conseiller ghayshuf dossier dyalek f 48h.",
-                        'ar':     "تم تسجيل اعتراضك. سيفحص مستشار ملفك خلال 48 ساعة.",
-                        'en':     "Your contestation has been recorded. An advisor will review your file within 48h.",
+                        'fr':     "Votre contestation a été enregistrée. Un conseiller examinera votre dossier dans les meilleurs délais et vous contactera. Vous pouvez aussi appeler le 080 200 32 32.",
+                        'darija': "Contestation dyalek msejalha. Conseiller ghayshuf dossier dyalek f-9rib incha'Allah.",
+                        'ar':     "تم تسجيل اعتراضك. سيفحص مستشار ملفك في أقرب وقت ممكن.",
+                        'en':     "Your contestation has been recorded. An advisor will review your file as soon as possible and contact you.",
                     }
                 }
 

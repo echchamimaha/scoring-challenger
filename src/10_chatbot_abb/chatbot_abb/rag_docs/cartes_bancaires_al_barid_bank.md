@@ -149,6 +149,14 @@ Oui avec Visa Classic et Visa Gold, selon activation de la dotation internationa
 - bloquer carte : block la carte
 - carte avalée : GAB khda carte
 
+## Synonymes — carte guichet / carte de retrait
+
+En langage courant marocain, "carte guichet" ou "carte de retrait" désigne la carte bancaire permettant les retraits aux GAB (Guichets Automatiques Bancaires). Chez Al Barid Bank, les cartes de retrait disponibles sont :
+- Visa Classic : retrait jusqu'à 3 000 MAD/jour aux GAB ABB
+- Visa Gold : retrait jusqu'à 5 000 MAD/jour
+- Carte Prépayée : retrait selon solde chargé
+- Carte Minhaty : pour étudiants boursiers
+
 ## Mots-clés RAG
 
-Visa Classic ABB, Visa Gold Al Barid Bank, carte prépayée Maroc, carte Minhaty bourse, Bali Hani transfert, E-Carte Klik virtuelle, frais carte bancaire Maroc, cotisation Visa ABB, carte internationale ABB, paiement internet Al Barid Bank, carte bancaire étudiants Maroc, carte sans compte courant.
+Visa Classic ABB, Visa Gold Al Barid Bank, carte prépayée Maroc, carte Minhaty bourse, Bali Hani transfert, E-Carte Klik virtuelle, frais carte bancaire Maroc, cotisation Visa ABB, carte internationale ABB, paiement internet Al Barid Bank, carte bancaire étudiants Maroc, carte sans compte courant, carte guichet ABB, carte de retrait Al Barid Bank, quelles cartes disponibles ABB, types de cartes Al Barid Bank.

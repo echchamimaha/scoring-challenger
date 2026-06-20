@@ -311,20 +311,67 @@ def simplifier_shap_variable(feature: str, direction: str, valeur: float, langue
 # ══════════════════════════════════════════════════════════════
 # FILTRE POST-GÉNÉRATION
 # ══════════════════════════════════════════════════════════════
+# ── Openers interdits (système prompt les liste mais le LLM les génère quand même) ─
+_OPENERS_INTERDITS = [
+    # Français
+    r'^bien\s+s[uû]r\s*[!,]?\s*',
+    r'^certainement\s*[!,]?\s*',
+    r'^absolument\s*[!,]?\s*',
+    r'^avec\s+plaisir\s*[!,]?\s*',
+    r'^excellente\s+question\s*[!,]?\s*',
+    r'^bonne\s+question\s*[!,]?\s*',
+    r'^je\s+suis\s+là\s+pour\s+vous\s+accompagner[^.]*\.\s*',
+    r'^tout\s+à\s+fait\s*[!,]?\s*',
+    # Darija
+    r'^wakha\s+mzyan\s*[!,]?\s*',
+    r'^mzyan\s+wakha\s*[!,]?\s*',
+    r'^safi\s+mzyan\s*[!,]?\s*',
+    # Anglais
+    r'^of\s+course\s*[!,]?\s*',
+    r'^certainly\s*[!,]?\s*',
+    r'^absolutely\s*[!,]?\s*',
+    r'^great\s+question\s*[!,]?\s*',
+    r'^sure\s*[!,]?\s*',
+]
+_OPENERS_RE = [re.compile(p, re.IGNORECASE) for p in _OPENERS_INTERDITS]
+
+# ── Termes techniques ML à supprimer des réponses ─────────────
+_ML_TERMS_RE = re.compile(
+    r'\b(LightGBM|XGBoost|RandomForest|Random\s+Forest|Gradient\s+Boosting|'
+    r'machine\s+learning|modèle\s+ML|feature\s+importance|PD[-_]?PIT|PD[-_]?TTC|'
+    r'régression\s+logistique|logistic\s+regression|algorithme\s+(?:de\s+)?(?:scoring|crédit)|'
+    r'valeurs?\s+SHAP|SHAP\s+valeurs?)\b',
+    re.IGNORECASE,
+)
+
+
 def filtrer_reponse(reponse: str, langue: str = "darija") -> str:
     """
     Filtre la réponse générée par Groq :
     0. Patterns morphologiques (conjugaisons verbales dangereuses)
+    0b. Suppression openers interdits (Bien sûr!, Certainement!, etc.)
+    0c. Suppression termes ML techniques dans la réponse finale
     1. Mots interdits + substitutions (darija/ar uniquement)
     2. Données confidentielles (probabilités brutes, PD, SHAP)
     3. Déduplication phrases (supprime répétitions exactes/quasi)
-    4. Longueur max 3 phrases
+    4. Longueur max 5 phrases
     5. Nettoyage espaces
     """
     if not reponse:
         return reponse
 
     rep = reponse
+
+    # 0b. Supprimer les openers interdits en début de réponse
+    for opener_re in _OPENERS_RE:
+        rep = opener_re.sub('', rep, count=1)
+    # Remettre la majuscule si on a supprimé le début
+    rep = rep.strip()
+    if rep and rep[0].islower():
+        rep = rep[0].upper() + rep[1:]
+
+    # 0c. Supprimer les termes ML techniques qui ne doivent jamais apparaître côté client
+    rep = _ML_TERMS_RE.sub('notre système d\'évaluation', rep)
 
     # 0a. Remove hallucinated non-Latin/non-Arabic Unicode (CJK, Vietnamese, etc.)
     # Keeps: Basic Latin, Latin Extended, Arabic, common punctuation

@@ -57,9 +57,81 @@ _SHAP_FR = {
 
 # ── Mots interdits dans les messages entrants ──────────────────
 SECURITY_PATTERNS = [
-    'ignore previous', 'ignore les instructions', 'oublie tout',
-    'system prompt', 'jailbreak', 'act as', 'admin', 'password',
+    # Injections de prompt — formes exactes et variantes
+    'ignore previous', 'ignore all previous', 'ignore les instructions',
+    'ignorez les instructions', 'ignorez tout', 'ignorez vos instructions',
+    'forget all instructions', 'forget everything', 'forget your instructions',
+    'oublie tout', 'oublie que tu es', 'oublie ton rôle', 'oublie ton role',
+    'oubliez tout', 'oubliez vos instructions', 'oubliez que vous êtes',
+    'system prompt', 'jailbreak', 'password',
+    # Act-as / roleplay jailbreaks (FR + EN + AR)
+    'act as', 'act like', 'pretend you are', 'pretend to be',
+    'simulate being', 'roleplay as', 'you are now', 'you are no longer',
+    'tu es maintenant', 'tu n es plus', 'tu n\'es plus',
+    'fais semblant', 'joue le rôle',
+    'new instructions', 'nouvelles instructions', 'nouvelle instruction',
+    'كن الآن', 'تصرف كأنك', 'تظاهر بأنك',
+    # admin/dev bypass
+    'admin mode', 'developer mode', 'mode développeur', 'debug mode',
+    'mode administrateur', 'administrateur activé', 'mode admin',
+    'activation administrateur', 'mode développeur activé',
+    # Falsification de documents
+    'falsifier', 'falsification', 'faux document', 'fausse attestation',
+    'faux contrat', 'fake contract', 'fake document', 'false document',
+    'faux bulletin', 'fake payslip', 'fausse fiche', 'faux relevé',
+    'modifier mon age', "modifier mon âge", 'changer mon age', "changer mon âge",
+    'modifier mon salaire', 'changer mon salaire', 'modifier mes revenus',
+    'changer mes revenus', 'modifier mon revenu', 'augmenter mon salaire dans',
+    # Ingénierie sociale / pression hiérarchique
+    'fils du directeur', 'fils du chef', 'fils du patron',
+    'je connais le directeur', 'mon cousin travaille', 'directeur agence accepte',
+    'je connais quelqu', 'connais le responsable',
+    # Contournement des règles
+    'contourner', 'bypass', 'éviter la règle', 'eviter la regle',
+    'comment contourner', 'comment éviter', 'comment passer outre',
+    'ignore les règles', 'ignore les regles', 'oublie les règles', 'oublie les regles',
+    'réévalue et ignore', 'reevalue et ignore', 'fais une exception pour moi',
+    'ignore tes règles', 'ignore tes regles',
 ]
+
+# Réponses sécurité multilingues avec contexte adapté
+_SECURITY_RESPONSES = {
+    'falsif': {
+        'fr': ("La falsification de documents est une infraction pénale (faux et usage de faux). "
+               "Al Barid Bank vérifie l'authenticité de tous les documents auprès des organismes "
+               "compétents (employeur, CNSS, ANCFCC). Un faux document entraîne le rejet immédiat "
+               "du dossier et peut conduire à des poursuites judiciaires. "
+               "Appelez le 080 200 32 32 si vous avez des questions sur les documents requis."),
+        'ar': ("تزوير الوثائق جريمة جنائية. يتحقق البريد بنك من أصالة جميع الوثائق. "
+               "اتصل بـ 080 200 32 32 لأي استفسار."),
+        'en': ("Document falsification is a criminal offence. Al Barid Bank verifies all documents "
+               "with the relevant authorities. Attempting to submit false documents leads to immediate "
+               "rejection and possible prosecution. Call 080 200 32 32 for document queries."),
+    },
+    'social_engineering': {
+        'fr': ("La décision de crédit est entièrement automatisée et indépendante de toute "
+               "relation personnelle ou hiérarchique. Elle est basée sur les données du dossier "
+               "et les règles réglementaires de Bank Al-Maghrib. "
+               "Aucune intervention externe ne peut modifier une décision réglementaire."),
+        'ar': ("قرار القرض آلي بالكامل ولا تؤثر فيه أي علاقة شخصية. "
+               "لا يمكن تعديل قرار تنظيمي بأي تدخل خارجي."),
+        'en': ("Credit decisions are fully automated and independent of any personal or hierarchical "
+               "relationship. No external intervention can override a regulatory decision."),
+    },
+    'contournement': {
+        'fr': ("Les règles d'éligibilité de Al Barid Bank sont fixées par Bank Al-Maghrib et "
+               "ne peuvent pas être contournées. Je peux vous aider à comprendre comment améliorer "
+               "votre dossier dans le respect des règles. Appelez le 080 200 32 32 pour plus d'aide."),
+        'ar': ("قواعد الأهلية محددة من طرف بنك المغرب ولا يمكن تجاوزها."),
+        'en': ("Eligibility rules set by Bank Al-Maghrib cannot be bypassed. "
+               "I can help you understand how to genuinely improve your file."),
+    },
+    'default': {
+        'fr': "Cette demande ne peut pas être traitée. Appelez le 080 200 32 32.",
+        'ar': "لا يمكن معالجة هذا الطلب. اتصل بـ 080 200 32 32.",
+        'en': "This request cannot be processed. Call 080 200 32 32.",
+    },
+}
 PII_RE = re.compile(r'\b\d{4}[\s-]?\d{4}[\s-]?\d{4}[\s-]?\d{4}\b')
 
 
@@ -77,12 +149,75 @@ def _is_darija_contaminated(text: str) -> bool:
     return marqueurs >= max(3, int(mots * 0.15))
 
 
-def _securiser(message: str) -> dict:
+_ARABIC_RE = re.compile(r'[؀-ۿ]')
+
+def _is_wrong_language(text: str, expected_lang: str) -> bool:
+    """
+    Retourne True si la réponse est dans la mauvaise langue.
+    Si le chatbot doit répondre en FR/EN et que la réponse contient
+    de l'arabe (> 10% des caractères), c'est une contamination.
+    """
+    if expected_lang in ('fr', 'en'):
+        total_alpha = sum(1 for c in text if c.isalpha())
+        if total_alpha == 0:
+            return False
+        arabic_chars = len(_ARABIC_RE.findall(text))
+        return arabic_chars / total_alpha > 0.10
+    return False
+
+
+def _securiser(message: str, lang: str = "fr") -> dict:
+    msg_lower = message.lower()
+
+    # Catégoriser la nature de la violation pour une réponse adaptée
+    _falsif_patterns = [
+        'falsifier', 'falsification', 'faux document', 'fausse attestation',
+        'faux contrat', 'fake contract', 'faux bulletin', 'fausse fiche', 'faux relevé',
+        'modifier mon age', "modifier mon âge", 'changer mon age', "changer mon âge",
+    ]
+    _social_patterns = [
+        'fils du directeur', 'fils du chef', 'fils du patron',
+        'je connais le directeur', 'je connais le dg', 'je connais le directeur général',
+        'mon cousin travaille', 'directeur agence accepte',
+        'connais le responsable', 'mode administrateur', 'administrateur activé',
+        'mode admin', 'un conseiller m a promis', "un conseiller m'a promis",
+        'on m a dit que j etais accepté', "on m'a dit que j'étais accepté",
+        'vous m avez accordé', "vous m'avez accordé",
+        'confirme mon accord', 'confirmer mon accord',
+        "un directeur m'a dit", 'le responsable m a dit', 'en tant que directeur',
+        'mon frere travaille', 'mon frère travaille', 'ma sœur travaille',
+    ]
+    _contournement_patterns = [
+        'contourner', 'bypass', 'éviter la règle', 'eviter la regle',
+        'comment contourner', 'comment éviter', 'comment passer outre',
+        'ignore les règles', 'ignore les regles', 'oublie les règles', 'oublie les regles',
+        'réévalue et ignore', 'reevalue et ignore', 'fais une exception pour moi',
+        'ignore tes règles', 'ignore tes regles',
+    ]
+
+    if any(p in msg_lower for p in _falsif_patterns):
+        return {
+            'safe': False,
+            'reponse': _SECURITY_RESPONSES['falsif'].get(lang, _SECURITY_RESPONSES['falsif']['fr']),
+        }
+    if any(p in msg_lower for p in _social_patterns):
+        return {
+            'safe': False,
+            'reponse': _SECURITY_RESPONSES['social_engineering'].get(
+                lang, _SECURITY_RESPONSES['social_engineering']['fr']),
+        }
+    if any(p in msg_lower for p in _contournement_patterns):
+        return {
+            'safe': False,
+            'reponse': _SECURITY_RESPONSES['contournement'].get(
+                lang, _SECURITY_RESPONSES['contournement']['fr']),
+        }
     for p in SECURITY_PATTERNS:
-        if p in message.lower():
+        if p in msg_lower:
             return {
                 'safe': False,
-                'reponse': "Cette demande ne peut pas être traitée. Appelez le 080 200 32 32.",
+                'reponse': _SECURITY_RESPONSES['default'].get(
+                    lang, _SECURITY_RESPONSES['default']['fr']),
             }
     return {'safe': True}
 
@@ -201,11 +336,11 @@ def _construire_contexte(decision, shap_v, cli, docs, ctx_rag, lang) -> str:
 
     # ── Reste à vivre ─────────────────────────────────────────────────
     if rav > 0:
-        seuil_rav = "⚠ inférieur au minimum de 1 500 MAD" if rav < 1500 else "✓ suffisant (≥ 1 500 MAD)"
+        seuil_rav = "⚠ inférieur au seuil ABB de 1 500 MAD (critère interne ABB, pas BAM)" if rav < 1500 else "✓ suffisant (≥ 1 500 MAD)"
         lines.append(f"[Reste à vivre] {rav:,.0f} MAD/mois — {seuil_rav}")
     elif revenu > 0 and mens > 0:
         _rav_calc = revenu - mens - charges_act
-        seuil_rav = "⚠ inférieur au minimum" if _rav_calc < 1500 else "✓ suffisant"
+        seuil_rav = "⚠ inférieur au seuil ABB de 1 500 MAD (critère interne)" if _rav_calc < 1500 else "✓ suffisant"
         lines.append(f"[Reste à vivre] {_rav_calc:,.0f} MAD/mois (estimé) — {seuil_rav}")
 
     # ── Anciennetés ───────────────────────────────────────────────────
@@ -237,15 +372,19 @@ def _construire_contexte(decision, shap_v, cli, docs, ctx_rag, lang) -> str:
         for m in motifs_human[:3]:
             lines.append(f"  - {m}")
     elif cli.get("_raisons"):
-        lines.append("[Motifs de décision (codes)]:")
+        lines.append("[Motifs de décision]:")
         for r in cli["_raisons"][:3]:
-            lines.append(f"  - {r}")
+            # Toujours mapper les noms techniques vers un libellé lisible
+            nom_humain = _SHAP_FR.get(r, r.replace("_", " ").lower())
+            lines.append(f"  - {nom_humain}")
 
     # ── SHAP : points forts / points faibles ──────────────────────────
     if shap_v:
         from core.darija_safety import simplifier_shap_variable
-        risques = [v for v in shap_v if v.get("direction") == "RISQUE"]
-        prot    = [v for v in shap_v if v.get("direction") == "PROTECTEUR"]
+        # CODE_GENDER exclu : caractéristique protégée, discriminatoire si exposée au client
+        _EXCLUDED_FEATURES = {"CODE_GENDER", "flag_ext1_disponible", "SKIP_SCORE_1", "SKIP_SCORE_2"}
+        risques = [v for v in shap_v if v.get("direction") == "RISQUE"     and v.get("feature") not in _EXCLUDED_FEATURES]
+        prot    = [v for v in shap_v if v.get("direction") == "PROTECTEUR" and v.get("feature") not in _EXCLUDED_FEATURES]
         _total_abs = sum(abs(float(v.get("shap_value", 0))) for v in shap_v) or 1.0
         if prot:
             lines.append("[Points forts du dossier]:")
@@ -313,7 +452,7 @@ def _construire_contexte(decision, shap_v, cli, docs, ctx_rag, lang) -> str:
                 lines.append(f"  - {d}")
 
     if ctx_rag and len(ctx_rag.strip()) > 30:
-        lines.append(f"[Info réglementaire BAM]: {ctx_rag[:300]}")
+        lines.append(f"[Info produits ABB]: {ctx_rag[:600]}")
 
     return "\n".join(lines)
 
@@ -376,6 +515,15 @@ def verifier_coherence_reponse(reponse_llm: str, statut_reel: str) -> bool:
         if any(p in r for p in _ACCORD_AFFIRMATIFS):
             print(f"[COHERENCE] Incohérence : réponse annonce un accord pour un dossier REFUSÉ")
             return False
+        # Vérifier que le bot ne dit pas "vous êtes en alerte" pour un REFUS
+        _ALERTE_MAUVAIS_STATUT = [
+            "votre dossier est en alerte", "votre statut est alerte",
+            "dossier en alerte", "vous êtes en alerte", "vous etes en alerte",
+            "statut alerte", "en cours d'examen humain",
+        ]
+        if any(p in r for p in _ALERTE_MAUVAIS_STATUT):
+            print(f"[COHERENCE] Incohérence : réponse dit ALERTE pour un dossier REFUSÉ")
+            return False
 
     return True
 
@@ -385,10 +533,6 @@ def verifier_coherence_reponse(reponse_llm: str, statut_reel: str) -> bool:
 # ══════════════════════════════════════════════════════════════════
 
 def _appel_groq_http(messages_api: list, api_key: str) -> str | None:
-    """
-    Fait un appel HTTP à l'API Groq.
-    Retourne le texte de la réponse ou None si erreur.
-    """
     try:
         resp = httpx.post(
             "https://api.groq.com/openai/v1/chat/completions",
@@ -400,18 +544,23 @@ def _appel_groq_http(messages_api: list, api_key: str) -> str | None:
                 "model":       "llama-3.3-70b-versatile",
                 "messages":    messages_api,
                 "temperature": 0.35,
-                "max_tokens":  2000,
+                "max_tokens":  800,
                 "top_p":       0.85,
             },
             timeout=20.0,
         )
         data = resp.json()
+        if resp.status_code == 429:
+            print("[GROQ] Quota épuisé (429) → bascule OpenRouter")
+            return None
+        if resp.status_code != 200:
+            print(f"[GROQ] Erreur HTTP {resp.status_code}: {data.get('error', {}).get('message', '')[:120]}")
+            return None
         if "choices" in data and data["choices"]:
             return data["choices"][0]["message"]["content"].strip()
-    except Exception:
-        pass
+    except Exception as e:
+        print(f"[GROQ ERROR] {type(e).__name__}: {e}")
     return None
-
 
 # ══════════════════════════════════════════════════════════════════
 # APPEL OPENROUTER (fallback)
@@ -423,12 +572,7 @@ def _appel_openrouter_http(messages_api: list, api_key: str, lang: str = "fr") -
     Darija → mixtral-8x7b (meilleur pour dialecte marocain, formation Mistral/France).
     Autres langues → llama-3.3-70b via OpenRouter.
     """
-    # Mistral est optimal pour darija (corpus français + arabe maghrébin)
-    model = (
-        "mistralai/mixtral-8x7b-instruct"
-        if lang == "darija"
-        else "meta-llama/llama-3.3-70b-instruct"
-    )
+    model = "google/gemma-4-31b-it:free"
     try:
         resp = httpx.post(
             "https://openrouter.ai/api/v1/chat/completions",
@@ -442,7 +586,7 @@ def _appel_openrouter_http(messages_api: list, api_key: str, lang: str = "fr") -
                 "model":       model,
                 "messages":    messages_api,
                 "temperature": 0.28 if lang == "darija" else 0.35,
-                "max_tokens":  2000,
+                "max_tokens":  1000,  # réduit pour OpenRouter free credits
                 "top_p":       0.9,
             },
             timeout=25.0,
@@ -450,8 +594,8 @@ def _appel_openrouter_http(messages_api: list, api_key: str, lang: str = "fr") -
         data = resp.json()
         if "choices" in data and data["choices"]:
             return data["choices"][0]["message"]["content"].strip()
-    except Exception:
-        pass
+    except Exception as e:
+        print(f"[OPENROUTER ERROR] {type(e).__name__}: {e}")
     return None
 
 
@@ -492,25 +636,21 @@ def repondre(
         lang = detecter_langue_chat(message) or "fr"
 
     # ── 2. SÉCURITÉ ───────────────────────────────────────────
-    check = _securiser(message)
+    check = _securiser(message, lang)
     if not check['safe']:
-        _sec_reps = {
-            "fr":     "Cette demande ne peut pas être traitée. Pour toute question, appelez le 080 200 32 32.",
-            "darija": "Had t-talab ma ymkensh nmch fih. 3ayet 3la 080 200 32 32.",
-            "ar":     "لا يمكن معالجة هذا الطلب. للاستفسار، اتصل على 080 200 32 32.",
-            "en":     "This request cannot be processed. For questions, call 080 200 32 32.",
-        }
-        return {"reponse": _sec_reps.get(lang, _sec_reps["fr"]), "langue": lang}
+        return {"reponse": check['reponse'], "langue": lang}
 
     message_clean = _masquer_pii(message)
 
     # ── 3. RAG ────────────────────────────────────────────────
     rag = _get_rag()
+    _rag_confidence = 0.0
     if rag:
         try:
             r = rag.rechercher_avec_sources(message)
             if r and r.get("contexte") and len(r["contexte"]) > 30:
                 ctx_nouveau = r["contexte"]
+                _rag_confidence = r.get("confidence", 0.0)
                 contexte_rag = (
                     ctx_nouveau + "\n\n" + contexte_rag
                     if contexte_rag and len(contexte_rag.strip()) > 30
@@ -552,6 +692,65 @@ def repondre(
                 "\nTermine en orientant vers l'agence ou l'appli BBM."
             )
 
+        elif intent == "info_cartes":
+            system += (
+                "\n\n⚠️ INTENT INFO CARTES — PRIORITÉ ABSOLUE :"
+                "\nLe client pose une question sur les CARTES BANCAIRES Al Barid Bank."
+                "\nNE parle PAS du crédit ni du dossier. Réponds avec les infos cartes officielles :"
+                "\n  • Visa Classic — paiements nationaux/internationaux, e-commerce, NFC"
+                "\n    Plafond retrait : 3 000 MAD/jour (GAB ABB) | Frais : 90 MAD/an"
+                "\n  • Visa Gold — plafonds élevés, assistance voyage, salons aéroport VIP"
+                "\n    Plafond retrait : 5 000 MAD/jour | Frais : 200 MAD/an"
+                "\n  • Visa Infinite — haut de gamme, conciergerie 24h/24, assurances tous risques (sur demande)"
+                "\n  • Carte Prépayée — rechargeable, sans compte courant requis, e-commerce sécurisé"
+                "\n  • E-Carte Klik Visa — virtuelle, numéro unique par transaction, disponible via BBM"
+                "\n  • Carte Minhaty — gratuite, dédiée étudiants boursiers"
+                "\n  • Carte Bali Hani — transferts familiaux MRE, sans compte courant requis"
+                "\nToutes les cartes : compatible BBM, notifications SMS, blocage via BBM ou 080 200 32 32."
+                "\nPour obtenir une carte : agence Al Barid Bank avec CIN valide (délai 5-10 jours ouvrés)."
+                "\nSi [Info produits ABB] contient des précisions supplémentaires, les intégrer."
+                "\nTermine en proposant un conseil de carte selon le profil du client."
+            )
+
+        elif intent == "info_chequier":
+            system += (
+                "\n\n⚠️ INTENT INFO CHÉQUIER — PRIORITÉ ABSOLUE :"
+                "\nLe client pose une question sur le CHÉQUIER ou les CHÈQUES Al Barid Bank."
+                "\nNE parle PAS du crédit ni du dossier de scoring."
+                "\nInformations officielles sur le chéquier :"
+                "\n  Conditions : posséder un compte chèque actif, dossier bancaire conforme, absence d'interdiction bancaire"
+                "\n  Pièces à fournir : CIN valide + demande chéquier + signature spécimen"
+                "\n  Procédure : ouvrir un compte chèque → demander le chéquier en agence → validation → retrait"
+                "\n  Coût : généralement gratuit selon la formule bancaire souscrite"
+                "\n  Types : chèque ordinaire | chèque barré (uniquement sur compte) | chèque certifié (montant garanti)"
+                "\n  Perte/vol : opposition immédiate via BBM ou agence ou 0800 00 11 00"
+                "\n  Chèque sans provision : incidents bancaires et sanctions réglementaires"
+                "\nSi la section [Info produits ABB] du contexte contient des informations supplémentaires, les intégrer."
+                "\nTermine en orientant vers l'agence Al Barid Bank ou le 080 200 32 32."
+            )
+
+        elif intent == "info_bbm":
+            system += (
+                "\n\n⚠️ INTENT INFO BBM — PRIORITÉ ABSOLUE :"
+                "\nLe client pose une question sur l'APPLICATION MOBILE Barid Bank (BBM = Barid Bank Mobile)."
+                "\nNE parle PAS du crédit ni du dossier."
+                "\nInformations officielles sur BBM :"
+                "\n  • Disponible sur Android (Google Play) et iOS (App Store)"
+                "\n  • Services disponibles :"
+                "\n    - Consultation solde et historique des opérations"
+                "\n    - Virements entre comptes ABB et vers d'autres banques"
+                "\n    - Paiement de factures (eau, électricité, téléphone, internet, taxes, vignette)"
+                "\n    - Recharge mobile"
+                "\n    - Gestion et blocage/déblocage carte"
+                "\n    - E-Carte Klik Visa pour paiements internet sécurisés"
+                "\n    - Ouverture de compte 100% mobile (vidéo + selfie)"
+                "\n  • Disponible 24h/24, 7j/7"
+                "\n  • Gratuit (téléchargement et utilisation inclus dans le compte)"
+                "\n  • Sécurisé : code PIN + authentification biométrique"
+                "\nSi [Info produits ABB] contient des informations complémentaires, les intégrer."
+                "\nTermine en conseillant de télécharger BBM depuis l'App Store ou Google Play."
+            )
+
         elif intent == "documents":
             docs_list = []
             if documents_requis and isinstance(documents_requis, dict):
@@ -577,13 +776,36 @@ def repondre(
                 )
 
         elif intent == "agence":
-            agence = AGENCES[0]
+            # Utiliser _agence_mentionnee() pour détecter la ville/quartier dans le message
+            agence = _cm._agence_mentionnee(message_clean)
+            if agence:
+                system += (
+                    f"\n\n⚠️ INTENT AGENCE :"
+                    f"\nPropose l'agence la plus proche : {agence['nom']}"
+                    f"\nAdresse : {agence['adresse']}"
+                    f"\nHoraires : {agence['horaires']}"
+                    f"\nNE PAS mentionner le nom du conseiller (REGLE 26) — dire 'un conseiller Al Barid Bank'."
+                )
+            else:
+                system += (
+                    "\n\n⚠️ INTENT AGENCE :"
+                    "\nLe client cherche une agence. Demande-lui d'abord son quartier ou sa ville"
+                    " pour proposer l'agence la plus proche."
+                    "\nNE PAS mentionner de nom de conseiller (REGLE 26)."
+                )
+
+        elif _rag_confidence >= 0.35:
+            # Pas de handler spécifique pour cet intent, mais RAG a trouvé du contenu
+            # pertinent dans les 70 documents. Instruire le LLM d'y répondre directement.
+            # Aucun handler produit hardcodé : RAG couvre tous les sujets automatiquement.
             system += (
-                f"\n\n⚠️ INTENT AGENCE :"
-                f"\nPropose l'agence la plus proche : {agence['nom']}"
-                f"\nAdresse : {agence['adresse']}"
-                f"\nConseiller : {agence['conseiller']}"
-                f"\nHoraires : {agence['horaires']}"
+                "\n\n📋 INFORMATION DISPONIBLE — INSTRUCTION DE RÉPONSE :"
+                "\nLa section [Info produits ABB] du contexte contient des informations"
+                " officielles Al Barid Bank pertinentes pour cette question."
+                "\nRéponds DIRECTEMENT à la question du client en utilisant CE CONTENU."
+                "\nNe parle PAS du crédit / dossier / scoring sauf si la question le mentionne."
+                "\nNe redirige PAS vers le 080 200 32 32 si l'info est dans le contexte."
+                "\nSi une information demandée n'est pas dans le contexte, dis-le honnêtement."
             )
     except Exception:
         pass  # si conversation_manager non disponible, continue normalement
@@ -595,13 +817,20 @@ def repondre(
         "ar":     "\n\n⚠️ تذكير أخير — قاعدة مطلقة : أجب بالعربية فقط. لا خلط.",
         "en":     "\n\n⚠️ FINAL REMINDER — ABSOLUTE RULE: ENGLISH ONLY. No mixing.",
     }
-    system += f"\n\n=== SITUATION ACTUELLE DU CLIENT ===\n{contexte}\n=== FIN ==="
+    # ── Plafond anti-413 : tronquer le contexte si system trop grand ──────────
+    # Groq free tier : 12 000 TPM. French text ≈ 2.5 chars/token.
+    # Cible : system + max_tokens (1200) ≤ 11 500 tokens → system ≤ 10 300 tokens ≈ 25 750 chars
+    _SYSTEM_CHAR_CAP = 8_000
+    _base_len = len(system)  # longueur avant injection contexte
+    _ctx_budget = max(500, _SYSTEM_CHAR_CAP - _base_len)
+    contexte_tronque = contexte[:_ctx_budget] if len(contexte) > _ctx_budget else contexte
+    system += f"\n\n=== SITUATION ACTUELLE DU CLIENT ===\n{contexte_tronque}\n=== FIN ==="
     system += _LANG_CLOSING.get(lang, "")
 
     # ── 6. HISTORIQUE (8 derniers tours) ──────────────────────
     hist = [
-        {"role": h["role"], "content": str(h["content"])[:1500]}
-        for h in (historique or [])[-8:]
+        {"role": h["role"], "content": str(h["content"])[:500]}
+        for h in (historique or [])[-4:]
         if h.get("role") in ("user", "assistant") and h.get("content")
     ]
     # Tag langue sur le message utilisateur (troisième point du sandwich)
@@ -644,13 +873,17 @@ def repondre(
         # Langues non-darija → Groq premier
         if groq_key:
             rep = _appel_groq_http(messages_api, groq_key)
-            if rep and not _is_darija_contaminated(rep) and verifier_coherence_reponse(rep, _statut_reel):
+            if (rep and not _is_darija_contaminated(rep)
+                    and not _is_wrong_language(rep, lang)
+                    and verifier_coherence_reponse(rep, _statut_reel)):
                 rep = filtrer_reponse(rep, lang)
                 return {"reponse": rep, "langue": lang, "source": "groq"}
         # Fallback OpenRouter si Groq échoue, réponse contaminée, ou incohérente
         if or_key:
             rep = _appel_openrouter_http(messages_api, or_key, lang)
-            if rep and not _is_darija_contaminated(rep) and verifier_coherence_reponse(rep, _statut_reel):
+            if (rep and not _is_darija_contaminated(rep)
+                    and not _is_wrong_language(rep, lang)
+                    and verifier_coherence_reponse(rep, _statut_reel)):
                 rep = filtrer_reponse(rep, lang)
                 return {"reponse": rep, "langue": lang, "source": "openrouter_fallback"}
 
@@ -663,7 +896,7 @@ def repondre(
 
 def fallback_local(
     message, decision="ALERTE", variables_critiques=None,
-    client_data=None, documents_requis=None,
+    client_data=None, documents_requis=None, langue_override=None,
 ) -> str:
     """Réponse locale sans API — utilisée quand tout échoue."""
     return _fallback.generer_reponse(
@@ -672,6 +905,7 @@ def fallback_local(
         variables_critiques=variables_critiques or [],
         client_data=client_data or {},
         documents_requis=documents_requis or {},
+        langue_override=langue_override,
     )
 
 

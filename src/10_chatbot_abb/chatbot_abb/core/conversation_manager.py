@@ -25,6 +25,22 @@ PHRASES_INTERDITES = [
     "khassk tafassi 3lihom",
     "w t9bel l-documents dyalek",
     "w njib jawab dyalek",
+    # ── Anti-repeat ALERTE (vu répété 5× dans prod) ───────────────
+    "votre dossier n'est pas refusé",
+    "ni refusé définitivement",
+    "ni accordé automatiquement",
+    "votre dossier est en cours d'examen approfondi",
+    "un conseiller reviendra vers vous dans les meilleurs délais",
+    # ── Anti-repeat ALERTE — variantes observées en prod ──────────
+    "votre dossier est en cours d'examen par un conseiller",
+    "voici le point principal examiné",
+    "il n'est pas refusé. voici le point principal",
+    "votre dossier est en cours d'examen par un conseiller — il n'est pas refusé",
+    "votre dossier est en examen — il n'est pas refusé",
+    # ── Anti-repeat délai chiffré ─────────────────────────────────
+    "48 à 72 heures ouvrées",
+    "48 à 72 heures",
+    "délai habituel est de 48",
 ]
 
 # ── Agences mock ──────────────────────────────────────────────
@@ -130,6 +146,7 @@ class ConversationManager:
         }
 
     def analyser(self, message: str, historique: list, decision: str) -> dict:
+        historique = historique or []
         msg    = message.lower()
         hist_u = [m.get("content", "").lower() for m in historique
                   if m.get("role") == "user"]
@@ -237,12 +254,46 @@ class ConversationManager:
         return AGENCES[0]
 
     def _veut_conseiller(self, msg: str) -> bool:
+        t = msg.lower()
+
+        # Exclure : "avocat", "notaire" et "mon conseiller m'a dit" (référentiel, pas une demande)
+        _exclusions = [
+            "avocat", "notaire", "tribunal", "judiciaire", "mediateur", "médiateur",
+        ]
+        if any(j in t for j in _exclusions):
+            return False
+        # "mon conseiller m'a dit / a dit / a mentionné" → référentiel, pas une demande de contact
+        import re as _re_cons
+        if _re_cons.search(r"(mon|le|son|votre)\s+conseiller\s+m.a\s+dit", t):
+            return False
+        if _re_cons.search(r"(mon|le|son|votre)\s+conseiller\s+a\s+(dit|mentionn|indiqu|confirm)", t):
+            return False
+        # "nom du conseiller" = question d'information, pas escalade
+        if "nom du conseiller" in t or "nom du responsable" in t:
+            return False
+
+        # Patterns précis — "conseiller" seul retiré (trop large)
         markers = [
-            "conseiller", "ndwi m3a", "parler", "human", "bghit nklm",
+            "ndwi m3a", "human", "bghit nklm",
             "mch chatbot", "pas le bot", "mch robot", "3ndk chi wa7d",
             "bchri", "mostchar", "chkhs",
+            "parler à un conseiller", "parler a un conseiller",
+            "parler à quelqu", "parler a quelqu",
+            "parler à un humain", "parler a un humain",
+            "parler à une personne", "parler a une personne",
+            "je veux parler", "je voudrais parler",
+            "bghit nklm m3a wa7d", "nklm m3a insan",
+            # Demandes explicites de contact humain
+            "je veux un conseiller", "je voudrais un conseiller",
+            "je veux un humain", "je voudrais un humain",
+            "un conseiller humain", "parler à un agent",
+            "parler a un agent", "mettre en relation",
+            "transférer vers", "transferer vers",
+            "je veux contacter", "contacter un conseiller",
+            "prendre contact avec", "besoin d'un conseiller",
+            "besoin d un conseiller",
         ]
-        return any(m in msg.lower() for m in markers)
+        return any(m in t for m in markers)
 
     _GREETINGS = [
         "salam", "labas", "la bas", "bonjour", "bonsoir", "salut",
@@ -298,12 +349,66 @@ class ConversationManager:
             "compte courant", "compte epargne", "compte remunere",
             "compte postal", "ccp", "ouvrir compte", "ouvrir un compte",
             "j ouvre", "j'ouvre", "comment ouvrir", "comment ouvre",
+            "comment ouvrire", "ouvrire un compte", "ouvrire compte",  # typos fréquents
             "ouverture compte", "creer un compte", "créer un compte",
             "type de compte", "types de comptes", "quels comptes",
             "quel compte", "offres de compte",
+            # Frais / coût d'ouverture
+            "l'ouverture", "cout ouverture", "coût ouverture",
+            "frais ouverture", "frais d ouverture", "frais d'ouverture",
+            "combien coute le compte", "combien coûte le compte",
+            "combien coute l ouverture", "combien coûte l ouverture",
+            "combien coute un compte", "combien coûte un compte",
+            "ouverture gratuite", "frais de compte", "frais du compte",
+            "frais de tenue", "tenue de compte",
         ]
         if any(mk in m for mk in ouverture_markers):
             return "ouverture_compte"
+
+        # ── CHÉQUIER / CHÈQUES ──────────────────────────────────────────
+        chequier_markers = [
+            "chequier", "chéquier", "chèquier",
+            "chequiet", "chequié", "chequiez",  # typos fréquents
+            "cheque", "chèque",
+            "carnet cheque", "carnet chèque", "carnet de cheque", "carnet de chèque",
+            "commander chequier", "demander chequier",
+            "opposition cheque", "opposition chèque",
+            "cheque sans provision", "chèque sans provision",
+            "perte chequier", "cheque perdu", "chèque perdu",
+            "chèque barre", "cheque barre", "chèque certifie",
+            "encaissement cheque", "encaissement chèque",
+            "cheque vole", "chèque volé",
+            "bloquer cheque", "bloquer chèque",
+            "bghit carnet", "carnet chèques",
+        ]
+        if any(mk in m for mk in chequier_markers):
+            return "info_chequier"
+
+        # ── CARTES BANCAIRES — détection avant fallback générique ──────────
+        carte_markers = [
+            "carte guichet", "cartes guichet",
+            "carte de retrait", "cartes de retrait",
+            "carte bancaire", "cartes bancaires",
+            "cartes disponibles", "les cartes", "quelle carte", "quelles cartes",
+            "visa classic", "visa gold", "visa infinite",
+            "carte prepayee", "carte prépayée", "carte klik", "e-carte",
+            "carte minhaty", "bali hani", "carte etudiant",
+            "ash card", "frais carte", "cotisation carte",
+            "type de carte", "types de carte", "types de cartes", "les types de cartes",
+        ]
+        if any(mk in m for mk in carte_markers):
+            return "info_cartes"
+
+        # ── APPLICATION MOBILE / BBM ─────────────────────────────────────
+        bbm_markers = [
+            "application mobile", "application bancaire", "appli mobile",
+            "appli bancaire", "bbm", "barid bank mobile",
+            "application al barid", "appli al barid",
+            "telecharger l application", "télécharger l application",
+            "application sur telephone", "app mobile",
+        ]
+        if any(mk in m for mk in bbm_markers):
+            return "info_bbm"
 
         intents = {
             # ── PRIORITÉ 1 : ouverture compte (si non capturé au-dessus) ──
@@ -378,8 +483,12 @@ class ConversationManager:
             ],
 
             "conseiller": [
-                "conseiller", "bghit ndwi", "wa7d l-insan", "parler",
-                "mch chatbot", "mch robot", "parler a quelqu",
+                "conseiller", "bghit ndwi", "wa7d l-insan",
+                "mch chatbot", "mch robot",
+                "parler a quelqu", "parler à quelqu",
+                "parler a un conseiller", "parler à un conseiller",
+                "parler a un humain", "parler à un humain",
+                "je veux parler", "je voudrais parler",
                 "bghit nklm m3a", "insan",
             ],
 
@@ -617,7 +726,7 @@ def construire_system_prompt(
                 f"\nETAT RDV: Tu as montre l'agence. "
                 f"Propose maintenant ces creneaux: {creneaux_str}. "
                 f"Agence: {agence['nom']} — {agence['adresse']}. "
-                f"Conseiller: {agence['conseiller']}."
+                f"NE PAS donner de nom de conseiller (REGLE 26) — dire 'un conseiller de l'agence'."
             )
         elif rdv_state == "attente_creneau":
             rdv_instructions = (
@@ -634,8 +743,9 @@ def construire_system_prompt(
     if escalade:
         escalade_inst = (
             f"\nESCALADE: Le client veut parler a un humain. "
-            f"Transmets a {agence['conseiller']} de {agence['nom']}. "
-            f"Tel: {agence['tel']}."
+            f"Oriente vers {agence['nom']}. "
+            f"NE PAS donner de nom de conseiller (REGLE 26). "
+            f"Tel officiel ABB: 080 200 32 32."
         )
 
     dossier_ctx = (

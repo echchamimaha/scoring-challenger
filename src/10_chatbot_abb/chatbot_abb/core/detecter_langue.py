@@ -200,7 +200,10 @@ def detecter_langue_chat(message: str, langue_precedente: str = None) -> str:
             scores["darija"] += weight
 
     # Arabizi digits heuristique (3, 9, 7, 2, 8)
-    arabizi = len(re.findall(r'\b[3927845]\w+', msg_l))
+    # CRITIQUE : exiger au moins une LETTRE après le chiffre pour éviter
+    # les faux positifs sur les nombres courants (500, 700, 1000, etc.)
+    # "3lach" → 3 suivi de 'l' ✓ | "500" → 5 suivi de '0' ✗
+    arabizi = len(re.findall(r'\b[3927845][a-zA-Z]\w*', msg_l))
     scores["darija"] += arabizi * 2
 
     # Arabe classique

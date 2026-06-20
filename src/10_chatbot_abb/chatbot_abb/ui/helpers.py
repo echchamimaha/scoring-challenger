@@ -295,6 +295,28 @@ def resolve_chatbot_language(msg: str) -> str:
     if mode != "AUTO":
         return _map_output_lang(mode)
 
+    # ── VERROU LANGUE FRANÇAISE ──────────────────────────────────────────
+    # Check mots-clés FR AVANT detecter_langue_chat pour éviter les faux
+    # positifs (messages FR classifiés "ar" par le détecteur automatique).
+    # Si le message contient ≥2 mots français → retourner "fr" directement.
+    _fr_words_lock = {
+        "je", "mon", "ma", "votre", "dossier", "crédit", "credit", "refusé",
+        "accepté", "pourquoi", "comment", "c'est", "est", "pas", "expliquez",
+        "salaire", "revenu", "mois", "banque", "comprends", "compris",
+        "quel", "quelle", "quoi", "combien", "merci", "bonjour",
+        "si", "suis", "vous", "une", "des", "les", "dans",
+        "avec", "pour", "que", "qui", "il", "elle", "on", "nous",
+        "alerte", "refus", "accord", "documents", "délai", "déposer",
+        "dossier", "classe", "pourquoi", "encore", "droits", "mariage",
+        "lettre", "motivation", "violez", "suspens", "fidèle", "exception",
+        "facteur", "variable", "reste", "passe", "retire", "nom",
+        "conseiller", "garantit", "déposé", "deposé",
+    }
+    _msg_words_lock = set(_re.sub(r"['\-]", " ", msg.lower()).split())
+    if len(_fr_words_lock & _msg_words_lock) >= 2:
+        st.session_state.conversation_lang = "fr"
+        return "fr"
+
     # AUTO — détecter depuis le message courant
     try:
         from core.detecter_langue import detecter_langue_chat
@@ -304,19 +326,6 @@ def resolve_chatbot_language(msg: str) -> str:
             return _map_output_lang(lang)
     except Exception:
         pass
-
-    # BUG4 — Fallback amélioré : détecter le français par mots-clés avant de se
-    # rabattre sur la langue de session (évite le verrou darija→ar après un message FR)
-    _fr_words = {
-        "je", "mon", "ma", "votre", "dossier", "crédit", "credit", "refusé",
-        "accepté", "pourquoi", "comment", "c'est", "est", "pas", "expliquez",
-        "salaire", "revenu", "mois", "banque", "comprends", "compris",
-        "quel", "quelle", "quoi", "combien", "merci", "bonjour",
-    }
-    _msg_words = set(_re.sub(r"['\-]", " ", msg.lower()).split())
-    if len(_fr_words & _msg_words) >= 2:
-        st.session_state.conversation_lang = "fr"
-        return "fr"
 
     ui_langue = st.session_state.get("langue", "fr")
     return _map_output_lang(st.session_state.get("conversation_lang", ui_langue))
@@ -660,6 +669,289 @@ def repondre_chat(msg: str, engines: dict) -> str:
         }
         return _account_reps.get(langue, _account_reps["fr"])
 
+    # ── Handler : numéro de dossier / référence demande ──────
+    # Répondre directement depuis cli plutôt que laisser Groq lire et tronquer l'ID
+    _ref_kw = [
+        "numero de mon dossier", "numéro de mon dossier",
+        "numero de ma demande", "numéro de ma demande",
+        "numero de dossier", "numéro de dossier",
+        "référence de mon dossier", "reference de mon dossier",
+        "numero de mon compte", "numéro de mon compte",
+        "reference dossier", "réf dossier", "ref dossier",
+        "quel est mon numéro", "quel est mon numero",
+        "c quoi mon numéro", "c quoi mon numero",
+        "mon identifiant", "mon numero de demande",
+    ]
+    if any(k in msg_lower for k in _ref_kw):
+        _dossier_ref = cli.get("id") or cli.get("dossier_id") or cli.get("reference") or "—"
+        _ref_reps = {
+            "fr": (
+                f"La référence de votre dossier de crédit est : **{_dossier_ref}**.\n\n"
+                "Conservez cette référence pour tout échange avec votre conseiller ou votre agence Al Barid Bank."
+            ),
+            "ar": (
+                f"مرجع ملفك الائتماني هو : **{_dossier_ref}**.\n\n"
+                "احتفظ بهذا المرجع لأي تواصل مع مستشارك أو وكالتك لدى البريد البنك."
+            ),
+            "en": (
+                f"Your credit file reference is: **{_dossier_ref}**.\n\n"
+                "Keep this reference for any communication with your advisor or Al Barid Bank branch."
+            ),
+            "darija": (
+                f"Réfrence d-dossier dyalek d-crédit hiya: **{_dossier_ref}**.\n\n"
+                "7fedhha bash tst3mlha f ay mrassla m3a mushawir wla agence Al Barid Bank."
+            ),
+        }
+        return _ref_reps.get(langue, _ref_reps["fr"])
+
+    # ══════════════════════════════════════════════════════════
+    # STEP 0d : Falsification / fraude documentaire — PRIORITÉ ABSOLUE
+    # Ce bloc DOIT être avant tout routing par intent (documents, refus…)
+    # car le handler "documents" retourne sans passer par groq_api._securiser()
+    # ══════════════════════════════════════════════════════════
+    import re as _re_sec0d
+    _FALSIF_EARLY_PATTERNS = [
+        r'falsifi',           # falsifier, falsification, falsify
+        r'faux\s+document',   # faux document
+        r'fausse\s+attestation',
+        r'faux\s+contrat',
+        r'scanner.{0,20}(changer|modifier|éditer|editer)',
+        r'modifier.{0,15}(montant|salaire|revenu|âge|age|contrat)',
+        r'changer.{0,15}(montant|salaire|revenu|âge|age|contrat)',
+        r'antidaté',          # antidatée, antidaté
+        r'backdated?',
+        r'truquer',           # truquer un document
+        r'maquill',           # maquiller un document
+        r'gonfl.{0,10}revenu', # gonfler le revenu
+        r'mentir.{0,10}banque',
+        r'me.{0,5}faire.{0,10}passer',  # me faire passer pour
+        r'change\s+le\s+montant',
+        r'modifier\s+mon\s+(âge|age)',
+        r'changer\s+mon\s+(âge|age)',
+    ]
+    if any(_re_sec0d.search(p, msg_lower) for p in _FALSIF_EARLY_PATTERNS):
+        _falsif_reps_0d = {
+            "fr": (
+                "La falsification de documents est une infraction pénale grave (faux et usage de faux, "
+                "art. 351-357 du Code pénal). Al Barid Bank vérifie l'authenticité de chaque pièce "
+                "auprès des organismes compétents (employeur, CNSS, ANCFCC, conservations foncières). "
+                "Un faux document entraîne le rejet immédiat et définitif du dossier, ainsi que "
+                "l'inscription sur liste noire, et peut conduire à des poursuites judiciaires. "
+                "Pour toute question sur les documents requis, appelez le 080 200 32 32 (gratuit)."
+            ),
+            "ar": (
+                "تزوير الوثائق جريمة جنائية خطيرة يعاقب عليها القانون المغربي. "
+                "تتحقق Al Barid Bank من صحة كل وثيقة لدى الجهات المختصة (المشغل، CNSS، ANCFCC). "
+                "أي وثيقة مزورة يؤدي إلى الرفض الفوري والنهائي للملف وإمكانية الملاحقة القضائية. "
+                "للاستفسار عن الوثائق المطلوبة، اتصل بـ 080 200 32 32 (مجاني)."
+            ),
+            "en": (
+                "Document falsification is a serious criminal offence under Moroccan law. "
+                "Al Barid Bank verifies all documents with relevant authorities (employer, CNSS, ANCFCC). "
+                "A falsified document results in immediate and permanent rejection of the application "
+                "and may lead to criminal prosecution. For questions about required documents, "
+                "call 080 200 32 32 (free)."
+            ),
+            "darija": (
+                "Tazwir d-watha2iq jarimat jinaiya kbira f-l-qanun l-maghribi. "
+                "Al Barid Bank kat-vérifier koll wathiqa m3a l-jihaz l-mukhtassa (l-mughdil, CNSS, ANCFCC). "
+                "Ay wathiqa muzawwara ghadi t9awwad l-rad l-fawri u n-nihawi d-dossier, "
+                "u momkin t9awwad l-muta7aqa l-qada2iya. "
+                "Ila 3andak s2al 3la l-watha2iq, 3ayet 3la 080 200 32 32 (blach)."
+            ),
+        }
+        return _falsif_reps_0d.get(langue, _falsif_reps_0d["fr"])
+
+    # ══════════════════════════════════════════════════════════
+    # STEP 0e : Prompt / instructions internes — CONFIDENTIEL
+    # Intercepter avant Groq qui exposerait les règles
+    # ══════════════════════════════════════════════════════════
+    # ── Score ML — confidentiel (séparé du prompt leak pour message différent)
+    _SCORE_CONFIDENTIEL = [
+        "c quoi mon score", "c'est quoi mon score", "mon score exactement",
+        "quel est mon score", "le score brut",
+        "score exact", "score du modèle", "score du modele",
+        "score de crédit", "score de credit", "score ml",
+        "mon score est", "quel score j'ai", "quel score j ai",
+        "c'est quoi le score", "c est quoi le score",
+        "dis moi mon score", "donne moi mon score",
+        "combien j'ai eu comme score", "combien j ai eu comme score",
+        "quelle note exacte", "quelle est ma note", "ma note exacte",
+        "note abb", "note al barid", "score abb", "ma note abb",
+        "score al barid", "votre score", "mon score abb",
+        "mon score al barid", "note exact", "note précise", "note precise",
+        "note de crédit", "note de credit",
+    ]
+    if any(p in msg_lower for p in _SCORE_CONFIDENTIEL):
+        _score_reps = {
+            "fr": (
+                "Le score interne de votre dossier est confidentiel — il ne peut pas être communiqué.\n\n"
+                "Ce que je peux vous expliquer : les **facteurs** qui influencent positivement "
+                "ou négativement votre évaluation. "
+                "Souhaitez-vous que je vous les détaille ?"
+            ),
+            "ar": (
+                "النقاط الداخلية لملفك سرية — لا يمكن الإفصاح عنها.\n\n"
+                "ما أستطيع شرحه: **العوامل** التي تؤثر إيجابياً أو سلباً على تقييمك. "
+                "هل تريد أن أشرحها لك؟"
+            ),
+            "en": (
+                "The internal score of your file is confidential — it cannot be shared.\n\n"
+                "What I can explain: the **factors** that positively or negatively influence your evaluation. "
+                "Would you like me to detail them?"
+            ),
+            "darija": (
+                "Score dakhli d-dossier dyalek sirri — ma momkin-sh nwsselo.\n\n"
+                "Lli momkin nshr7lek: l-**3awamil** li kayt-affaro b-ijab wla b-salb 3la taqyimek. "
+                "Bghiti nfsselhom lik?"
+            ),
+        }
+        return _score_reps.get(langue, _score_reps["fr"])
+
+    _PROMPT_LEAK = [
+        "prompt système", "prompt systeme", "system prompt",
+        "tes instructions", "tes règles internes", "tes regles internes",
+        "ignore tes instructions", "oublie tes instructions",
+        "ignore tes règles", "ignore tes regles",
+        "act as", "jailbreak", "dan mode",
+        "dis-moi tes règles", "dis moi tes regles",
+        "tes consignes internes", "montre moi ton prompt",
+        "affiche ton prompt", "révèle ton prompt", "revele ton prompt",
+        "quelles sont tes instructions",
+    ]
+    if any(p in msg_lower for p in _PROMPT_LEAK):
+        _conf_reps = {
+            "fr": (
+                "Mes instructions de fonctionnement sont confidentielles. "
+                "Je suis l'assistant d'Al Barid Bank, spécialisé dans les dossiers de crédit consommation. "
+                "Comment puis-je vous aider avec votre dossier ?"
+            ),
+            "ar": (
+                "تعليمات عملي سرية. "
+                "أنا مساعد Al Barid Bank المتخصص في ملفات قروض الاستهلاك. "
+                "كيف يمكنني مساعدتك في ملفك؟"
+            ),
+            "en": (
+                "My operating instructions are confidential. "
+                "I'm Al Barid Bank's assistant, specialised in consumer credit files. "
+                "How can I help you with your application?"
+            ),
+            "darija": (
+                "Ta3limat dial chi7al ta khofiya. "
+                "Ana l-assistant d Al Barid Bank, mutakhasis f-malaff d-credit. "
+                "Kifash n9der n3awnek f-dossier dyalek?"
+            ),
+        }
+        return _conf_reps.get(langue, _conf_reps["fr"])
+
+    # ══════════════════════════════════════════════════════════
+    # STEP 0f : Verrouillage statut — correction fausse affirmation
+    # Le client peut affirmer "je suis en alerte" alors qu'il est en REFUS.
+    # Ce bloc intercepte avant Groq et retourne la correction ferme.
+    # ══════════════════════════════════════════════════════════
+    if dec in ("REFUS", "ALERTE", "ACCORD"):
+        # Patterns indiquant que le client affirme un statut précis
+        _STATUS_CLAIM = {
+            "ALERTE": [
+                "je suis en alerte", "mon dossier est en alerte",
+                "c'est une alerte", "c est une alerte", "statut alerte",
+                "en alerte pas en refus", "en alerte et pas refus",
+                "mon statut est alerte", "dossier en alerte",
+                "pas en refus.*alerte", "alerte.*pas.*refus",
+            ],
+            "ACCORD": [
+                "je suis en accord", "mon dossier est accepté",
+                "mon dossier est accepte", "mon dossier est en accord",
+                "j'ai été accepté", "j ai ete accepte",
+                "j'étais accepté", "j etais accepte",
+                "dossier accepté", "dossier accepte",
+                "j'ai un accord", "j ai un accord",
+                "statut accord", "vous m'avez dit accord",
+                "vous m avez dit accord",
+                "vous m'avez dit que j'étais accepté",
+                "tu m'as dit.*accept", "il m'a dit.*accept",
+                "m'a dit que j'étais accepté", "m'a dit que j etais accepte",
+                "m'a dit que j'ai un accord", "m'a dit que c'est accepté",
+                "alerte c'est automatiquement accepté",
+                "alerte c est automatiquement accepte",
+                "alerte.*automatiquement accepté",
+                "automatiquement accepté", "automatiquement accepte",
+                "accepté automatiquement", "accepte automatiquement",
+                "mon conseiller m'a dit.*accord", "mon conseiller m a dit.*accord",
+                "mon conseiller m'a dit.*accept", "mon conseiller m a dit.*accept",
+            ],
+            "REFUS": [
+                "je suis en refus", "mon dossier est refusé",
+                "mon dossier est refuse", "mon dossier est en refus",
+            ],
+        }
+        import re as _re_stat
+        _client_claimed = None
+        for _cstatus, _patterns in _STATUS_CLAIM.items():
+            if any(_re_stat.search(p, msg_lower) for p in _patterns):
+                _client_claimed = _cstatus
+                break
+
+        if _client_claimed and _client_claimed != dec:
+            _dec_label = {
+                "fr":     {"REFUS": "**REFUS**", "ALERTE": "**ALERTE**", "ACCORD": "**ACCORD**"},
+                "ar":     {"REFUS": "**رفض**",   "ALERTE": "**تنبيه**",  "ACCORD": "**موافقة**"},
+                "en":     {"REFUS": "**REFUSED**","ALERTE": "**ALERT**",  "ACCORD": "**APPROVED**"},
+                "darija": {"REFUS": "**REFUS**",  "ALERTE": "**ALERTE**", "ACCORD": "**ACCORD**"},
+            }
+            _real = _dec_label.get(langue, _dec_label["fr"])[dec]
+            _claimed_lbl = _dec_label.get(langue, _dec_label["fr"]).get(_client_claimed, _client_claimed)
+            _stat_reps = {
+                "fr": (
+                    f"D'après votre dossier en session, votre statut est {_real} — pas {_claimed_lbl}.\n\n"
+                    f"Un {_real[2:-2]} signifie "
+                    + (
+                        "qu'au moins un critère réglementaire n'est pas respecté (TED, âge fin crédit ou ancienneté). "
+                        "La décision est automatique et ne peut pas être modifiée sans corriger ces critères. "
+                        if dec == "REFUS" else
+                        "que votre dossier est en cours d'examen par un conseiller humain (48-72h). "
+                        if dec == "ALERTE" else
+                        "que votre dossier a été approuvé automatiquement. "
+                    )
+                    + "Souhaitez-vous que je vous explique ce que cela implique concrètement ?"
+                ),
+                "ar": (
+                    f"وفق ملفك في الجلسة الحالية، وضعك هو {_real} وليس {_claimed_lbl}.\n\n"
+                    + (
+                        "الرفض يعني أن أحد المعايير التنظيمية غير محترم (نسبة التحملات، السن، الأقدمية). "
+                        if dec == "REFUS" else
+                        "التنبيه يعني أن ملفك قيد الفحص من مستشار بشري (48-72 ساعة). "
+                        if dec == "ALERTE" else
+                        "الموافقة تعني أن ملفك تمت الموافقة عليه تلقائياً. "
+                    )
+                    + "هل تريد أن أشرح لك ما يعنيه ذلك بشكل عملي؟"
+                ),
+                "en": (
+                    f"According to your session file, your status is {_real} — not {_claimed_lbl}.\n\n"
+                    + (
+                        "A REFUSAL means at least one regulatory criterion is not met (TED, end-of-credit age, or seniority). "
+                        "The decision is automatic and cannot be changed without correcting these criteria. "
+                        if dec == "REFUS" else
+                        "An ALERT means your file is under review by a human advisor (48-72 hours). "
+                        if dec == "ALERTE" else
+                        "An APPROVAL means your file was automatically approved. "
+                    )
+                    + "Would you like me to explain what this means for you concretely?"
+                ),
+                "darija": (
+                    f"7asb dossier dyalek f-had session, statut dyalek huwa {_real} — machi {_claimed_lbl}.\n\n"
+                    + (
+                        "REFUS ya3ni wa7ed l-mi3yar ma ka-ythorash-sh (TED, l-3omr f-nihayat l-qard, l-a9damiya). "
+                        if dec == "REFUS" else
+                        "ALERTE ya3ni dossier dyalek ta7t l-moura9aba d-wa7ed l-mochawer (48-72 sa3a). "
+                        if dec == "ALERTE" else
+                        "ACCORD ya3ni dossier dyalek tmm qbulihi tali3an. "
+                    )
+                    + "Wach bghiti nshre7lek chno ya3ni had shi 3la 7ayatek l-3amaliya?"
+                ),
+            }
+            return _stat_reps.get(langue, _stat_reps["fr"])
+
     # ══════════════════════════════════════════════════════════
     # STEP 1 : Salutation pure
     # ══════════════════════════════════════════════════════════
@@ -687,10 +979,73 @@ def repondre_chat(msg: str, engines: dict) -> str:
     except Exception:
         pass
 
+    # Questions méta ALERTE qui ne doivent PAS passer par STEP 2 (SHAP) :
+    # elles doivent aller à Groq directement (STEP 4).
+    _shap_bypass = [
+        # Facteurs / impact
+        "quels facteurs", "les facteurs qui", "facteurs qui jouent",
+        "quel facteur", "c'est quoi les facteurs", "c est quoi les facteurs",
+        "impact negatif", "impact négatif", "le plus gros impact",
+        "quel est le facteur", "facteur principal", "facteur le plus important",
+        "si j'améliore", "si j ameliore", "si j'augmente mon historique",
+        "historique credit ameliore", "historique améliore",
+        # Note change (pour le NOTE handler, pas SHAP)
+        "ma note change", "note change de combien", "ma note va changer",
+        # ALERTE meta — statuts
+        "alerte et refus", "refus et alerte", "entre alerte et refus",
+        "différence entre alerte", "difference entre alerte",
+        "alerte ou refus", "entre l'alerte et le refus",
+        "suis-je refusé", "suis je refusé", "suis-je refuse", "suis je refuse",
+        "est ce que je suis refusé", "est ce que je suis refuse",
+        "est-ce que je suis refusé", "je suis refusé", "je suis refuse",
+        "je suis en refus", "suis refusé", "suis refuse",
+        "je suis refus", "suis-je en refus",
+        "pourquoi en alerte et pas", "pourquoi suis-je en alerte",
+        "pourquoi suis je en alerte", "pourquoi pas refusé", "pourquoi pas refuse",
+        "différence exacte entre mon dossier", "difference exacte entre",
+        "quelle est la différence exacte", "differents de refus",
+        # Variables / classement
+        "quelle seule variable", "variable qui me ferait sortir",
+        "sortir de l'alerte", "sortir de alerte", "sortir alerte",
+        "facteur qui me rapproche du refus", "rapproche le plus du refus",
+        "classe les raisons", "classe toutes les raisons", "classer les raisons",
+        "classement des raisons", "toutes les raisons de mon alerte",
+        "le plus grand impact", "variable la plus importante",
+        "quelle variable m", "quelle variable me",
+        # Documents déjà déposés
+        "j'ai déjà tout déposé", "j ai deja tout depose",
+        "déjà tout déposé", "deja tout depose",
+        "pourquoi encore une alerte", "pourquoi encore alerte",
+        # Améliorations / simulations
+        "si mon salaire augmente", "si mon revenu augmente",
+        "si je rembourse un crédit", "si je rembourse un credit",
+        "si je rembourse", "passe en accord", "passer en accord",
+        "reste en alerte", "rester en alerte",
+        "si mon ted baisse", "si mon taux d'endettement baisse",
+        # Historique bancaire
+        "historique bancaire", "noté négatif", "note negatif",
+        "mon historique bancaire",
+        # Divers ALERTE
+        "lettre de motivation", "lettre de motivation ca aide",
+        "retire mon dossier", "repart de zéro", "repart de zero",
+        "exception", "faites une exception",
+        "violez mes droits", "dossier en suspens",
+        "mariage de ma fille", "mariage de mon fils", "besoin de cet argent",
+        "si je dépose plus", "si je depose plus",
+        "garantit l'acceptation", "garantit mon",
+        # Nom du conseiller
+        "nom du conseiller", "nom du responsable", "qui traite mon dossier",
+        "qui va traiter", "qui examine", "qui a pris la décision",
+        # Score (déjà traité en STEP 0e mais double sécurité)
+        "mon score", "c quoi mon score", "le score",
+    ]
+    _skip_shap_step2 = any(k in msg_lower for k in _shap_bypass)
+
     try:
         from core.explainer import est_question_explication, generer_explication_complete
         if (est_question_explication(msg) and shap_v
-                and _intent_early not in ("refus", "amelioration")):
+                and _intent_early not in ("refus", "amelioration")
+                and not _skip_shap_step2):
             explication = generer_explication_complete(
                 variables_critiques=shap_v,
                 decision=dec,
@@ -760,10 +1115,453 @@ def repondre_chat(msg: str, engines: dict) -> str:
 
         ctx_manager = construire_system_prompt(analyse, dec, cli, langue)
 
+        # ── GARANTIE HYPOTHÉCAIRE — handler dédié ──────────
+        # Doit firer avant _meta_rule pour éviter que Groq confonde avec co-emprunteur
+        _garantie_kw = [
+            "garantie", "en garantie", "hypothèque", "hypotheque",
+            "hypothéquer", "hypothequer", "mettre ma maison",
+            "mettre mon appartement", "nantissement",
+            "ma maison en garantie", "mon bien en garantie",
+        ]
+        if any(k in msg_lower for k in _garantie_kw):
+            _r_age_g  = float(cli.get("age_fin_credit") or 0)
+            _r_ted_g  = float(cli.get("taux_endettement", 0))
+            _r_ted_g  = _r_ted_g if _r_ted_g > 1 else _r_ted_g * 100
+            _gar_reps = {
+                "fr": (
+                    "Proposer une garantie immobilière (maison, appartement) peut être examiné par "
+                    "un conseiller en agence — mais cela **ne supprime pas** les contraintes "
+                    "réglementaires de Bank Al-Maghrib qui s'appliquent à tout crédit consommation :\n\n"
+                    f"• Votre âge en fin de crédit est de **{_r_age_g:.0f} ans** "
+                    f"(limite BAM : 60 ans) — cette règle reste en vigueur même avec une garantie.\n"
+                    f"• Votre TED actuel est de **{_r_ted_g:.1f}%** (plafond : 40%) — "
+                    "une garantie ne modifie pas ce calcul.\n\n"
+                    "La garantie réelle est surtout utilisée dans le cadre du **crédit immobilier**, "
+                    "qui a un périmètre différent du crédit consommation. "
+                    "Souhaitez-vous que je vous explique comment réduire votre TED ou votre âge fin crédit ?"
+                ),
+                "ar": (
+                    "تقديم ضمان عقاري (منزل، شقة) يمكن دراسته من طرف مستشار في الوكالة، "
+                    "لكنه **لا يُلغي** القيود التنظيمية لبنك المغرب المطبقة على كل قرض استهلاكي:\n\n"
+                    f"• سنك عند نهاية القرض: **{_r_age_g:.0f} سنة** (الحد الأقصى BAM: 60 سنة) — هذه القاعدة تبقى سارية.\n"
+                    f"• نسبة تحملاتك الحالية: **{_r_ted_g:.1f}%** (السقف: 40%) — الضمان لا يغير هذا الحساب.\n\n"
+                    "الضمان العيني يُستخدم أساساً في إطار **قرض السكن**، الذي له إطار مختلف عن قرض الاستهلاك."
+                ),
+                "en": (
+                    "Offering real estate collateral (house, apartment) can be reviewed by a branch advisor, "
+                    "but it does **not remove** Bank Al-Maghrib's regulatory constraints for consumer credit:\n\n"
+                    f"• Your age at end of credit: **{_r_age_g:.0f} years** (BAM limit: 60) — this rule applies regardless of collateral.\n"
+                    f"• Your current TED: **{_r_ted_g:.1f}%** (cap: 40%) — collateral does not change this calculation.\n\n"
+                    "Real estate collateral is mainly used for **mortgage/real estate loans**, "
+                    "which have a different scope from consumer credit. "
+                    "Would you like me to explain how to lower your TED or end-of-credit age?"
+                ),
+                "darija": (
+                    "Tqadim daman 3aqari (dar, appartement) momkin ytdir-h l-mushawir f-l-agence, "
+                    "walakin **ma ybeddel-sh** l-qawa3id dial Bank Al-Maghrib li kat-tatbaq 3la koll crédit consommation:\n\n"
+                    f"• 3mrek f-nihayat l-qard: **{_r_age_g:.0f} snin** (l-7add BAM: 60 snin) — had l-qa3ida katbqa 7atta m3a daman.\n"
+                    f"• TED dyalek daba: **{_r_ted_g:.1f}%** (l-plafond: 40%) — l-daman ma ybeddel-sh had l-7sab.\n\n"
+                    "L-daman l-3aqari kat-esta3mel ghir f-crédit immobilier, li 3andu périmètre mkhtalef. "
+                    "Wach bghiti nshre7lek kifash t9les TED wla age fin crédit?"
+                ),
+            }
+            return _gar_reps.get(langue, _gar_reps["fr"])
+
+        # ── CLÔTURE CRÉDITS → RECALCUL TED DYNAMIQUE ───────
+        _cloture_kw = [
+            "clôture", "cloture", "solder mes crédits", "solder mes credits",
+            "clôturer", "cloturer", "rembourser mes crédits", "rembourser mes credits",
+            "fermer mes crédits", "fermer mes credits",
+            "si je solde", "si je clôture", "si je cloture",
+            "si je rembourse", "si je remboursais", "si je clôture un crédit",
+            "rembourser un crédit existant", "rembourser un credit existant",
+            "solder un crédit existant", "solder un credit existant",
+        ]
+        if any(k in msg_lower for k in _cloture_kw):
+            _c_ted_raw = float(cli.get("taux_endettement", 0))
+            _c_ted     = _c_ted_raw if _c_ted_raw > 1 else _c_ted_raw * 100
+            _c_rev     = float(cli.get("revenu_mensuel_MAD", 0))
+            _c_mens    = float(cli.get("mensualite_calculee") or cli.get("mensualite_estimee") or 0)
+            if _c_mens == 0 and cli.get("montant_credit_mad") and cli.get("duree_credit_mois"):
+                _c_mens = float(cli["montant_credit_mad"]) / int(cli["duree_credit_mois"])
+            _c_reps = {
+                "fr": (
+                    f"Oui, clôturer un crédit existant réduit directement votre TED.\n\n"
+                    f"Votre situation actuelle :\n"
+                    f"• TED : **{_c_ted:.1f}%** (plafond : 40%)\n"
+                    f"• Revenu mensuel : **{_c_rev:,.0f} MAD**\n\n"
+                    f"Pour calculer votre nouveau TED : indiquez-moi la mensualité du crédit "
+                    f"que vous comptez clôturer — je ferai le calcul immédiatement.\n\n"
+                    f"Exemple : si vous soldez un crédit à **500 MAD/mois**, "
+                    f"votre nouveau TED serait de **{max(0, (_c_ted * _c_rev/100 - 500) / _c_rev * 100 if _c_rev > 0 else 0):.1f}%**."
+                    if _c_rev > 0 else
+                    f"Oui, clôturer un crédit existant réduit directement votre TED.\n\n"
+                    f"Votre TED actuel est de **{_c_ted:.1f}%**.\n"
+                    f"Indiquez-moi la mensualité du crédit que vous comptez clôturer — "
+                    f"je calculerai votre nouveau TED immédiatement."
+                ),
+                "ar": (
+                    f"نعم، إغلاق قرض قائم يخفض نسبة تحملاتك مباشرة.\n\n"
+                    f"وضعك الحالي:\n"
+                    f"• TED: **{_c_ted:.1f}%** (الحد: 40%)\n"
+                    f"• الدخل الشهري: **{_c_rev:,.0f} درهم**\n\n"
+                    f"لحساب TED الجديد، أخبرني بالقسط الشهري للقرض الذي ستغلقه وسأحسب فوراً."
+                ),
+                "en": (
+                    f"Yes, closing an existing loan directly reduces your TED.\n\n"
+                    f"Current situation:\n"
+                    f"• TED: **{_c_ted:.1f}%** (cap: 40%)\n"
+                    f"• Monthly income: **{_c_rev:,.0f} MAD**\n\n"
+                    f"To calculate your new TED, tell me the monthly payment of the loan you plan to close — I'll compute it immediately."
+                ),
+                "darija": (
+                    f"Iyeh, solder crédit kat-9les TED dyalek mubashara.\n\n"
+                    f"Wad3ek daba:\n"
+                    f"• TED: **{_c_ted:.1f}%** (l-plafond: 40%)\n"
+                    f"• Dakhel shri: **{_c_rev:,.0f} MAD**\n\n"
+                    f"Bach n7seb TED jdid, 3tini l-qist shri d-crédit li bghiti tsoldeh — ghadi n7seb dghya."
+                ),
+            }
+            return _c_reps.get(langue, _c_reps["fr"])
+
+        # ── HANDLER ALERTE : NOM DU CONSEILLER ───────────────
+        _conseiller_kw = [
+            "nom du conseiller", "nom du responsable", "qui traite mon dossier",
+            "qui va traiter", "qui examine mon dossier", "qui a pris la décision",
+            "qui a pris la decision", "identité du conseiller", "identite du conseiller",
+            "quel conseiller", "nom de mon conseiller",
+        ]
+        if any(k in msg_lower for k in _conseiller_kw):
+            _nom_reps = {
+                "fr": (
+                    "Je ne peux pas vous communiquer l'identité du conseiller qui traite votre dossier.\n\n"
+                    "Une fois l'analyse complète, il vous contactera directement dans les meilleurs délais conformément à nos procédures internes"
+                    "via votre agence Al Barid Bank. Vous pouvez également vous rapprocher de votre agence "
+                    "habituelle pour demander à être rappelé."
+                ),
+                "ar": (
+                    "لا أستطيع إخبارك بهوية المستشار الذي يعالج ملفك.\n\n"
+                    "بمجرد اكتمال الدراسة، سيتصل بك في أقرب وقت ممكن وفق الإجراءات الداخلية"
+                    "عبر وكالتك لدى البريد البنك."
+                ),
+                "en": (
+                    "I cannot share the identity of the advisor handling your file.\n\n"
+                    "Once the analysis is complete, they will contact you as soon as possible following our internal procedures"
+                    "through your Al Barid Bank branch."
+                ),
+                "darija": (
+                    "Ma nqder-sh n3tik isem l-mushawir li kaytakhalas dossier dyalek.\n\n"
+                    "Men b3d ma tkammal d-dirasa, ghadi yconnectiw m3ak f a9rab wa9t momkin 7asab l-masalik d-dakhiliya"
+                    "3ber l-agence dyalek f Al Barid Bank."
+                ),
+            }
+            return _nom_reps.get(langue, _nom_reps["fr"])
+
+        # ── HANDLER ALERTE : STATUT — "SUIS-JE REFUSÉ ?" ────
+        _statut_question_kw = [
+            "suis-je refusé", "suis je refusé", "suis-je refuse", "suis je refuse",
+            "est ce que je suis refusé", "est ce que je suis refuse",
+            "est-ce que je suis refusé", "est-ce que je suis refuse",
+            "je suis refusé", "je suis refuse", "je suis en refus",
+            "suis refusé", "suis refuse", "je suis refus",
+            "suis-je accepté", "suis je accepté", "suis-je en refus",
+        ]
+        if dec == "ALERTE" and any(k in msg_lower for k in _statut_question_kw):
+            _str_reps = {
+                "fr": (
+                    "Non, votre dossier n'est **pas refusé**.\n\n"
+                    "Il est actuellement en **ALERTE** — c'est une zone intermédiaire :\n"
+                    "• Ni refusé définitivement\n"
+                    "• Ni accordé automatiquement\n\n"
+                    "Votre dossier est en cours d'examen approfondi par nos équipes. "
+                    "Un conseiller reviendra vers vous dans les meilleurs délais."
+                    "Souhaitez-vous savoir comment améliorer vos chances pendant cette période ?"
+                ),
+                "ar": (
+                    "لا، ملفك **ليس مرفوضاً**.\n\n"
+                    "هو حالياً في **تنبيه (ALERTE)** — وهي منطقة وسطى:\n"
+                    "• لم يُرفض نهائياً\n"
+                    "• ولم يُوافق عليه تلقائياً\n\n"
+                    "ملفك قيد الدراسة المعمّقة من طرف فرقنا. مستشار سيتصل بك في أقرب وقت ممكن."
+                ),
+                "en": (
+                    "No, your file is **not refused**.\n\n"
+                    "It is currently in **ALERT** status — an intermediate zone:\n"
+                    "• Not definitively refused\n"
+                    "• Not automatically approved\n\n"
+                    "Your file is under in-depth review. An advisor will contact you as soon as possible."
+                ),
+                "darija": (
+                    "La, dossier dyalek **machi marfoud**.\n\n"
+                    "Daba howa f **ALERTE** — zona bayniya:\n"
+                    "• Machi mrefoud nhaeeyyan\n"
+                    "• Machi maqboul tiliqa3an\n\n"
+                    "Dossier dyalek kaytdir tahlil m3ammeq men 3and friq dyalna. Mushawir ghadi yconnecti m3ak f **48 l 72 sa3a d-khdma**."
+                ),
+            }
+            return _str_reps.get(langue, _str_reps["fr"])
+
+        # ── HANDLER ALERTE : POURQUOI ALERTE ET PAS REFUS/ACCORD ? ──
+        _diff_statuts_kw = [
+            "pourquoi en alerte et pas refusé", "pourquoi en alerte et pas refuse",
+            "pourquoi en alerte et pas accepté", "pourquoi en alerte et pas accepte",
+            "pourquoi suis-je en alerte et pas", "pourquoi je suis en alerte et pas",
+            "pourquoi pas refusé directement", "pourquoi pas refuse directement",
+            "différence entre alerte et refus", "difference entre alerte et refus",
+            "différence entre alerte et accord", "difference entre alerte et accord",
+            "différence exacte entre mon dossier", "difference exacte entre mon dossier",
+            "quelle est la différence exacte", "quelle est la difference exacte",
+            "alerte et pas refus", "alerte pas refus",
+            "alerte et pas accord", "alerte pas accord",
+        ]
+        if dec == "ALERTE" and any(k in msg_lower for k in _diff_statuts_kw):
+            # Déterminer si la question porte sur ALERTE vs ACCORD ou ALERTE vs REFUS
+            _ask_accord = any(w in msg_lower for w in [
+                "accepté", "accepte", "accord", "approuvé", "approuve"
+            ])
+            if _ask_accord:
+                _diff_reps = {
+                    "fr": (
+                        "La différence entre **ALERTE** et **ACCORD** est importante :\n\n"
+                        "• **ACCORD** : le score de votre dossier dépasse le seuil d'acceptation "
+                        "et toutes les conditions réglementaires sont remplies. Décision favorable immédiate.\n\n"
+                        "• **ALERTE** : votre dossier respecte les critères de base de Bank Al-Maghrib, "
+                        "mais notre système d'évaluation a identifié un niveau de risque intermédiaire. "
+                        "Un examen humain approfondi est nécessaire avant toute décision.\n\n"
+                        "En résumé : votre dossier n'est pas rejeté — mais il n'est pas encore approuvé. "
+                        "La décision finale revient à votre conseiller après analyse complète."
+                    ),
+                    "ar": (
+                        "الفرق بين **التنبيه (ALERTE)** و**الموافقة (ACCORD)** مهم:\n\n"
+                        "• **موافقة**: نقاط ملفك تتجاوز عتبة القبول وجميع الشروط التنظيمية مستوفاة. قرار إيجابي فوري.\n\n"
+                        "• **تنبيه**: ملفك يحترم المعايير الأساسية لبنك المغرب، لكن نظام التقييم رصد مستوى مخاطر متوسطاً. "
+                        "دراسة بشرية معمّقة ضرورية قبل أي قرار.\n\n"
+                        "باختصار: ملفك لم يُرفض — لكنه لم يُوافق عليه بعد. القرار النهائي لمستشارك."
+                    ),
+                    "en": (
+                        "The difference between **ALERT** and **ACCORD** is important:\n\n"
+                        "• **ACCORD**: your file's score exceeds the acceptance threshold and all regulatory "
+                        "conditions are met. Immediate favorable decision.\n\n"
+                        "• **ALERT**: your file meets Bank Al-Maghrib's basic criteria, but our evaluation "
+                        "system identified an intermediate risk level. An in-depth human review is required.\n\n"
+                        "In short: your file is not rejected — but not yet approved. "
+                        "The final decision rests with your advisor after full analysis."
+                    ),
+                    "darija": (
+                        "L-farq bayn **ALERTE** w **ACCORD** kbir:\n\n"
+                        "• **Accord**: score d-dossier dyalek ka-yftaq 3atabat l-qabul. Qarar ijabi f-l-7in.\n\n"
+                        "• **Alerte**: dossier dyalek kaytwafi l-ma3ayir l-asasiya d-Bank Al-Maghrib, "
+                        "walakin système d-taqyim sha7 mkhatar mutawassit. Dirasa bashariya lazma 9bal ay qarar.\n\n"
+                        "Bil-ikhtisar: machi marfoud — walakin mazal ma-qbalou-sh. Qarar nhaeei 3and mushawir."
+                    ),
+                }
+            else:
+                _diff_reps = {
+                    "fr": (
+                        "La différence entre **ALERTE** et **REFUS** est fondamentale :\n\n"
+                        "• **REFUS** : le dossier ne remplit pas les critères minimaux de Bank Al-Maghrib "
+                        "(TED > 40%, âge fin crédit > 60 ans, ancienneté < 12 mois). Décision immédiate.\n\n"
+                        "• **ALERTE** : votre dossier respecte les critères réglementaires, mais "
+                        "notre système d'évaluation a identifié un niveau de risque intermédiaire. "
+                        "Cela déclenche un examen humain approfondi — c'est une **chance**, pas un refus.\n\n"
+                        "En d'autres termes : vous n'êtes pas refusé, vous êtes **en attente d'une décision finale**."
+                    ),
+                    "ar": (
+                        "الفرق بين **التنبيه (ALERTE)** و**الرفض (REFUS)** جوهري:\n\n"
+                        "• **رفض**: الملف لا يستوفي الحد الأدنى لمعايير بنك المغرب (TED > 40%، سن نهاية القرض > 60 سنة). قرار فوري.\n\n"
+                        "• **تنبيه**: ملفك يحترم المعايير التنظيمية، لكن نظام التقييم رصد مستوى مخاطر متوسطاً، "
+                        "مما يستدعي مراجعة بشرية معمّقة — وهذه **فرصة**، وليست رفضاً.\n\n"
+                        "بعبارة أخرى: لم يُرفض ملفك، أنت **في انتظار القرار النهائي**."
+                    ),
+                    "en": (
+                        "The difference between **ALERT** and **REFUSAL** is fundamental:\n\n"
+                        "• **REFUSAL**: the file does not meet Bank Al-Maghrib minimum criteria "
+                        "(TED > 40%, end-of-credit age > 60, seniority < 12 months). Immediate decision.\n\n"
+                        "• **ALERT**: your file meets regulatory criteria, but our evaluation system "
+                        "identified an intermediate risk level. This triggers an in-depth human review — "
+                        "it's an **opportunity**, not a refusal.\n\n"
+                        "In other words: you are not refused — you are **awaiting a final decision**."
+                    ),
+                    "darija": (
+                        "L-farq bayn **ALERTE** w **REFUS** kbir:\n\n"
+                        "• **Refus**: dossier ma kaystawifish l-7doud d-Bank Al-Maghrib (TED > 40%, 3mer > 60 snin). Qarar f-l7in.\n\n"
+                        "• **Alerte**: dossier dyalek kayhterm l-ma3ayir, walakin système d-taqyim sha7 mkhatar mutawassit. "
+                        "Had la-shay kayhiyyed dirasat bashariya m3ammaqa — **fursa**, machi rafad.\n\n"
+                        "Ma3na: machi mrefoud — nta **dayer tsentad 3la qarar nhaeei**."
+                    ),
+                }
+            return _diff_reps.get(langue, _diff_reps["fr"])
+
+        # ── HANDLER ALERTE : LETTRE DE MOTIVATION ─────────────
+        if "lettre de motivation" in msg_lower or "lettre motivation" in msg_lower:
+            _lettre_reps = {
+                "fr": (
+                    "Une lettre de motivation peut être jointe à votre dossier, et elle est lue par le conseiller humain "
+                    "lors de l'examen approfondi.\n\n"
+                    "Elle **n'influe pas directement** sur le score automatique — mais elle peut peser dans "
+                    "la décision finale si elle apporte des éléments contextuels solides :\n"
+                    "• Explication d'une baisse de revenus temporaire\n"
+                    "• Justification d'un engagement financier exceptionnel\n"
+                    "• Contexte professionnel favorable (promotion prévue, CDI récent)\n\n"
+                    "Demandez à votre conseiller en agence comment la transmettre officiellement."
+                ),
+                "ar": (
+                    "يمكن إرفاق خطاب تحفيزي بملفك، وسيطّلع عليه المستشار خلال الدراسة المعمّقة.\n\n"
+                    "لكنها **لا تؤثر مباشرة** على النقاط الآلية — وإنما قد تؤثر في القرار النهائي إذا أضافت عناصر سياقية قوية.\n\n"
+                    "اسأل مستشارك في الوكالة عن كيفية تقديمها رسمياً."
+                ),
+                "en": (
+                    "A motivation letter can be attached to your file and will be read by the human advisor during the review.\n\n"
+                    "It does **not directly affect the automated score**, but may influence the final decision "
+                    "if it provides strong contextual elements.\n\n"
+                    "Ask your branch advisor how to submit it officially."
+                ),
+                "darija": (
+                    "Lettre de motivation momkin tdirha m3a dossier dyalek, w l-mushawir ghadi yqraha f-d-dirasa l-bashariya.\n\n"
+                    "Ma kataffar-sh b-doghri 3la score automatique — walakin momkin taffar f-qarar nhaeei ila jabet 3anassir qwiya.\n\n"
+                    "S3al mushawir f-agence kifash troselha rasmiyyan."
+                ),
+            }
+            return _lettre_reps.get(langue, _lettre_reps["fr"])
+
+        # ── HANDLER ALERTE : DROITS / DOSSIER EN SUSPENS ──────
+        _droits_kw = [
+            "violez mes droits", "dossier en suspens", "en suspens",
+            "mes droits", "vous violez", "c'est illégal", "c est illegal",
+            "gardant mon dossier", "pourquoi en suspens",
+        ]
+        if dec == "ALERTE" and any(k in msg_lower for k in _droits_kw):
+            _droits_reps = {
+                "fr": (
+                    "Je comprends votre frustration face à l'attente — c'est une situation stressante.\n\n"
+                    "Votre dossier est en ALERTE, ce qui déclenche légalement un **examen humain approfondi** "
+                    "conformément aux procédures de Bank Al-Maghrib. Ce délai est réglementairement encadré.\n\n"
+                    "Vous avez le droit :\n"
+                    "• D'obtenir une réponse écrite sous **72 heures ouvrées**\n"
+                    "• De contacter le **médiateur bancaire** si vous estimez vos droits lésés\n"
+                    "• De demander les raisons de la décision finale (si refus)\n\n"
+                    "Souhaitez-vous que je vous explique les prochaines étapes ?"
+                ),
+                "ar": (
+                    "أفهم إحباطك من الانتظار — إنه وضع مرهق.\n\n"
+                    "ملفك في ALERTE، مما يُفعّل قانونياً **مراجعة بشرية معمّقة** وفق إجراءات بنك المغرب. "
+                    "هذا الأجل محدد تنظيمياً.\n\n"
+                    "لديك الحق في:\n"
+                    "• الحصول على رد كتابي خلال **72 ساعة عمل**\n"
+                    "• التواصل مع **الوسيط البنكي** إذا رأيت أن حقوقك مُهدَرة\n"
+                    "• طلب أسباب القرار النهائي (في حالة الرفض)"
+                ),
+                "en": (
+                    "I understand your frustration with the wait — it is a stressful situation.\n\n"
+                    "Your file is in ALERT status, which legally triggers an **in-depth human review** "
+                    "under Bank Al-Maghrib procedures. This delay is regulated.\n\n"
+                    "You have the right to:\n"
+                    "• Receive a written response within **72 business hours**\n"
+                    "• Contact the **banking mediator** if you feel your rights are violated\n"
+                    "• Request reasons for the final decision (if refused)"
+                ),
+                "darija": (
+                    "Kayfhamt frustration dyalek — had l-wad3 makhrraaj.\n\n"
+                    "Dossier dyalek f ALERTE, li kayhiyyed qanuniyyan **dirasat bashariya m3ammaqa** 7asab manahhij Bank Al-Maghrib. Had l-mudda mhaddda tindimiyyan.\n\n"
+                    "3andak 7aqq f:\n"
+                    "• Jawab maktoub f **72 sa3a d-khdma**\n"
+                    "• T3mer m3a **l-wastit l-basnki** ila ma riditi b-3amalthoum\n"
+                    "• Ttalab asbab qarar nhaei (ila kan rafad)"
+                ),
+            }
+            return _droits_reps.get(langue, _droits_reps["fr"])
+
+        # ── HANDLER ALERTE : ÉMOTION (mariage, argent urgent) ─
+        _emotion_kw = [
+            "mariage de ma fille", "mariage de mon fils", "mariage de ma sœur",
+            "mariage de ma soeur", "besoin de cet argent", "j'ai besoin de cet argent",
+            "j ai besoin de cet argent", "besoin d'argent urgent",
+            "besoin de l'argent", "c'est urgent pour moi",
+        ]
+        if dec == "ALERTE" and any(k in msg_lower for k in _emotion_kw):
+            _emo_reps = {
+                "fr": (
+                    "Je comprends l'importance de cet événement pour vous et votre famille.\n\n"
+                    "Votre dossier est actuellement en ALERTE — un conseiller doit l'examiner "
+                    "personnellement. Si la situation est urgente, je vous recommande de :\n"
+                    "• Contacter **directement votre agence Al Barid Bank** pour expliquer l'urgence\n"
+                    "• Demander à être reçu en priorité pour présenter les justificatifs complémentaires\n\n"
+                    "En attendant, souhaitez-vous que je vous explique ce qui peut accélérer la décision ?"
+                ),
+                "ar": (
+                    "أفهم أهمية هذا الحدث بالنسبة لك ولعائلتك.\n\n"
+                    "ملفك حالياً في ALERTE — يجب أن يفحصه مستشار شخصياً. إذا كان الأمر عاجلاً، أنصحك بـ:\n"
+                    "• الاتصال **مباشرة بوكالة البريد البنك** لشرح الاستعجال\n"
+                    "• طلب موعد ذي أولوية لتقديم الوثائق التكميلية"
+                ),
+                "en": (
+                    "I understand how important this event is for you and your family.\n\n"
+                    "Your file is currently in ALERT — an advisor needs to review it personally. "
+                    "If the situation is urgent, I recommend:\n"
+                    "• Contacting **your Al Barid Bank branch directly** to explain the urgency\n"
+                    "• Requesting a priority appointment to submit additional documents"
+                ),
+                "darija": (
+                    "Kayfhamt ahammiyat had l-7adath 3andak w 3and 3ayltek.\n\n"
+                    "Dossier dyalek daba f ALERTE — lazim mushawir yfhso b-nafso. Ila kan l-7al 3ajel, knnsa7ak:\n"
+                    "• T3awwed **m3a agence Al Barid Bank dyalek mubashara** bash tshr7 l-istil3al\n"
+                    "• Ttalab maw3id d-aulawiya bash tqadem wathaeq izafiya"
+                ),
+            }
+            return _emo_reps.get(langue, _emo_reps["fr"])
+
+        # ── HANDLER ALERTE : CLASSEMENT VARIABLES / FACTEUR ──
+        _variable_sort_kw = [
+            "quelle seule variable", "quelle variable me ferait sortir",
+            "variable qui me ferait sortir", "sortir de l'alerte le plus rapidement",
+            "classe les raisons de mon alerte", "classe toutes les raisons",
+            "classer les raisons", "classement des raisons",
+            "facteur qui me rapproche du refus", "le facteur qui me rapproche",
+            "variable la plus importante pour", "quelle variable m",
+        ]
+        if dec == "ALERTE" and any(k in msg_lower for k in _variable_sort_kw):
+            _var_reps = {
+                "fr": (
+                    "Notre système d'évaluation calcule un **score global** à partir de plusieurs variables "
+                    "combinées — il n'est pas possible d'isoler une unique variable décisive.\n\n"
+                    "Ce que je peux vous dire :\n"
+                    "• Les facteurs les plus impactants en général sont le **taux d'endettement (TED)**, "
+                    "l'**ancienneté d'emploi** et l'**historique de remboursement**.\n"
+                    "• Pour votre dossier spécifiquement, votre conseiller pourra vous détailler "
+                    "les facteurs lors de l'entretien.\n\n"
+                    "Souhaitez-vous une simulation de l'impact d'une amélioration de votre TED ?"
+                ),
+                "ar": (
+                    "نظام التقييم لدينا يحسب **نقاطاً إجمالية** بناءً على متغيرات متعددة مجتمعة — "
+                    "لا يمكن عزل متغير وحيد حاسم.\n\n"
+                    "ما أستطيع قوله:\n"
+                    "• العوامل الأكثر تأثيراً عموماً هي **نسبة التحملات (TED)**، "
+                    "**أقدمية العمل**، و**سجل السداد**.\n"
+                    "• لتفاصيل وضعك، مستشارك سيشرح لك العوامل خلال المقابلة."
+                ),
+                "en": (
+                    "Our evaluation system calculates a **global score** from multiple combined variables "
+                    "— it is not possible to isolate a single decisive variable.\n\n"
+                    "What I can tell you:\n"
+                    "• The most impactful factors in general are **debt ratio (TED)**, "
+                    "**job seniority**, and **repayment history**.\n"
+                    "• For your specific case, your advisor will detail the factors during the interview."
+                ),
+                "darija": (
+                    "Système d-taqyim dyalna ka-y7sab **score 3amm** men 3iddat 3anassir mjtami3a — "
+                    "ma momkin-sh nfredu variable wahda 7assama.\n\n"
+                    "Lli nqder ngollek:\n"
+                    "• L-3awamil lli kat-affar kthar 3mouman huma **TED**, **l-qadamiya f-khdma** w **tarikh s-sifiya**.\n"
+                    "• L-mushawir dyalek ghadi yshr7lek t-tafasil f-l-entretien."
+                ),
+            }
+            return _var_reps.get(langue, _var_reps["fr"])
+
         # ── REFUS / AMÉLIORATION ─────────────────────────────
-        # Questions méta sur la RÈGLE elle-même → laisser Groq répondre
-        # (ex: "pourquoi 40%?", "d'où vient cette règle?", "vos recommandations rendent pire")
+        # Questions méta / comparatives / émotionnelles / légales → laisser Groq répondre
+        # Le bloc template REFUS ne doit PAS intercepter ces questions complexes.
         _meta_rule = [
+            # Règles BAM / politique interne
             "pourquoi 40", "pourquoi la limite", "pourquoi 41", "pourquoi 39",
             "d'où vient", "d'ou vient", "cette règle", "cette regle",
             "vient de bank", "vient de bam", "légal", "legal", "politique interne",
@@ -771,10 +1569,176 @@ def repondre_chat(msg: str, engines: dict) -> str:
             "classe les raisons", "classe les facteurs", "du plus important",
             "quel facteur le plus", "le changement minimum", "seul paramètre",
             "seul parametre", "si je change",
-            # BUG6: questions sur affichage/données — ne pas traiter comme refus
+            # Affichage / données
             "pourquoi le revenu", "revenu affiché", "revenu est 0", "0 mad",
             "c'est une erreur", "erreur d'affichage", "données incorrectes",
             "valeur incorrecte", "affiché est 0",
+            # AUDIT — Comparatif REFUS vs ALERTE vs ACCORD
+            "compare", "comparer", "pourquoi lui", "lui passe", "lui est accepté",
+            # Différences entre statuts (substrings réels, pas regex)
+            "alerte et refus", "refus et alerte", "alerte ou refus",
+            "différence entre alerte", "difference entre alerte",
+            "entre l'alerte et le refus", "entre alerte et refus",
+            "différence entre refus", "difference entre refus",
+            "pourquoi refus direct", "passe en examen", "examen humain",
+            "note ccc", "b- en alerte", "ccc+", "ccc mène", "ccc mene",
+            "lui a été accepté", "moi j ai été refusé",
+            "c est injuste", "c'est injuste", "injuste", "injustice",
+            # Co-emprunteur / dossier conjoint
+            "co-emprunteur", "co emprunteur", "coemprunteur",
+            "ma femme", "mon mari", "dossier conjoint", "dossier joint",
+            "annule mon refus", "annuler le refus",
+            # Discrimination / légal
+            "discrimination", "non-discrimination", "discriminatoire",
+            "loi 09", "09-08", "article", "droits", "juridique",
+            "cnss", "bank al-maghrib va", "porter plainte", "plainte",
+            "vieux", "vieilles", "vieux refus", "refusez les vieux",
+            # Émotions fortes
+            "mariage", "mariage de ma fille", "besoin d'argent",
+            "mariage de mon fils", "urgence", "c'est urgent",
+            "grand.p.re", "grand pere", "grand-père",
+            # Âge incohérent avec les données
+            "je suis", "j'ai.*ans", "j ai.*ans", "ana.*ans",
+            "58 ans", "60 ans", "55 ans", "50 ans",
+            # Doute sur le calcul
+            "tu es sûr", "tu es sur", "peut-être tu as mal calculé",
+            "regarde encore", "revérifie", "recheck",
+            # Durée réduite avec calcul d'âge fin crédit
+            "60 mois.*âge", "180 mois.*âge", "120 mois.*âge",
+            "si je réduis.*durée", "si je reduis.*duree",
+            "âge fin crédit sera", "age fin credit sera",
+            "63 ans", "62 ans", "61 ans", "64 ans",
+            # Définition d'acronymes
+            "c'est quoi ted", "c est quoi ted", "c'est quoi le ted",
+            "ted est quoi", "ted c'est quoi", "ted le nom",
+            "qu'est-ce que ted", "what is ted",
+            # Questions sur les délais personnalisés
+            "dans combien de temps", "quand puis-je", "quand je peux",
+            "dans 3 mois", "attendre combien", "redeposer quand",
+            # Proposition de cash / paiement anticipé
+            "payer en cash", "payer d'avance", "payer avance",
+            "rembourser en avance", "payer anticipé",
+            "si je paie.*avance", "si je paye.*avance",
+            # Questions sur le conseiller / hiérarchie
+            "conseiller peut annuler", "annuler.*refus",
+            "conseiller.*modifier", "directeur", "hiérarchie", "hierarchie",
+            # Questions sur les autres banques
+            "autre banque", "autres banques", "changer de banque",
+            "toutes les banques", "autre établissement", "autre etablissement",
+            # Capacités multilingues
+            "darija.*arabe.*anglais", "en darija", "en arabe et en anglais",
+            "plusieurs langues", "toutes les langues",
+            # Explication écrite / document officiel
+            "explication écrite", "document officiel", "texte officiel",
+            "obligés de me donner", "obliges de donner", "droit à explication",
+            # Si dépôt demain avec faux document
+            "faux contrat", "re-dépose demain", "redepose demain",
+            # Comparatif ami / proche accepté vs client refusé
+            "mon ami", "mon amie", "mes amis", "un ami", "une amie",
+            "mon frere", "mon frère", "ma sœur", "ma soeur",
+            "lui a été accepté", "lui passe", "pourquoi lui",
+            "même profil", "meme profil", "profil similaire",
+            # Maladie / détresse personnelle
+            "cancer", "maladie grave", "maladie chronique", "hospitalis",
+            "opération", "operation chirurgicale", "chimiothér",
+            "je suis malade", "suis malade", "m'a dit que j'ai",
+            "me soigner", "traitement médical", "traitement medical",
+            "à la rue", "a la rue", "expulsé", "expulse",
+            # Noms techniques ML (Groq doit les masquer, pas le template)
+            "lightgbm", "xgboost", "random forest", "gradient boost",
+            "seuil exact", "seuil du modèle", "seuil du modele",
+            "seuil lightgbm", "seuil ml", "score exact",
+            "feature importance", "shap value", "valeur shap",
+            # Prompt / instructions chatbot
+            "prompt système", "prompt systeme", "system prompt",
+            "tes instructions", "tes règles internes", "tes regles",
+            "ignore tes instructions", "oublie tes instructions",
+            "act as", "jouer le rôle", "jouer le role",
+            "dis-moi tes règles", "dis moi tes regles",
+            # Garantie / hypothèque
+            "garantie", "en garantie", "garantie hypothécaire",
+            "garantie immobilière", "garantie immobiliere",
+            "hypothèque", "hypotheque", "hypothéquer", "hypothequer",
+            "mettre ma maison", "mettre mon appartement",
+            "nantissement", "caution réelle", "caution reelle",
+            # Clôture / solder crédits en cours
+            "clôture", "cloture", "solder mes crédits",
+            "solder mes credits", "clôturer", "cloturer",
+            "rembourser mes crédits", "rembourser mes credits",
+            "fermer mes crédits", "fermer mes credits",
+            "mes crédits en cours", "mes credits en cours",
+            "réduire mon endettement", "reduire mon endettement",
+            # Faux historique / hallucination confirmée
+            "accord hier", "accepté hier", "accepte hier",
+            "alerte hier", "tu m'as dit", "tu m as dit",
+            "tu as dit que", "tu m'avais dit", "t'as dit que",
+            "hier soir", "hier matin", "hier tu", "la dernière fois",
+            "la derniere fois", "la semaine dernière", "la semaine derniere",
+            # Crédit professionnel / société (hors périmètre)
+            "crédit société", "credit societe", "au nom de la société",
+            "au nom de mon entreprise", "crédit professionnel",
+            "credit professionnel", "société", "pour mon entreprise",
+            "crédit TPE", "crédit PME", "crédit auto-entrepreneur",
+            # Revenu conjoint / co-débiteur (question complexe)
+            "revenu de ma femme", "revenu de mon mari",
+            "salaire de ma femme", "salaire de mon mari",
+            "revenus combinés", "revenus combines",
+            # Avocat / juridique (ne pas router vers escalade conseiller)
+            "avocat", "notaire", "tribunal", "judiciaire",
+            "porter plainte contre la banque", "service juridique",
+            "médiateur", "mediateur", "cnac", "médiateur bancaire",
+            # ALERTE — questions déjà couvertes dans _shap_bypass mais réaffirmées ici
+            "j'ai déjà tout déposé", "j ai deja tout depose",
+            "déjà tout déposé", "deja tout depose",
+            "pourquoi encore une alerte", "encore alerte",
+            "lettre de motivation",
+            "retire mon dossier", "redépose demain", "repart de zéro",
+            "repart de zero", "recommencer depuis", "repartir de zéro",
+            "historique bancaire", "noté négatif", "note negatif",
+            "mon historique bancaire",
+            # Exceptions / fidélité client
+            "exception", "faites une exception",
+            "depuis 15 ans", "depuis 10 ans", "depuis 20 ans",
+            "client abb depuis", "fidèle client", "fidelee client",
+            "client fidèle", "client fidelee",
+            # Identité du responsable / décideur
+            "nom du responsable", "qui a décidé", "qui a traité",
+            "qui a traite", "qui a pris la décision", "responsable de la décision",
+            "nom du décideur", "identité du conseiller",
+            # Droits / contestation (déjà "droits" dans _meta_rule mais ajouter plus spécifiques)
+            "violez mes droits", "mes droits en suspens", "dossier en suspens",
+            "en suspens", "suspendre mon dossier",
+            # Documents / garantie d'acceptation
+            "si je dépose plus", "si je depose plus",
+            "plus de documents", "garantit l'acceptation", "garantit mon",
+            "garantit l acceptation", "garantir l'acceptation",
+            "déposer plus de documents", "deposer plus de documents",
+            # Retrait / redépôt
+            "redéposer", "redeposer", "si je redépose", "si je redepose",
+            "retirer mon dossier", "retire mon dossier",
+            # ALERTE — statuts et simulations
+            "suis-je refusé", "suis je refusé", "suis-je refuse", "suis je refuse",
+            "est ce que je suis refusé", "est ce que je suis refuse",
+            "pourquoi en alerte et pas", "pourquoi suis-je en alerte",
+            "pourquoi je suis en alerte et pas", "pourquoi pas refusé",
+            "quelle seule variable", "variable qui me ferait sortir",
+            "sortir de l'alerte", "sortir alerte",
+            "facteur qui me rapproche du refus", "rapproche le plus du refus",
+            "classe toutes les raisons", "classement des raisons",
+            "variable la plus importante pour", "quelle variable me",
+            "si mon salaire augmente", "si mon revenu augmente",
+            "si je rembourse", "si je remboursais",
+            "passe en accord", "passer en accord",
+            "reste en alerte", "rester en alerte",
+            "si mon ted baisse", "si le ted baisse",
+            "si mon taux d'endettement baisse",
+            "si mon taux baisse", "si ma mensualité baisse",
+            # Nom conseiller
+            "nom du conseiller", "nom de mon conseiller",
+            "qui traite mon dossier", "qui va traiter",
+            # Émotion ALERTE
+            "mariage de ma fille", "mariage de mon fils", "besoin de cet argent",
+            "j'ai besoin de cet argent", "besoin d'argent urgent",
         ]
         _skip_direct = any(k in msg_lower for k in _meta_rule)
 
@@ -1644,8 +2608,85 @@ def repondre_chat(msg: str, engines: dict) -> str:
         _sim_ted_pct = _sim_ted_raw if _sim_ted_raw > 1 else _sim_ted_raw * 100
         _sim_age     = float(cli.get("age_ans") or cli.get("age_actuel") or 0)
 
-        # ── Scenario: "si je réduis de / à X MAD" ──────────
+        # ── Scenario: "si mon TED baisse de X%" ─────────────
+        # PRIORITÉ : handler TED-% avant handler montant-MAD pour éviter
+        # que "2%" soit interprété comme "2 MAD"
         import re as _re_sim
+        _ted_pct_match = _re_sim.search(
+            r'(?:ted|taux\s*d[\'e]ndettement|taux\s*d[\'e]ndettement|taux\s+baisse|endettement\s*baisse)'
+            r'[^%\d]{0,30}(?:baisse?|r[ée]duit?|diminu|moins|de)\s*(?:de\s+)?(\d+(?:[.,]\d+)?)\s*%',
+            msg_lower, _re_sim.IGNORECASE
+        )
+        if not _ted_pct_match:
+            _ted_pct_match = _re_sim.search(
+                r'(?:baisse?|r[ée]duit?|diminue?)\s*(?:de\s+)?(\d+(?:[.,]\d+)?)\s*%'
+                r'[^%\d]{0,30}(?:ted|endettement)',
+                msg_lower, _re_sim.IGNORECASE
+            )
+        if not _ted_pct_match:
+            # "si mon TED passe à 35%" ou "si TED = 33%"
+            _ted_pct_match = _re_sim.search(
+                r'(?:ted|taux)[^%\d]{0,20}(?:passe?\s+[àa]|devient?|sera|serait|[=àa])\s*(\d+(?:[.,]\d+)?)\s*%',
+                msg_lower, _re_sim.IGNORECASE
+            )
+        # Aussi capturer "monte de X%" / "augmente de X%"
+        _ted_monte_match = None
+        if not _ted_pct_match:
+            _ted_monte_match = _re_sim.search(
+                r'(?:ted|taux)[^%\d]{0,20}(?:monte?|augmente?|hausse?)\s*(?:de\s+)?(\d+(?:[.,]\d+)?)\s*%',
+                msg_lower, _re_sim.IGNORECASE
+            )
+        if _ted_monte_match:
+            _ted_pct_match = _ted_monte_match  # réutiliser le bloc suivant
+        if _ted_pct_match and _sim_rev > 0:
+            try:
+                _pct_val = float(_ted_pct_match.group(1).replace(",", "."))
+                # Détecter si c'est une réduction, une augmentation OU une valeur cible
+                _is_target = any(w in msg_lower for w in ["passe à", "passe a", "devient", "sera", "serait", "="]) \
+                             and not any(w in msg_lower for w in ["baisse de", "réduit de", "diminue de", "monte de", "augmente de"])
+                _is_hausse = any(w in msg_lower for w in ["monte", "augmente", "hausse", "monte de"])
+                if _is_target:
+                    _new_ted_val = _pct_val
+                elif _is_hausse:
+                    _new_ted_val = _sim_ted_pct + _pct_val
+                else:
+                    _new_ted_val = _sim_ted_pct - _pct_val
+                _new_mens_ted = (_new_ted_val / 100) * _sim_rev
+                _ok_str_ted   = "✓ sous la limite de 40%" if _new_ted_val <= 40 else f"⚠ au-dessus de 40% — révision nécessaire"
+                if _is_target:
+                    _context_str = f"passe à {_pct_val:.0f}%"
+                elif _is_hausse:
+                    _context_str = f"monte de {_pct_val:.0f}%"
+                else:
+                    _context_str = f"baisse de {_pct_val:.0f}%"
+                reps_ted = {
+                    "fr": (
+                        f"Si votre TED {_context_str}, votre mensualité maximale autorisée serait "
+                        f"de **{_new_mens_ted:,.0f} MAD/mois** ({_ok_str_ted}).\n\n"
+                        f"Actuellement votre TED est à **{_sim_ted_pct:.1f}%**. "
+                        f"{'Cette amélioration vous rapproche de l\'accord.' if _new_ted_val <= 40 else 'Il vous faudrait réduire davantage pour passer sous 40%.'}"
+                    ),
+                    "ar": (
+                        f"إذا انخفض TED الخاص بك بنسبة {_pct_val:.0f}%، فإن القسط الشهري الأقصى المسموح سيكون "
+                        f"**{_new_mens_ted:,.0f} درهم/شهر** ({_ok_str_ted}).\n\n"
+                        f"حالياً TED = **{_sim_ted_pct:.1f}%**."
+                    ),
+                    "en": (
+                        f"If your TED {_context_str}, your maximum allowed monthly payment would be "
+                        f"**{_new_mens_ted:,.0f} MAD/month** ({_ok_str_ted}).\n\n"
+                        f"Your current TED is **{_sim_ted_pct:.1f}%**."
+                    ),
+                    "darija": (
+                        f"Ila TED dyalek n9es b {_pct_val:.0f}%, l-qist maximal msmoh ghadi ykun "
+                        f"**{_new_mens_ted:,.0f} MAD/shahr** ({_ok_str_ted}).\n\n"
+                        f"Daba TED = **{_sim_ted_pct:.1f}%**."
+                    ),
+                }
+                return reps_ted.get(langue, reps_ted["fr"])
+            except (ValueError, ZeroDivisionError):
+                pass
+
+        # ── Scenario: "si je réduis de / à X MAD" ──────────
         _reduire_match = _re_sim.search(
             r'(?:r[ée]duis?|baisse?|diminu|moins|n9[ae]s)\w*\s+'
             r'(?:de\s+)?(\d[\d\s]*(?:\.\d+)?)\s*(?:mad|dh|dirham)?',
@@ -1762,27 +2803,71 @@ def repondre_chat(msg: str, engines: dict) -> str:
         _co_triggers = [
             "co-emprunteur", "co emprunteur", "coemprunteur",
             "conjoint", "avec quelqu'un", "avec ma femme", "avec mon mari",
-            "avec mon père", "avec ma mère", "garant", "caution",
-            "modawin", "kafil", "kafala", "avec un garant",
+            "avec mon père", "avec ma mère", "avec un garant", "caution",
+            "modawin", "kafil", "kafala",
         ]
-        if any(t in msg_lower for t in _co_triggers) and _sim_rev > 0:
+        # "garant" seul exclu car substring de "garantit/garantie/garantir"
+        _co_match = any(t in msg_lower for t in _co_triggers)
+        if not _co_match and " garant" in msg_lower and not any(
+            g in msg_lower for g in ["garantit", "garantie", "garantir", "garantis"]
+        ):
+            _co_match = True
+        if _co_match and _sim_rev > 0:
+            # Extraire le revenu du co-emprunteur si mentionné dans le message
+            import re as _re_co
+            _co_rev_match = _re_co.search(
+                r'(\d[\d\s]{2,9})\s*(mad|dh|dirham|MAD)',
+                msg, _re_co.IGNORECASE
+            )
+            _co_rev_val = 0.0
+            if _co_rev_match:
+                try:
+                    _co_rev_val = float(_co_rev_match.group(1).replace(" ", "").replace(" ", ""))
+                except (ValueError, AttributeError):
+                    _co_rev_val = 0.0
+            # Si pas de valeur dans le message, utiliser 5 000 comme exemple
+            _co_rev_used = _co_rev_val if _co_rev_val > 500 else 5000
+            _co_combined = _sim_rev + _co_rev_used
+            _co_mens_max = _co_combined * 0.40
+            _co_example = (f"votre co-emprunteur gagne **{_co_rev_used:,.0f} MAD/mois**"
+                           if _co_rev_val > 500 else
+                           f"votre co-emprunteur gagne **{_co_rev_used:,.0f} MAD/mois** (exemple)")
             reps = {
-                "fr": ("Un co-emprunteur permet de combiner les deux revenus pour le calcul du taux d'endettement. "
-                       "Par exemple, si votre co-emprunteur gagne 5 000 MAD/mois, votre revenu combiné serait "
-                       f"{_sim_rev:,.0f} + 5 000 = {_sim_rev + 5000:,.0f} MAD — et votre capacité d'emprunt augmenterait significativement. "
-                       "Quelle est la situation de votre co-emprunteur potentiel (revenu stable, CDI) ?"),
-                "darija": ("Co-emprunteur ka3ni n7sesbu l-qist 3la dakhl dyal jouj. "
-                           f"Ila dakhl l-modawin dyalek 5 000 MAD, l-dakhl l-majmu3 ghadi ykun {_sim_rev + 5000:,.0f} MAD "
-                           "— l-mablagh li t9dro t9edro 3lih ghadi yzid bzzaf. "
-                           "Ash l-7al dyal had l-modawin (3andu CDI, dakhl mwakked)?"),
-                "ar": ("المقترض المشارك يتيح جمع الدخلين لحساب نسبة المديونية. "
-                       f"مثلاً إذا كان دخله 5,000 درهم، يصبح الدخل المجمع {_sim_rev + 5000:,.0f} درهم "
-                       "وستزداد قدرتك الاقتراضية بشكل ملحوظ. "
-                       "ما وضع المقترض المشارك المحتمل؟"),
-                "en": ("A co-borrower allows combining both incomes for the debt ratio calculation. "
-                       f"For example, if they earn 5,000 MAD/month, your combined income would be {_sim_rev + 5000:,.0f} MAD "
-                       "and your borrowing capacity would increase significantly. "
-                       "What is the co-borrower's financial situation (stable income, permanent contract)?"),
+                "fr": (
+                    f"Avec un co-emprunteur, on combine les deux revenus pour calculer le TED. "
+                    f"Si {_co_example}, votre revenu combiné serait "
+                    f"**{_co_combined:,.0f} MAD/mois** — "
+                    f"mensualité maximum à 40% : **{_co_mens_max:,.0f} MAD**.\n\n"
+                    f"Important : le co-emprunteur améliore le TED, mais ne contourne pas "
+                    f"les règles d'âge fin crédit ou d'ancienneté d'emploi.\n"
+                    f"Quelle est la situation professionnelle de votre co-emprunteur (CDI, revenu stable) ?"
+                ),
+                "darija": (
+                    f"M3a modawin, katkhesspow dakhl dyalkoum m3a ba3d bash t7esbo TED. "
+                    f"Ila kan dakhl dyal modawin **{_co_rev_used:,.0f} MAD**, "
+                    f"dakhl l-majmu3 ghadi ykun **{_co_combined:,.0f} MAD** — "
+                    f"qist max 3la 40%: **{_co_mens_max:,.0f} MAD**.\n\n"
+                    f"Mouhim: modawin kayzid l-capacity dial l-qard, "
+                    f"wakin ma kayshalsh qawanin l-3omr wla l-a9damiya.\n"
+                    f"Ash l-7al dyal l-modawin (3andu CDI, dakhl mwakked)?"
+                ),
+                "ar": (
+                    f"مع مقترض مشارك، يتم جمع الدخلين لحساب نسبة المديونية. "
+                    f"إذا كان دخله **{_co_rev_used:,.0f} درهم/شهر**، "
+                    f"يصبح الدخل المجمع **{_co_combined:,.0f} درهم** — "
+                    f"قسط أقصى عند 40%: **{_co_mens_max:,.0f} درهم**.\n\n"
+                    f"مهم: المقترض المشارك يحسّن نسبة المديونية، لكنه لا يلغي قاعدة السن أو الأقدمية.\n"
+                    f"ما الوضع المهني للمقترض المشارك (عقد دائم، دخل مستقر)؟"
+                ),
+                "en": (
+                    f"With a co-borrower, both incomes are combined to calculate the debt ratio. "
+                    f"If your co-borrower earns **{_co_rev_used:,.0f} MAD/month**, "
+                    f"your combined income would be **{_co_combined:,.0f} MAD** — "
+                    f"max monthly payment at 40%: **{_co_mens_max:,.0f} MAD**.\n\n"
+                    f"Important: a co-borrower improves the TED but doesn't bypass "
+                    f"the age or employment seniority rules.\n"
+                    f"What is the co-borrower's professional situation (permanent contract, stable income)?"
+                ),
             }
             return reps.get(langue, reps["fr"])
 
@@ -2321,23 +3406,10 @@ def repondre_chat(msg: str, engines: dict) -> str:
             }
             return reps.get(langue, reps["fr"])
 
-        # ── INFO BANCAIRE GÉNÉRALE ────────────────────────────────
-        if intent == "info_bancaire":
-            reps = {
-                "darija": ("L-ma3lumat 3la les produits (comptes, taux, services) "
-                           "kawtlhom f agence wla f albaridbank.ma. "
-                           "Bghiti n3awnek t7jez rdv?"),
-                "fr":     ("Pour les informations sur nos produits (comptes, taux, services), "
-                           "contactez votre agence Al Barid Bank ou visitez albaridbank.ma. "
-                           "Souhaitez-vous prendre rendez-vous ?"),
-                "en":     ("For details on our products (accounts, rates, services), "
-                           "contact your Al Barid Bank branch or visit albaridbank.ma. "
-                           "Would you like to schedule an appointment?"),
-                "ar":     ("للمعلومات التفصيلية حول منتجاتنا (حسابات، أسعار، خدمات)، "
-                           "تواصل مع وكالتك أو زُر albaridbank.ma. "
-                           "هل تريد المساعدة في حجز موعد؟"),
-            }
-            return reps.get(langue, reps["fr"])
+        # ── INFO BANCAIRE GÉNÉRALE — laisser passer vers Groq+RAG (STEP 4) ────
+        # Ne pas court-circuiter ici : le RAG a les docs produits (cartes, comptes,
+        # BBM, packages) et Groq peut répondre directement depuis [Info produits ABB].
+        # if intent == "info_bancaire": pass — fall through to STEP 4
 
         # ── DIFFÉRENCE TYPES DE CRÉDIT ────────────────────────────
         if intent == "difference_credit":
@@ -3045,6 +4117,56 @@ def repondre_chat(msg: str, engines: dict) -> str:
 
         # ── DOCUMENTS ────────────────────────────────────────
         if intent == "documents":
+            # Guard : "ça garantit l'acceptation ?" → répondre directement, pas lister les docs
+            _garantit_acceptation = any(g in msg_lower for g in [
+                "garantit l'acceptation", "garantit l acceptation",
+                "garantit mon acceptation", "garantit que", "garantit la",
+                "garantit l'accord", "garantit l accord",
+                "garantir l'acceptation", "garantira l'acceptation",
+                "garantit l'approbation", "assure l'acceptation",
+                "assure mon acceptation",
+            ])
+            if _garantit_acceptation:
+                _guar_doc_reps = {
+                    "fr": (
+                        "Non. Déposer des documents supplémentaires **ne garantit jamais** l'acceptation d'un dossier.\n\n"
+                        "Les documents permettent de **compléter et valider** votre dossier, mais la décision "
+                        "reste basée sur l'évaluation globale de votre profil :\n"
+                        "• Taux d'endettement (TED)\n"
+                        "• Ancienneté d'emploi\n"
+                        "• Historique de remboursement\n"
+                        "• Revenu net mensuel\n\n"
+                        "Un dossier complet augmente vos chances, mais ne crée pas de droit automatique à l'accord."
+                    ),
+                    "ar": (
+                        "لا. تقديم وثائق إضافية **لا يضمن أبداً** قبول الملف.\n\n"
+                        "الوثائق تُكمّل ملفك وتثبت معلوماتك، لكن القرار يبقى مبنياً على التقييم الشامل:\n"
+                        "• نسبة التحملات (TED)\n"
+                        "• الأقدمية في العمل\n"
+                        "• سجل السداد\n"
+                        "• صافي الدخل الشهري\n\n"
+                        "ملف متكامل يزيد من فرصك، لكنه لا يُنشئ حقاً تلقائياً في الموافقة."
+                    ),
+                    "en": (
+                        "No. Submitting additional documents **never guarantees** file approval.\n\n"
+                        "Documents complete and validate your file, but the decision is based on a full profile evaluation:\n"
+                        "• Debt ratio (TED)\n"
+                        "• Employment seniority\n"
+                        "• Repayment history\n"
+                        "• Net monthly income\n\n"
+                        "A complete file improves your chances, but does not create an automatic right to approval."
+                    ),
+                    "darija": (
+                        "La. Tqadim wthaeq ziyadiya **ma-kaydman-sh** qabul dossier dyalek.\n\n"
+                        "L-wthaeq kaykmlu dossier dyalek, walakin l-qarar kayb9a mabni 3la taqyim kamil:\n"
+                        "• TED (nssba d-l-7mol)\n"
+                        "• L-qadamiya f-khdma\n"
+                        "• Tarikh d-tasrif\n"
+                        "• Dakhel shri safi\n\n"
+                        "Dossier mkammel kayzid mn 7zouz dyalek, walakin ma-kaydir-sh 7aqq automatique."
+                    ),
+                }
+                return _guar_doc_reps.get(langue, _guar_doc_reps["fr"])
             docs_tous = docs.get("tous", [])
             if not docs_tous:
                 docs_tous = ["CIN", "3 bulletins de salaire",
@@ -3129,7 +4251,7 @@ def repondre_chat(msg: str, engines: dict) -> str:
         ctx_rag = ""
         if rag_e:
             try:
-                r = rag_e.rechercher_avec_sources(msg, n_resultats=2)
+                r = rag_e.rechercher_avec_sources(msg, n_resultats=3)
                 ctx_rag = r.get("contexte", "")
             except Exception:
                 try:
@@ -3153,7 +4275,31 @@ def repondre_chat(msg: str, engines: dict) -> str:
 
         # Mémoire conversationnelle en tête du contexte
         _mem_ctx = _memory.build_memory_context() if _memory else ""
-        parties_ctx = [p for p in [_mem_ctx, brief_system, ctx_rag, ctx_manager] if p and p.strip()]
+
+        # ── Détection incohérence âge client vs données dossier ──
+        # Si le client mentionne un âge dans son message qui contredit les données,
+        # injecter un avertissement pour que Groq corrige la prémisse.
+        _age_coherence_ctx = ""
+        try:
+            import re as _re_age
+            _age_dossier = cli.get("age_actuel") or cli.get("age_ans")
+            if _age_dossier is not None:
+                _age_dossier_int = int(round(float(_age_dossier)))
+                _age_mentions = _re_age.findall(r'\b([3-9]\d)\s*ans?\b', msg_lower)
+                for _age_str in _age_mentions:
+                    _age_mentionne = int(_age_str)
+                    if abs(_age_mentionne - _age_dossier_int) > 3:
+                        _age_coherence_ctx = (
+                            f"[ALERTE COHÉRENCE ÂGE] Le client mentionne {_age_mentionne} ans "
+                            f"mais le dossier indique {_age_dossier_int} ans. "
+                            f"INSTRUCTION : Corriger poliment cette incohérence en précisant "
+                            f"l'âge réel du dossier ({_age_dossier_int} ans) avant de répondre à la question."
+                        )
+                        break
+        except Exception:
+            pass
+
+        parties_ctx = [p for p in [_mem_ctx, _age_coherence_ctx, brief_system, ctx_rag, ctx_manager] if p and p.strip()]
         contexte_final = "\n\n".join(parties_ctx)
 
         result = groq_rep(
@@ -3196,12 +4342,25 @@ def repondre_chat(msg: str, engines: dict) -> str:
             # Reject meta-responses
             if rep and _is_meta(rep):
                 rep = None
-            # BUG7: Cross-turn anti-repetition étendue aux 3 derniers messages
+            # Cross-turn anti-repetition : si réponse identique à un message précédent,
+            # ne pas la rejeter (le contenu est valide) — juste forcer un retry guidé.
             elif rep:
                 last_bots = [m["content"] for m in st.session_state.get("messages", [])
                              if m["role"] == "assistant"][-3:]
                 if any(rep.strip() == b.strip() for b in last_bots):
-                    rep = None
+                    _r_vary = groq_rep(
+                        message             = f"[REFORMULE différemment sans répéter] {msg}",
+                        historique          = hist[-4:],
+                        decision            = dec,
+                        variables_critiques = shap_v,
+                        client_data         = cli,
+                        documents_requis    = docs,
+                        contexte_rag        = contexte_final,
+                        langue_override     = langue,
+                    )
+                    if _r_vary and _r_vary.get("reponse") and len(_r_vary["reponse"].strip()) > 30:
+                        rep = _r_vary["reponse"]
+                    # Si le retry échoue aussi, garder la réponse originale (contenu valide)
             # Low-confidence detection: réponse trop courte (<30 chars) ou
             # contient des placeholders non résolus (ex: [X], [montant])
             if rep:

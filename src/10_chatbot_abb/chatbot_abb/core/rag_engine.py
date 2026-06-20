@@ -7,6 +7,7 @@ ChromaDB + sentence-transformers multilingue FR/AR/Darija/EN
 
 import os
 import re
+import hashlib
 
 try:
     import chromadb
@@ -107,6 +108,17 @@ PD-PIT est probabilité de défaut à court terme.
 PD-TTC est probabilité de défaut sur tout le cycle économique.
 Note BBB signifie très bon profil. Note B- signifie risque plus élevé.
 """,
+    'chequier_info': """
+Chéquier Al Barid Bank :
+Conditions pour obtenir un chéquier : posséder un compte chèque actif, dossier bancaire conforme, absence d'interdiction bancaire liée aux chèques.
+Pièces à fournir : CIN valide, demande chéquier, signature spécimen.
+Procédure : ouvrir un compte chèque, demander le chéquier en agence, validation bancaire, fabrication, retrait en agence.
+Délivrance chéquier : généralement gratuite selon la formule bancaire.
+Types de chèques : chèque ordinaire, chèque barré (encaissement uniquement sur compte bancaire), chèque certifié (montant garanti temporairement).
+En cas de perte ou vol du chéquier : faire opposition immédiatement via BBM ou en agence ou au 0800 00 11 00.
+Chèque sans provision : peut entraîner incidents bancaires et sanctions réglementaires.
+Commander un chéquier : se rendre en agence Al Barid Bank avec CIN et signature spécimen.
+""",
 }
 
 
@@ -115,8 +127,10 @@ def nettoyer_markdown(texte: str) -> str:
     Supprime les balises Markdown pour obtenir du texte pur.
     Meilleur pour les embeddings ChromaDB.
     """
-    # Supprimer les titres ##
-    texte = re.sub(r'^#{1,6}\s+', '', texte, flags=re.MULTILINE)
+    # Supprimer les titres H1 (titre du document) complètement — jamais utiles dans un chunk
+    texte = re.sub(r'^#\s+.+$', '', texte, flags=re.MULTILINE)
+    # Supprimer le préfixe ## des titres H2-H6 (garder le texte pour la recherche sémantique)
+    texte = re.sub(r'^#{2,6}\s+', '', texte, flags=re.MULTILINE)
     # Supprimer le gras **texte**
     texte = re.sub(r'\*\*(.*?)\*\*', r'\1', texte)
     # Supprimer l'italique *texte*
@@ -192,7 +206,7 @@ class RAGEngine:
     def _indexer_fichiers(self):
         """
         Indexe tous les fichiers .txt et .md du dossier rag_docs/.
-        Nettoie automatiquement le markdown.
+        Détecte les fichiers modifiés via hash MD5 et les réindexe automatiquement.
         """
         if not self.collection or not os.path.exists(self.docs_dir):
             return
@@ -218,27 +232,47 @@ class RAGEngine:
                 if len(contenu.strip()) < 50:
                     continue
 
+                # Hash du contenu actuel pour détecter les modifications
+                content_hash = hashlib.md5(contenu.encode('utf-8')).hexdigest()[:12]
+                first_chunk_id = f"file_{fname}_0"
+
+                # Vérifier si le fichier a changé depuis la dernière indexation
+                needs_reindex = True
+                try:
+                    existing = self.collection.get(ids=[first_chunk_id])
+                    if existing['ids']:
+                        stored_hash = existing['metadatas'][0].get('content_hash', '')
+                        if stored_hash == content_hash:
+                            needs_reindex = False  # Fichier inchangé — skip
+                except Exception:
+                    pass
+
+                if not needs_reindex:
+                    continue
+
+                # Supprimer les anciens chunks si le fichier a changé
+                try:
+                    old = self.collection.get(where={'source': fname})
+                    if old['ids']:
+                        self.collection.delete(ids=old['ids'])
+                        print(f"  [RAG] Réindexation : {fname} (contenu modifié)")
+                except Exception:
+                    pass
+
                 chunks = self._chunker(contenu, taille=300)
                 docs, ids, metas = [], [], []
+                topic = fname.replace('.md','').replace('.txt','').split('_')[0]
 
                 for i, chunk in enumerate(chunks):
-                    doc_id = f"file_{fname}_{i}"
-                    try:
-                        existing = self.collection.get(ids=[doc_id])
-                        if existing['ids']:
-                            continue
-                    except Exception:
-                        pass
-                    # Déduire le topic depuis le nom du fichier
-                    topic = fname.replace('.md','').replace('.txt','').split('_')[0]
                     docs.append(chunk)
-                    ids.append(doc_id)
+                    ids.append(f"file_{fname}_{i}")
                     metas.append({
-                        'source':   fname,
-                        'type':     ext.replace('.',''),
-                        'language': 'fr',
-                        'bank':     'al_barid_bank',
-                        'topic':    topic,
+                        'source':       fname,
+                        'type':         ext.replace('.',''),
+                        'language':     'fr',
+                        'bank':         'al_barid_bank',
+                        'topic':        topic,
+                        'content_hash': content_hash,
                     })
 
                 if docs:
@@ -302,8 +336,8 @@ class RAGEngine:
                     # 2 = très loin
                     similarity = max(0, 1 - dist / 2)
 
-                    # Filtre plus strict
-                    if similarity >= 0.60:
+                    # Seuil abaissé à 0.40 pour les requêtes informelles (darija, typos, abréviations)
+                    if similarity >= 0.40:
                         scored.append((
                             similarity,
                             doc,
@@ -353,11 +387,16 @@ class RAGEngine:
                 scored = []
                 for doc, meta, dist in zip(docs, metas, distances):
                     score = max(0, 1 - dist / 2)
-                    if score >= 0.60:
+                    if score >= 0.40:
                         scored.append((score, doc, meta.get('source', '')))
 
                 scored.sort(key=lambda x: x[0], reverse=True)
                 top3 = scored[:3]
+
+                # Keyword fallback si aucun résultat vectoriel ne dépasse le seuil
+                if not top3:
+                    ctx = self._recherche_keywords(question)
+                    return {'contexte': ctx, 'sources': [], 'confidence': 0.3, 'low_conf': True}
 
                 contexte = '\n\n---\n\n'.join(
                     f"[Source: {src}]\n{doc}" for _, doc, src in top3
@@ -369,7 +408,7 @@ class RAGEngine:
                     'contexte':   contexte,
                     'sources':    sources,
                     'confidence': confidence,
-                    'low_conf':   confidence < 0.45,
+                    'low_conf':   confidence < 0.40,
                 }
             except Exception:
                 pass
@@ -378,9 +417,12 @@ class RAGEngine:
         return {'contexte': ctx, 'sources': [], 'confidence': 0.3, 'low_conf': True}
 
     def _recherche_keywords(self, question: str) -> str:
-        """Fallback recherche par mots-clés si ChromaDB indisponible."""
+        """Fallback recherche par mots-clés si ChromaDB indisponible ou score trop faible."""
         q = question.lower()
         mapping = {
+            ('chequier', 'chéquier', 'chèque', 'cheque', 'carnet cheque', 'carnet chèque',
+             'opposition chèque', 'opposition cheque', 'chèque sans provision',
+             'commander chequier', 'commander chéquier'): 'chequier_info',
             ('taux', 'endettement', 'règle', 'bam', 'limite', 'plafond'): 'regles_bam',
             ('immobilier', 'barid sakane', 'hypothèque', 'logement'): 'produits_immo',
             ('consommation', 'personnel', 'conso', 'salaflik'): 'produits_conso',
