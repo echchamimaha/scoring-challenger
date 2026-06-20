@@ -44,53 +44,370 @@ PHRASES_INTERDITES = [
 ]
 
 # ── Agences mock ──────────────────────────────────────────────
+# Chaque agence a : nom, ville (clé de lookup), quartier, adresse, tel, horaires
 AGENCES = [
+    # ── Casablanca ──────────────────────────────────────────
     {
-        "nom":        "Agence Belvedère",
-        "quartier":   "belvedere",
-        "adresse":    "47 Boulevard Brahim Roudani, Casablanca",
-        "tel":        "0522-48-XX-XX",
-        "horaires":   "Lun–Ven 08h30–16h30 / Sam 09h–12h",
-        "conseiller": "Karim Benali",
-        "google_maps":"https://maps.app.goo.gl/belvedere",
+        "nom":      "Agence Belvedère",
+        "ville":    "casablanca",
+        "quartier": "belvedere",
+        "adresse":  "47 Boulevard Brahim Roudani, Casablanca",
+        "tel":      "0522-48-XX-XX",
+        "horaires": "Lun–Ven 08h30–16h30 / Sam 09h–12h",
     },
     {
-        "nom":        "Agence Maârif",
-        "quartier":   "maarif",
-        "adresse":    "12 Rue Mustapha El Maâni, Casablanca",
-        "tel":        "0522-23-XX-XX",
-        "horaires":   "Lun–Ven 08h30–16h30 / Sam 09h–12h",
-        "conseiller": "Sara Alaoui",
-        "google_maps":"https://maps.app.goo.gl/maarif",
+        "nom":      "Agence Maârif",
+        "ville":    "casablanca",
+        "quartier": "maarif",
+        "adresse":  "12 Rue Mustapha El Maâni, Casablanca",
+        "tel":      "0522-23-XX-XX",
+        "horaires": "Lun–Ven 08h30–16h30 / Sam 09h–12h",
     },
     {
-        "nom":        "Agence Ain Sebaâ",
-        "quartier":   "ain sebaa",
-        "adresse":    "123 Boulevard Zerktouni, Ain Sebaâ, Casablanca",
-        "tel":        "0522-35-XX-XX",
-        "horaires":   "Lun–Ven 08h30–16h30",
-        "conseiller": "Mehdi Tazi",
-        "google_maps":"https://maps.app.goo.gl/ainsebaa",
+        "nom":      "Agence Ain Sebaâ",
+        "ville":    "casablanca",
+        "quartier": "ain sebaa",
+        "adresse":  "123 Boulevard Zerktouni, Ain Sebaâ, Casablanca",
+        "tel":      "0522-35-XX-XX",
+        "horaires": "Lun–Ven 08h30–16h30",
     },
     {
-        "nom":        "Agence Hay Hassani",
-        "quartier":   "hay hassani",
-        "adresse":    "88 Avenue Lalla Yacout, Hay Hassani, Casablanca",
-        "tel":        "0522-41-XX-XX",
-        "horaires":   "Lun–Ven 08h30–16h30",
-        "conseiller": "Nadia Benkirane",
-        "google_maps":"https://maps.app.goo.gl/hayhassani",
+        "nom":      "Agence Hay Hassani",
+        "ville":    "casablanca",
+        "quartier": "hay hassani",
+        "adresse":  "88 Avenue Lalla Yacout, Hay Hassani, Casablanca",
+        "tel":      "0522-41-XX-XX",
+        "horaires": "Lun–Ven 08h30–16h30",
+    },
+    # ── Rabat / Salé ────────────────────────────────────────
+    {
+        "nom":      "Agence Agdal",
+        "ville":    "rabat",
+        "quartier": "agdal",
+        "adresse":  "5 Avenue Fal Ould Oumeir, Agdal, Rabat",
+        "tel":      "0537-67-XX-XX",
+        "horaires": "Lun–Ven 08h30–16h30 / Sam 09h–12h",
     },
     {
-        "nom":        "Agence Agdal",
-        "quartier":   "agdal",
-        "adresse":    "5 Avenue Fal Ould Oumeir, Agdal, Rabat",
-        "tel":        "0537-67-XX-XX",
-        "horaires":   "Lun–Ven 08h30–16h30 / Sam 09h–12h",
-        "conseiller": "Fatima Bennani",
-        "google_maps":"https://maps.app.goo.gl/agdal",
+        "nom":      "Agence Hay Riad",
+        "ville":    "rabat",
+        "quartier": "hay riad",
+        "adresse":  "Avenue Annakhil, Hay Riad, Rabat",
+        "tel":      "0537-71-XX-XX",
+        "horaires": "Lun–Ven 08h30–16h30",
+    },
+    {
+        "nom":      "Agence Salé Centre",
+        "ville":    "sale",
+        "quartier": "sale centre",
+        "adresse":  "Boulevard Mohammed V, Salé",
+        "tel":      "0537-85-XX-XX",
+        "horaires": "Lun–Ven 08h30–16h30",
+    },
+    # ── Marrakech ───────────────────────────────────────────
+    {
+        "nom":      "Agence Guéliz",
+        "ville":    "marrakech",
+        "quartier": "gueliz",
+        "adresse":  "Avenue Mohammed V, Guéliz, Marrakech",
+        "tel":      "0524-43-XX-XX",
+        "horaires": "Lun–Ven 08h30–16h30 / Sam 09h–12h",
+    },
+    {
+        "nom":      "Agence Médina Marrakech",
+        "ville":    "marrakech",
+        "quartier": "medina marrakech",
+        "adresse":  "Rue Bab Doukkala, Médina, Marrakech",
+        "tel":      "0524-38-XX-XX",
+        "horaires": "Lun–Ven 08h30–16h30",
+    },
+    # ── Tanger ──────────────────────────────────────────────
+    {
+        "nom":      "Agence Tanger Centre",
+        "ville":    "tanger",
+        "quartier": "tanger centre",
+        "adresse":  "Boulevard Mohammed V, Tanger",
+        "tel":      "0539-33-XX-XX",
+        "horaires": "Lun–Ven 08h30–16h30 / Sam 09h–12h",
+    },
+    {
+        "nom":      "Agence Tanger Malabata",
+        "ville":    "tanger",
+        "quartier": "malabata",
+        "adresse":  "Résidence Malabata, Tanger",
+        "tel":      "0539-37-XX-XX",
+        "horaires": "Lun–Ven 08h30–16h30",
+    },
+    # ── Fès ─────────────────────────────────────────────────
+    {
+        "nom":      "Agence Fès Ville Nouvelle",
+        "ville":    "fes",
+        "quartier": "ville nouvelle fes",
+        "adresse":  "Avenue Hassan II, Fès",
+        "tel":      "0535-62-XX-XX",
+        "horaires": "Lun–Ven 08h30–16h30 / Sam 09h–12h",
+    },
+    {
+        "nom":      "Agence Fès Atlas",
+        "ville":    "fes",
+        "quartier": "atlas fes",
+        "adresse":  "Boulevard Atlas, Fès",
+        "tel":      "0535-64-XX-XX",
+        "horaires": "Lun–Ven 08h30–16h30",
+    },
+    # ── Agadir ──────────────────────────────────────────────
+    {
+        "nom":      "Agence Agadir Talborjt",
+        "ville":    "agadir",
+        "quartier": "talborjt",
+        "adresse":  "Avenue du Prince Héritier, Talborjt, Agadir",
+        "tel":      "0528-82-XX-XX",
+        "horaires": "Lun–Ven 08h30–16h30 / Sam 09h–12h",
+    },
+    {
+        "nom":      "Agence Agadir Centre",
+        "ville":    "agadir",
+        "quartier": "agadir centre",
+        "adresse":  "Avenue Hassan II, Agadir",
+        "tel":      "0528-84-XX-XX",
+        "horaires": "Lun–Ven 08h30–16h30",
+    },
+    # ── Meknès ──────────────────────────────────────────────
+    {
+        "nom":      "Agence Meknès Hamria",
+        "ville":    "meknes",
+        "quartier": "hamria",
+        "adresse":  "Avenue des FAR, Hamria, Meknès",
+        "tel":      "0535-52-XX-XX",
+        "horaires": "Lun–Ven 08h30–16h30 / Sam 09h–12h",
+    },
+    # ── Oujda ───────────────────────────────────────────────
+    {
+        "nom":      "Agence Oujda Centre",
+        "ville":    "oujda",
+        "quartier": "oujda centre",
+        "adresse":  "Boulevard Mohammed V, Oujda",
+        "tel":      "0536-68-XX-XX",
+        "horaires": "Lun–Ven 08h30–16h30 / Sam 09h–12h",
+    },
+    # ── Tétouan ─────────────────────────────────────────────
+    {
+        "nom":      "Agence Tétouan Centre",
+        "ville":    "tetouan",
+        "quartier": "tetouan centre",
+        "adresse":  "Avenue Mohammed V, Tétouan",
+        "tel":      "0539-96-XX-XX",
+        "horaires": "Lun–Ven 08h30–16h30",
+    },
+    # ── Kénitra ─────────────────────────────────────────────
+    {
+        "nom":      "Agence Kénitra Centre",
+        "ville":    "kenitra",
+        "quartier": "kenitra centre",
+        "adresse":  "Avenue Mohammed V, Kénitra",
+        "tel":      "0537-37-XX-XX",
+        "horaires": "Lun–Ven 08h30–16h30",
+    },
+    # ── El Jadida ───────────────────────────────────────────
+    {
+        "nom":      "Agence El Jadida",
+        "ville":    "el jadida",
+        "quartier": "el jadida centre",
+        "adresse":  "Boulevard Mohammed V, El Jadida",
+        "tel":      "0523-34-XX-XX",
+        "horaires": "Lun–Ven 08h30–16h30",
+    },
+    # ── Safi ────────────────────────────────────────────────
+    {
+        "nom":      "Agence Safi Centre",
+        "ville":    "safi",
+        "quartier": "safi centre",
+        "adresse":  "Avenue de la République, Safi",
+        "tel":      "0524-62-XX-XX",
+        "horaires": "Lun–Ven 08h30–16h30",
+    },
+    # ── Béni Mellal ─────────────────────────────────────────
+    {
+        "nom":      "Agence Béni Mellal",
+        "ville":    "beni mellal",
+        "quartier": "beni mellal centre",
+        "adresse":  "Avenue Hassan II, Béni Mellal",
+        "tel":      "0523-48-XX-XX",
+        "horaires": "Lun–Ven 08h30–16h30",
+    },
+    # ── Laâyoune ────────────────────────────────────────────
+    {
+        "nom":      "Agence Laâyoune",
+        "ville":    "laayoune",
+        "quartier": "laayoune centre",
+        "adresse":  "Avenue de la Marine, Laâyoune",
+        "tel":      "0528-99-XX-XX",
+        "horaires": "Lun–Ven 08h30–16h30",
+    },
+    # ── Nador ───────────────────────────────────────────────
+    {
+        "nom":      "Agence Nador Centre",
+        "ville":    "nador",
+        "quartier": "nador centre",
+        "adresse":  "Avenue Youssef Ibn Tachfine, Nador",
+        "tel":      "0536-60-XX-XX",
+        "horaires": "Lun–Ven 08h30–16h30",
+    },
+    # ── Tantan ──────────────────────────────────────────────
+    {
+        "nom":      "Agence Tantan",
+        "ville":    "tantan",
+        "quartier": "tantan centre",
+        "adresse":  "Avenue Mohammed V, Tantan",
+        "tel":      "0528-87-XX-XX",
+        "horaires": "Lun–Ven 08h30–16h30",
+    },
+    # ── Mohammedia ──────────────────────────────────────────
+    {
+        "nom":      "Agence Mohammedia",
+        "ville":    "mohammedia",
+        "quartier": "mohammedia centre",
+        "adresse":  "Boulevard Moulay Youssef, Mohammedia",
+        "tel":      "0523-32-XX-XX",
+        "horaires": "Lun–Ven 08h30–16h30",
+    },
+    # ── Settat ──────────────────────────────────────────────
+    {
+        "nom":      "Agence Settat",
+        "ville":    "settat",
+        "quartier": "settat centre",
+        "adresse":  "Avenue Hassan II, Settat",
+        "tel":      "0523-40-XX-XX",
+        "horaires": "Lun–Ven 08h30–16h30",
+    },
+    # ── Taza ────────────────────────────────────────────────
+    {
+        "nom":      "Agence Taza",
+        "ville":    "taza",
+        "quartier": "taza centre",
+        "adresse":  "Avenue Mohammed V, Taza",
+        "tel":      "0535-67-XX-XX",
+        "horaires": "Lun–Ven 08h30–16h30",
+    },
+    # ── Khouribga ───────────────────────────────────────────
+    {
+        "nom":      "Agence Khouribga",
+        "ville":    "khouribga",
+        "quartier": "khouribga centre",
+        "adresse":  "Avenue Hassan II, Khouribga",
+        "tel":      "0523-49-XX-XX",
+        "horaires": "Lun–Ven 08h30–16h30",
+    },
+    # ── Dakhla ──────────────────────────────────────────────
+    {
+        "nom":      "Agence Dakhla",
+        "ville":    "dakhla",
+        "quartier": "dakhla centre",
+        "adresse":  "Avenue de la Marine, Dakhla",
+        "tel":      "0528-98-XX-XX",
+        "horaires": "Lun–Ven 08h30–16h30",
+    },
+    # ── Errachidia ──────────────────────────────────────────
+    {
+        "nom":      "Agence Errachidia",
+        "ville":    "errachidia",
+        "quartier": "errachidia centre",
+        "adresse":  "Avenue Mohammed V, Errachidia",
+        "tel":      "0535-57-XX-XX",
+        "horaires": "Lun–Ven 08h30–16h30",
+    },
+    # ── Ouarzazate ──────────────────────────────────────────
+    {
+        "nom":      "Agence Ouarzazate",
+        "ville":    "ouarzazate",
+        "quartier": "ouarzazate centre",
+        "adresse":  "Avenue Mohammed V, Ouarzazate",
+        "tel":      "0524-88-XX-XX",
+        "horaires": "Lun–Ven 08h30–16h30",
+    },
+    # ── Ifrane / Azrou ──────────────────────────────────────
+    {
+        "nom":      "Agence Ifrane",
+        "ville":    "ifrane",
+        "quartier": "ifrane centre",
+        "adresse":  "Avenue Mohammed V, Ifrane",
+        "tel":      "0535-56-XX-XX",
+        "horaires": "Lun–Ven 08h30–16h30",
     },
 ]
+
+# Toutes les villes couvertes + alias → clé normalisée
+_VILLE_ALIASES: dict[str, str] = {
+    # Casablanca
+    "casablanca": "casablanca", "casa": "casablanca", "dar bida": "casablanca",
+    "bida": "casablanca", "anfa": "casablanca", "sidi bernoussi": "casablanca",
+    # Rabat
+    "rabat": "rabat", "souissi": "rabat", "yaacoub mansour": "rabat",
+    "ocean": "rabat", "hassan": "rabat",
+    # Salé
+    "sale": "sale", "sale tabriquet": "sale", "hay salam sale": "sale",
+    # Marrakech
+    "marrakech": "marrakech", "marrakesh": "marrakech", "hivernage": "marrakech",
+    "gueliz": "marrakech", "menara": "marrakech", "targa": "marrakech",
+    # Tanger
+    "tanger": "tanger", "tangier": "tanger", "tanja": "tanger",
+    "malabata": "tanger", "bni makada": "tanger", "iberia": "tanger",
+    # Fès
+    "fes": "fes", "fez": "fes", "fas": "fes", "fès": "fes",
+    "sais": "fes", "narjiss fes": "fes",
+    # Agadir
+    "agadir": "agadir", "inzegane": "agadir", "ait melloul": "agadir",
+    "talborjt": "agadir", "founty": "agadir",
+    # Meknès
+    "meknes": "meknes", "meknès": "meknes", "miknes": "meknes",
+    "hamria": "meknes", "ismailia": "meknes",
+    # Oujda
+    "oujda": "oujda", "nador oujda": "oujda",
+    # Tétouan
+    "tetouan": "tetouan", "tetuan": "tetouan", "tétouan": "tetouan",
+    "m diq": "tetouan", "martil": "tetouan",
+    # Kénitra
+    "kenitra": "kenitra", "kénitra": "kenitra",
+    # El Jadida
+    "el jadida": "el jadida", "eljadida": "el jadida", "mazagan": "el jadida",
+    # Safi
+    "safi": "safi", "asfi": "safi",
+    # Béni Mellal
+    "beni mellal": "beni mellal", "benimelal": "beni mellal",
+    "beni melal": "beni mellal", "bm": "beni mellal",
+    # Laâyoune
+    "laayoune": "laayoune", "laayoune": "laayoune", "el aaiun": "laayoune",
+    # Nador
+    "nador": "nador",
+    # Tantan
+    "tantan": "tantan",
+    # Mohammedia
+    "mohammedia": "mohammedia",
+    # Settat
+    "settat": "settat",
+    # Taza
+    "taza": "taza",
+    # Khouribga
+    "khouribga": "khouribga", "khouribga": "khouribga",
+    # Dakhla
+    "dakhla": "dakhla",
+    # Errachidia
+    "errachidia": "errachidia", "rissani": "errachidia",
+    # Ouarzazate
+    "ouarzazate": "ouarzazate", "warzazat": "ouarzazate",
+    # Ifrane
+    "ifrane": "ifrane", "azrou": "ifrane",
+}
+
+# Fallback si ville inconnue → centre de contact
+_AGENCE_FALLBACK = {
+    "nom":      "Centre de Contact Al Barid Bank",
+    "ville":    "",
+    "quartier": "",
+    "adresse":  "Disponible sur tout le territoire national",
+    "tel":      "080 200 32 32",
+    "horaires": "Lun–Ven 08h–20h / Sam 08h–13h",
+}
 
 _JOURS_FR = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi"]
 _HEURES   = ["09h30", "11h00", "14h30", "16h00"]
@@ -222,8 +539,10 @@ class ConversationManager:
 
         rdv_mots = ["rdv", "rendez-vous", "agence", "creneau", "lundi", "mardi",
                     "mercredi", "jeudi", "vendredi", "09h", "10h", "14h",
-                    "nji", "venir", "telephone", "numero", "belvedere", "maarif",
-                    "ain sebaa"]
+                    "nji", "venir", "telephone", "numero"]
+        # Ajouter toutes les villes/quartiers connus comme marqueurs RDV
+        rdv_mots += list(_VILLE_ALIASES.keys())
+        rdv_mots += [_normaliser_texte(a["quartier"]) for a in AGENCES if a["quartier"]]
         if hist_user and not any(k in recent_usr for k in rdv_mots):
             return "aucun"
 
@@ -232,8 +551,11 @@ class ConversationManager:
         if any(k in all_text for k in ["creneau", "lundi", "mardi", "mercredi",
                                         "09h", "10h", "14h", "jeudi", "vendredi"]):
             return "attente_creneau"
-        if any(k in all_text for k in ["agence", "adresse", "quartier",
-                                        "belvedere", "maarif", "ain sebaa", "agdal"]):
+        # Agence proposée si une ville/quartier ou "agence" mentionnée
+        agence_mots = ["agence", "adresse", "quartier"]
+        agence_mots += list(_VILLE_ALIASES.keys())
+        agence_mots += [_normaliser_texte(a["quartier"]) for a in AGENCES if a["quartier"]]
+        if any(k in all_text for k in agence_mots):
             return "agence_proposee"
         if any(k in all_text for k in ["rdv", "rendez-vous", "venir", "nji",
                                         "bghit nji", "imta"]):
@@ -242,16 +564,23 @@ class ConversationManager:
 
     def _agence_mentionnee(self, texte: str) -> dict:
         texte_norm = _normaliser_texte(texte)
+
+        # 1. Match exact sur le quartier (priorité maximale — "belvedere", "gueliz", etc.)
         for agence in AGENCES:
-            if _normaliser_texte(agence["quartier"]) in texte_norm:
+            q = _normaliser_texte(agence["quartier"])
+            if q and q in texte_norm:
                 return agence
-        # Rabat et quartiers connus
-        if any(k in texte_norm for k in ["rabat", "hay riad", "agdal", "souissi", "yaacoub mansour"]):
-            return AGENCES[4]
-        if any(k in texte_norm for k in ["casa", "casablanca", "dar bida"]):
-            return AGENCES[0]
-        # Villes sans agence mock → agence par défaut (Belvedère)
-        return AGENCES[0]
+
+        # 2. Match sur les alias de ville → première agence de la ville trouvée
+        for alias, ville_cle in _VILLE_ALIASES.items():
+            alias_norm = _normaliser_texte(alias)
+            if alias_norm in texte_norm:
+                for agence in AGENCES:
+                    if _normaliser_texte(agence["ville"]) == ville_cle:
+                        return agence
+
+        # 3. Ville inconnue → centre de contact (pas une fausse agence Casablanca)
+        return _AGENCE_FALLBACK
 
     def _veut_conseiller(self, msg: str) -> bool:
         t = msg.lower()
