@@ -124,3 +124,7 @@ Solutions :
 ## Mots-clés RAG avancés
 
 relevé bancaire Maroc, historique compte ABB, téléchargement relevé BBM, opérations bancaires Maroc, extrait compte Al Barid Bank.
+
+## Synonymes
+
+releve de compte, telecharger releve, historique operations, extrait de compte, mes transactions, mes mouvements, consulter historique, releve mensuel, telechargement releve, voir mes operations

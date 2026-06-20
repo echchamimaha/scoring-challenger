@@ -85,3 +85,7 @@ Déposer réclamation.
 ## Mots-clés RAG avancés
 
 GAB Maroc, retrait argent ABB, ATM Al Barid Bank, consultation solde GAB, mini relevé Maroc, distributeur bancaire Maroc.
+
+## Synonymes
+
+retirer argent, distributeur automatique, DAB, GAB, ATM, comment retirer, retrait especes, machine bancaire, billetterie, retirer de l argent, je veux retirer, retrait au guichet, carte retenue, carte avalee, code pin oublie, retrait liquide

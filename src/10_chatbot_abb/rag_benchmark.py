@@ -26,11 +26,11 @@ TEST_CASES = [
     ("j ai dis sans aucun frais",
      "carte", "FAILING"),
     ("c quoi les regels d eligibilite",
-     "eligibilite", "FAILING"),
+     "eligibilite_credit_complet", "FAILING"),
     ("c est quoi l age maximal pour un refus de credit",
-     "eligibilite", "FAILING"),
+     "eligibilite_credit_complet", "FAILING"),
     ("c quoi un taux d endettement max chez vous",
-     "eligibilite", "FAILING"),
+     "eligibilite_credit_complet", "FAILING"),
 
     # ═══ BBM document ═══
     ("fonctionnalites disponibles sur votre application mobile",
@@ -96,15 +96,15 @@ TEST_CASES = [
 
     # ═══ Règles éligibilité crédit ═══
     ("taux endettement maximum credit",
-     "eligibilite", "CREDIT"),
+     "eligibilite_credit_complet", "CREDIT"),
     ("age limite credit immobilier",
-     "eligibilite", "CREDIT"),
+     "eligibilite_credit_complet", "CREDIT"),
     ("conditions pour avoir un credit",
-     "eligibilite", "CREDIT"),
+     "eligibilite_credit_complet", "CREDIT"),
     ("reste a vivre minimum abb",
-     "eligibilite", "CREDIT"),
+     "eligibilite_credit_complet", "CREDIT"),
     ("anciennete emploi requise pour credit",
-     "eligibilite", "CREDIT"),
+     "eligibilite_credit_complet", "CREDIT"),
 
     # ═══ GAB / Guichets ═══
     ("comment retirer argent au distributeur",
@@ -148,7 +148,7 @@ TEST_CASES = [
 
     # ═══ Crédit consommation ═══
     ("credit conso montant maximum",
-     "credit_conso", "CREDIT_CONSO"),
+     "credit_conso_salaflik", "CREDIT_CONSO"),
     ("salaflik credit consommation conditions",
      "salaflik", "CREDIT_CONSO"),
     ("credit fonctionnaire posef",
@@ -191,7 +191,7 @@ TEST_CASES = [
     ("cart guicet sans frais pour etduiant",       # typos
      "cartes_bancaires", "TYPO"),
     ("c koi le tox dendettament maxi",             # informal + typos
-     "eligibilite", "TYPO"),
+     "eligibilite_credit_complet", "TYPO"),
 ]
 
 

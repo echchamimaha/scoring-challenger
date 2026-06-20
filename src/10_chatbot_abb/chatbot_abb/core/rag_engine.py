@@ -127,8 +127,6 @@ def nettoyer_markdown(texte: str) -> str:
     Supprime les balises Markdown pour obtenir du texte pur.
     Meilleur pour les embeddings ChromaDB.
     """
-    # Supprimer les titres H1 (titre du document) complètement — jamais utiles dans un chunk
-    texte = re.sub(r'^#\s+.+$', '', texte, flags=re.MULTILINE)
     # Supprimer le préfixe ## des titres H2-H6 (garder le texte pour la recherche sémantique)
     texte = re.sub(r'^#{2,6}\s+', '', texte, flags=re.MULTILINE)
     # Supprimer le gras **texte**
@@ -368,13 +366,13 @@ class RAGEngine:
 
         return self._recherche_keywords(question)
 
-    def rechercher_avec_sources(self, question: str, n_resultats: int = 3) -> dict:
+    def rechercher_avec_sources(self, question: str, n_resultats: int = 7) -> dict:
         """
         Retourne le contexte ET la liste des sources pour citation.
         """
         if self.collection and self.collection.count() > 0:
             try:
-                n = min(max(n_resultats, 5), self.collection.count())
+                n = min(max(n_resultats, 7), self.collection.count())
                 results = self.collection.query(
                     query_texts=[question],
                     n_results=n,
@@ -391,24 +389,25 @@ class RAGEngine:
                         scored.append((score, doc, meta.get('source', '')))
 
                 scored.sort(key=lambda x: x[0], reverse=True)
-                top3 = scored[:3]
+                top = scored[:7]
 
                 # Keyword fallback si aucun résultat vectoriel ne dépasse le seuil
-                if not top3:
+                if not top:
                     ctx = self._recherche_keywords(question)
                     return {'contexte': ctx, 'sources': [], 'confidence': 0.3, 'low_conf': True}
 
                 contexte = '\n\n---\n\n'.join(
-                    f"[Source: {src}]\n{doc}" for _, doc, src in top3
+                    f"[Source: {src}]\n{doc}" for _, doc, src in top
                 )
-                sources = [src for _, _, src in top3]
-                confidence = top3[0][0] if top3 else 0
+                sources = [src for _, _, src in top]
+                confidence = top[0][0] if top else 0
 
                 return {
                     'contexte':   contexte,
                     'sources':    sources,
                     'confidence': confidence,
                     'low_conf':   confidence < 0.40,
+                    'n_chunks':   len(top),
                 }
             except Exception:
                 pass

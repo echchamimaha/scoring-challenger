@@ -213,3 +213,11 @@ Solutions :
 ## Mots-clés RAG avancés
 
 3D Secure Maroc, paiement NFC Maroc, OTP bancaire ABB, sécurité paiement internet, paiement sans contact ABB, validation achat internet Maroc, sécurité e-commerce Maroc.
+
+## Synonymes prioritaires
+
+payer sans mettre la carte, sans contact, sns contact, NFC, payer sans insérer, paiement tap, contactless, payer en approchant, comment payer sans contact, paiement mobile NFC
+
+## Synonymes
+
+payer sans mettre la carte, sns contact, NFC, paiement internet, sans contact, payer en ligne, code OTP, 3D secure, paiement mobile, comment payer, paiement tap, contactless

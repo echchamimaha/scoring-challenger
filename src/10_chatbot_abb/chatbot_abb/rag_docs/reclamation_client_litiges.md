@@ -147,3 +147,7 @@ Solutions :
 ## Mots-clés RAG avancés
 
 réclamation bancaire Maroc, litige Al Barid Bank, plainte ABB, médiation bancaire Maroc, erreur GAB Maroc, problème carte bancaire, suivi réclamation ABB, service client litiges Maroc.
+
+## Synonymes
+
+faire une reclamation, porter plainte, contester decision, litige bancaire, je veux me plaindre, probleme avec ma banque, insatisfait, erreur bancaire, contester un refus, recours client, mediateur bancaire, signaler un probleme

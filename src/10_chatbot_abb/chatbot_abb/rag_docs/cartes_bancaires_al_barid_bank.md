@@ -160,3 +160,7 @@ En langage courant marocain, "carte guichet" ou "carte de retrait" désigne la c
 ## Mots-clés RAG
 
 Visa Classic ABB, Visa Gold Al Barid Bank, carte prépayée Maroc, carte Minhaty bourse, Bali Hani transfert, E-Carte Klik virtuelle, frais carte bancaire Maroc, cotisation Visa ABB, carte internationale ABB, paiement internet Al Barid Bank, carte bancaire étudiants Maroc, carte sans compte courant, carte guichet ABB, carte de retrait Al Barid Bank, quelles cartes disponibles ABB, types de cartes Al Barid Bank.
+
+## Synonymes
+
+carte guichet, carte bancaire gratuite, carte etudiant, carte prepayee, frais annuels carte, carte sans frais, carte boursier, Minhaty, Bali Hani, carte la moins chere, quelle carte choisir

@@ -293,3 +293,7 @@ Solutions :
 ## Mots-clés RAG avancés
 
 frais tenue compte Maroc, commissions bancaires ABB, tarif compte Al Barid Bank, frais trimestriels banque, gratuité compte bancaire, package bancaire Maroc, frais gestion compte Maroc, prélèvement automatique banque, coût compte chèque Maroc, commission bancaire trimestrielle, frais ABB Maroc, tarification bancaire Al Barid Bank.
+
+## Synonymes
+
+cout ouverture compte, combien coute un compte, frais annuels carte, frais tenue compte, prix compte bancaire, gratuit ou payant, combien ca coute, tarif compte, frais bancaires, cotisation annuelle, ouverture compte gratuit, frais carte visa, frais mensuels compte
