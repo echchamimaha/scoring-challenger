@@ -1,5 +1,7 @@
 # GUICHETS AUTOMATIQUES BANCAIRES (GAB)
 
+retirer argent, distributeur, comment retirer, DAB, ATM, retrait especes, distributeur automatique, comment retirer argent au distributeur, je veux retirer, retrait liquide, machine bancaire, billetterie
+
 ## Description
 
 Les Guichets Automatiques Bancaires (GAB) d’Al Barid Bank permettent aux clients d’effectuer plusieurs opérations bancaires sans passer en agence.

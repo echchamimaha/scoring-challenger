@@ -1,5 +1,7 @@
 # RÉCLAMATION CLIENT ET LITIGES
 
+faire une reclamation, je veux me plaindre, porter plainte, contester, litige, probleme avec ma banque, signaler un probleme, insatisfait, reclamation client, depot reclamation, je veux porter plainte
+
 ## Description
 
 Le service Réclamation Client et Litiges d’Al Barid Bank permet aux clients de signaler un problème, une erreur bancaire ou une insatisfaction liée aux services de la banque.

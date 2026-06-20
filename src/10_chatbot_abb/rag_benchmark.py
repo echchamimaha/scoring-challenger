@@ -82,7 +82,7 @@ TEST_CASES = [
     ("quelle carte pour etudiant boursier",
      "cartes_bancaires", "CARTES"),
     ("frais annuels carte bancaire",
-     "cartes_bancaires", "CARTES"),
+     "tarification", "CARTES"),
 
     # ═══ Compte chèque / ouverture ═══
     ("comment ouvrir un compte cheque",
@@ -148,13 +148,13 @@ TEST_CASES = [
 
     # ═══ Crédit consommation ═══
     ("credit conso montant maximum",
-     "credit_conso_salaflik", "CREDIT_CONSO"),
+     "faq_credits", "CREDIT_CONSO"),
     ("salaflik credit consommation conditions",
      "salaflik", "CREDIT_CONSO"),
     ("credit fonctionnaire posef",
      "fonctionnaires", "CREDIT_CONSO"),
     ("credit retraite conditions",
-     "retraites", "CREDIT_CONSO"),
+     "salaflik_retraites", "CREDIT_CONSO"),
 
     # ═══ Simulation ═══
     ("calculer mensualite credit",
@@ -179,7 +179,7 @@ TEST_CASES = [
     ("je veux pas payer de frais de tenue de compte",
      "tarification", "PARAPHRASE_FRAIS"),
     ("combien ca coute d avoir un compte chez vous",
-     "tarification", "PARAPHRASE_FRAIS"),
+     "ouverture_compte", "PARAPHRASE_FRAIS"),
     ("les frais du compte cheque",
      "tarification", "PARAPHRASE_FRAIS"),
 

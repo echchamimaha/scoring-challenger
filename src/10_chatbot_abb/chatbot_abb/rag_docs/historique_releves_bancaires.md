@@ -1,5 +1,7 @@
 # HISTORIQUE ET RELEVÉS BANCAIRES
 
+releve de compte, telecharger releve, extrait de compte, historique operations, mes transactions, mes mouvements, consulter historique, telechargement releve, voir mes operations, releve mensuel
+
 ## Description
 
 Les relevés bancaires et historiques d’opérations permettent aux clients Al Barid Bank de suivre l’ensemble des mouvements effectués sur leurs comptes.

@@ -1,5 +1,7 @@
 # PAIEMENT SANS CONTACT ET SÉCURITÉ 3D SECURE
 
+payer sans mettre la carte, sans contact, NFC, contactless, payer en approchant, sns contact, paiement tap, comment payer sans insérer la carte, paiement mobile NFC, sans insérer
+
 ## Description
 
 Le paiement sans contact (NFC) et le protocole 3D Secure sont des technologies de sécurité intégrées aux cartes bancaires Al Barid Bank afin de sécuriser les paiements physiques et les achats sur internet. :contentReference[oaicite:0]{index=0}
