@@ -849,12 +849,40 @@ def repondre(
     _LANG_CLOSING = {
         "darija": "\n\n⚠️ RAPPEL FINAL — RÈGLE ABSOLUE : Jawb b-DARIJA GHAR. ZÉRO français. ZÉRO anglais.",
         "fr":     "\n\n⚠️ RAPPEL FINAL — RÈGLE ABSOLUE : Réponds en FRANÇAIS UNIQUEMENT. Aucun mélange.",
-        "ar":     "\n\n⚠️ تذكير أخير — قاعدة مطلقة : أجب بالعربية فقط. لا خلط.",
+        "ar": (
+            "\n\n⚠️ تذكير أخير — قاعدة مطلقة : أجب بالعربية الفصحى فقط. "
+            "لا تستخدم أبداً أي كلمة فرنسية أو إنجليزية. "
+            "ترجم جميع المصطلحات : "
+            "فيزا كلاسيك (≠ Visa Classic)، فيزا الذهبية (≠ Visa Gold)، "
+            "فيزا إنفينيت (≠ Visa Infinite)، بطاقة مسبقة الدفع (≠ Carte Prépayée)، "
+            "البطاقة الإلكترونية كليك (≠ E-Carte Klik)، بطاقة منحتي (≠ Minhaty)، "
+            "بطاقة بالي هاني (≠ Bali Hani)، تطبيق بريد بنك موبايل (≠ BBM)، "
+            "نسبة الديون (≠ TED)، درهم (≠ MAD)، "
+            "مرفوض (≠ REFUS)، قيد المراجعة (≠ ALERTE)، موافق عليه (≠ ACCORD)."
+        ),
         "en":     "\n\n⚠️ FINAL REMINDER — ABSOLUTE RULE: ENGLISH ONLY. No mixing.",
     }
     # ── Plafond anti-413 : tronquer le contexte si system trop grand ──────────
     # Groq free tier : 12 000 TPM. French text ≈ 2.5 chars/token.
     # Cible : system + max_tokens (1200) ≤ 11 500 tokens → system ≤ 10 300 tokens ≈ 25 750 chars
+    if lang == 'ar':
+        system += (
+            "\n\n📋 GLOSSAIRE ARABE OBLIGATOIRE — Réponds UNIQUEMENT en arabe. "
+            "Traduis TOUS les noms de produits, cartes, packages et services. "
+            "N'utilise JAMAIS de mots français ou anglais dans une réponse en arabe :\n"
+            "• فيزا كلاسيك (Visa Classic)\n"
+            "• فيزا الذهبية (Visa Gold)\n"
+            "• فيزا إنفينيت (Visa Infinite)\n"
+            "• بطاقة مسبقة الدفع (Carte Prépayée)\n"
+            "• البطاقة الإلكترونية كليك (E-Carte Klik)\n"
+            "• بطاقة منحتي (Carte Minhaty)\n"
+            "• بطاقة بالي هاني (Bali Hani)\n"
+            "• تطبيق بريد بنك موبايل (BBM / Barid Bank Mobile)\n"
+            "• نسبة الديون (TED / taux d'endettement)\n"
+            "• درهم (MAD)\n"
+            "• مرفوض (REFUS) | قيد المراجعة (ALERTE) | موافق عليه (ACCORD)"
+        )
+
     _SYSTEM_CHAR_CAP = 8_000
     _base_len = len(system)  # longueur avant injection contexte
     _ctx_budget = max(500, _SYSTEM_CHAR_CAP - _base_len)
