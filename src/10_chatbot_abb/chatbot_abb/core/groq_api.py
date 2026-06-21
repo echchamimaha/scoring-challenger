@@ -570,7 +570,7 @@ def _appel_groq_http(messages_api: list, api_key: str) -> str | None:
         )
         data = resp.json()
         if resp.status_code == 429:
-            print("[GROQ] Quota épuisé (429) → bascule OpenRouter")
+            print("[GROQ] Quota epuise (429) -> bascule OpenRouter")
             return None
         if resp.status_code != 200:
             print(f"[GROQ] Erreur HTTP {resp.status_code}: {data.get('error', {}).get('message', '')[:120]}")
