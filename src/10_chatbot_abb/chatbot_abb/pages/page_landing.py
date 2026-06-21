@@ -5,8 +5,9 @@ import os, base64, datetime
 import pandas as pd
 import streamlit as st
 from ui.translations import t, sync_langue, init_lang
-from ui.components import render_chat_fab
+from ui.components import _robot_icon_b64 as _rcb_l, _bubbles_html as _bub_l, _add_msg as _amsg_l
 from ui.helpers import repondre_chat
+from core.shared_store import sauvegarder_conversation as _save_conv_l
 from core.scoring_pipeline import DATA_DIR
 
 
@@ -683,8 +684,120 @@ def page_landing(engines: dict):
   <div class="lp-ft-m">© {yr} ABB · Crédit Intelligence</div>
 </div>""", unsafe_allow_html=True)
 
-    # ── CHAT FAB — inchangé ───────────────────────────────────────────
-    render_chat_fab(
-        repondre_fn=lambda msg: repondre_chat(msg, engines),
-        init_msg=t("chat_welcome"),
-    )
+    # ── CHATBOT avec sélecteur de langue (4 boutons) ─────────────────
+    from ui.translations import is_rtl as _is_rtl_l
+
+    if "langue_choisie"   not in st.session_state: st.session_state.langue_choisie   = None
+    if "chat_open"        not in st.session_state: st.session_state.chat_open        = False
+    if "chat_lang_picked" not in st.session_state: st.session_state.chat_lang_picked = False
+
+    if not st.session_state.get("messages"):
+        _amsg_l("assistant", t("chat_welcome"))
+
+    _rtl_l  = _is_rtl_l()
+    _side_l = "left" if _rtl_l else "right"
+    _lc_l   = st.session_state.langue_choisie
+    _rb64_l = _rcb_l()
+
+    _dis_css_l = (
+        ".st-key-cb_l_panel .stTextInput input{pointer-events:none!important;"
+        "opacity:0.40!important;background:#f0ead8!important;cursor:not-allowed!important;}"
+        ".st-key-cb_l_panel div[data-testid='stFormSubmitButton'] button{"
+        "pointer-events:none!important;opacity:0.30!important;}"
+    ) if _lc_l is None else ""
+
+    st.markdown(f"""<style>
+@keyframes cbFabPulse_l{{0%,100%{{box-shadow:0 6px 24px rgba(201,160,32,.45);}}50%{{box-shadow:0 6px 36px rgba(201,160,32,.68);}}}}
+@keyframes cbStatus_l{{0%,100%{{opacity:1;transform:scale(1);}}50%{{opacity:.6;transform:scale(.82);}}}}
+@keyframes cbDot_l{{0%,80%,100%{{transform:scale(.65);opacity:.4;}}40%{{transform:scale(1);opacity:1;}}}}
+.st-key-cb_l_fab{{position:fixed!important;bottom:24px!important;{_side_l}:24px!important;z-index:10001!important;width:62px!important;}}
+.st-key-cb_l_fab button{{width:62px!important;height:62px!important;border-radius:50%!important;font-size:26px!important;padding:0!important;background:linear-gradient(135deg,#C9A020 0%,#F5C800 100%)!important;color:#4A3200!important;border:none!important;animation:cbFabPulse_l 3s ease-in-out infinite!important;transition:transform .2s!important;}}
+.st-key-cb_l_fab button:hover{{transform:scale(1.12) translateY(-2px)!important;}}
+.st-key-cb_l_panel{{position:fixed!important;bottom:102px!important;{_side_l}:24px!important;width:420px!important;max-width:94vw!important;background:#FFF9EE!important;border:1px solid rgba(201,160,32,.30)!important;border-radius:20px 20px 6px 20px!important;box-shadow:0 14px 52px rgba(74,50,0,.22)!important;z-index:10000!important;overflow:hidden!important;direction:{'rtl' if _rtl_l else 'ltr'}!important;}}
+.st-key-cb_l_panel>div{{gap:0!important;}}
+.cb-header{{background:linear-gradient(135deg,#4A3200 0%,#6B4800 100%);padding:14px 18px;border-bottom:2px solid #C9A020;display:flex;align-items:center;gap:12px;flex-shrink:0;}}
+.cb-header .cb-ava{{width:40px;height:40px;border-radius:50%;background:transparent;display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;box-shadow:0 2px 10px rgba(197,160,32,.38);}}
+.cb-title{{font-weight:700;font-size:15px;color:#F5C800;font-family:'Fraunces',serif;}}
+.cb-status{{font-size:12px;color:rgba(245,200,0,.70);margin-top:2px;display:flex;align-items:center;gap:6px;}}
+.cb-status-dot{{width:7px;height:7px;border-radius:50%;background:#4CAF50;animation:cbStatus_l 2s ease-in-out infinite;flex-shrink:0;}}
+.cb-body{{padding:16px 16px 8px;background:#FFF9EE;max-height:400px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;}}
+.cb-bot{{background:#fff;border:.5px solid rgba(201,160,32,.38);border-radius:14px 14px 14px 3px;padding:12px 16px;font-size:14px;max-width:85%;align-self:flex-start;color:#1A1200;line-height:1.65;box-shadow:0 2px 8px rgba(74,50,0,.06);}}
+.cb-user{{background:linear-gradient(135deg,#C9A020 0%,#B08010 100%);color:#fff;font-weight:600;border-radius:14px 14px 3px 14px;padding:12px 16px;font-size:14px;max-width:85%;align-self:flex-end;line-height:1.65;box-shadow:0 4px 14px rgba(201,160,32,.30);}}
+.cb-time{{font-size:10px;color:rgba(74,50,0,.38);margin-top:4px;}}
+.cb-typing{{display:flex;align-items:center;gap:4px;padding:12px 18px!important;min-width:55px;}}
+.cb-dot{{display:inline-block;width:8px;height:8px;border-radius:50%;background:#C9A020;opacity:.6;animation:cbDot_l 1.4s ease-in-out infinite;}}
+.cb-dot:nth-child(2){{animation-delay:.22s;}}.cb-dot:nth-child(3){{animation-delay:.44s;}}
+.cb-body::-webkit-scrollbar{{width:4px;}}.cb-body::-webkit-scrollbar-thumb{{background:rgba(201,160,32,.28);border-radius:4px;}}
+.st-key-cb_l_panel div[data-testid="stForm"]{{border:none!important;padding:10px 16px 16px!important;background:#fff!important;border-top:1px solid rgba(201,160,32,.20)!important;}}
+.st-key-cb_l_panel .stTextInput input{{border-radius:999px!important;border:1.5px solid rgba(201,160,32,.32)!important;font-size:14px!important;padding:10px 18px!important;color:#1A1200!important;background:#FFF9EE!important;}}
+.st-key-cb_l_panel .stTextInput input:focus{{border-color:#C9A020!important;box-shadow:0 0 0 3px rgba(201,160,32,.14)!important;}}
+.st-key-cb_l_panel div[data-testid="stFormSubmitButton"] button{{border-radius:50%!important;width:44px!important;height:44px!important;padding:0!important;font-size:18px!important;background:linear-gradient(135deg,#C9A020,#F5C800)!important;color:#4A3200!important;border:none!important;box-shadow:0 3px 12px rgba(201,160,32,.32)!important;}}
+.st-key-cb_l_lang_btns{{background:#FFF9EE!important;padding:4px 12px 12px!important;}}
+.st-key-cb_l_lang_btns [data-testid="stColumns"]{{gap:4px!important;}}
+.st-key-cb_l_lang_btns button{{font-size:12px!important;font-weight:600!important;color:#6B4800!important;background:rgba(201,160,32,.10)!important;border:1.5px solid rgba(201,160,32,.45)!important;border-radius:999px!important;padding:5px 4px!important;min-height:0!important;height:auto!important;width:100%!important;white-space:nowrap!important;transition:background .15s,color .15s!important;}}
+.st-key-cb_l_lang_btns button:hover{{background:#C9A020!important;color:#fff!important;border-color:#C9A020!important;}}
+{_dis_css_l}
+</style>""", unsafe_allow_html=True)
+
+    # FAB
+    if st.button("✕" if st.session_state.chat_open else "·", key="cb_l_fab"):
+        st.session_state.chat_open = not st.session_state.chat_open
+        st.rerun()
+
+    if st.session_state.chat_open:
+        _av_l = (
+            f'<img src="data:image/png;base64,{_rb64_l}" '
+            f'style="width:40px;height:40px;border-radius:50%;object-fit:cover;">'
+            if _rb64_l else '<span style="font-size:22px;">🤖</span>'
+        )
+        with st.container(key="cb_l_panel"):
+            st.markdown(f"""
+<div class="cb-header">
+  <div class="cb-ava">{_av_l}</div>
+  <div>
+    <div class="cb-title">{t('chat_title')}</div>
+    <div class="cb-status"><span class="cb-status-dot"></span>{t('chat_online')}</div>
+  </div>
+</div>""", unsafe_allow_html=True)
+            st.markdown(f'<div class="cb-body">{_bub_l(_rtl_l)}</div>', unsafe_allow_html=True)
+
+            if _lc_l is None:
+                with st.container(key="cb_l_lang_btns"):
+                    _lc1, _lc2, _lc3, _lc4 = st.columns(4)
+                    for _lcol, (_lcode, _llbl) in zip(
+                        [_lc1, _lc2, _lc3, _lc4],
+                        [("ar","العربية"),("fr","Français"),("en","English"),("darija","الدارجة")]
+                    ):
+                        with _lcol:
+                            if st.button(_llbl, key=f"cb_l_lp_{_lcode}"):
+                                st.session_state.langue_choisie    = _lcode
+                                st.session_state.chatbot_lang_mode = _lcode
+                                st.session_state.conversation_lang = None
+                                st.session_state.chat_lang_picked  = True
+                                st.rerun()
+
+            with st.form("cb_l_form", clear_on_submit=True):
+                _lci, _lcb2 = st.columns([5, 1])
+                with _lci:
+                    _linp = st.text_input(
+                        "msg", label_visibility="collapsed",
+                        placeholder=t("chat_ph") if _lc_l else "Choisissez d'abord une langue ↑",
+                        disabled=(_lc_l is None),
+                    )
+                with _lcb2:
+                    _lsent = st.form_submit_button("➤")
+
+            if _lsent and _linp and _linp.strip() and not st.session_state.get("_chat_pending"):
+                st.session_state.chat_lang_picked = True
+                _amsg_l("user", _linp.strip())
+                st.session_state["_chat_pending"] = _linp.strip()
+                st.rerun()
+
+            if st.session_state.get("_chat_pending"):
+                _lpm = st.session_state.pop("_chat_pending")
+                _lrep = repondre_chat(_lpm, engines)
+                _amsg_l("assistant", _lrep)
+                _ldid = st.session_state.get("dossier_id", "")
+                if _ldid:
+                    _save_conv_l(_ldid, st.session_state.messages)
+                st.rerun()
