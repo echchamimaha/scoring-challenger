@@ -95,7 +95,25 @@ FORMAT
 
     LANG_ADDONS = {
         "fr": "\n\nRéponds en français naturel et professionnel uniquement. Aucun mélange de langues.",
-        "ar": "\n\nأجب بالعربية الفصحى الطبيعية فقط. لا خلط مع لغات أخرى. أسلوب مهني ودود.",
+        "ar": (
+            "\n\nأجب بالعربية الفصحى الطبيعية فقط. "
+            "لا تستخدم أبداً أي كلمة فرنسية أو إنجليزية في ردودك، حتى أسماء المنتجات والخدمات.\n"
+            "ترجم دائماً المصطلحات التالية :\n"
+            "• Visa Classic → فيزا كلاسيك\n"
+            "• Visa Gold → فيزا الذهبية\n"
+            "• Visa Infinite → فيزا إنفينيت\n"
+            "• Carte Prépayée → بطاقة مسبقة الدفع\n"
+            "• E-Carte Klik / E-Carte Klik Visa → البطاقة الإلكترونية كليك\n"
+            "• Carte Minhaty → بطاقة منحتي\n"
+            "• Bali Hani / Carte Bali Hani → بطاقة بالي هاني\n"
+            "• BBM / Barid Bank Mobile → تطبيق بريد بنك موبايل\n"
+            "• TED / taux d'endettement → نسبة الديون\n"
+            "• MAD → درهم\n"
+            "• REFUS → مرفوض\n"
+            "• ALERTE → قيد المراجعة\n"
+            "• ACCORD → موافق عليه\n"
+            "أسلوب مهني ودود."
+        ),
         "en": "\n\nReply in natural, professional English ONLY. No language mixing.",
         "darija": (
             "\n\nParle UNIQUEMENT en Darija marocaine naturelle — comme un vrai conseiller qui envoie un SMS. "
