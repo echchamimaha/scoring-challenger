@@ -610,6 +610,15 @@ def _appel_openrouter_http(messages_api: list, api_key: str, lang: str = "fr") -
             },
             timeout=25.0,
         )
+        if resp.status_code == 429:
+            print("[OPENROUTER] Quota épuisé (429)")
+            return None
+        if resp.status_code == 401:
+            print("[OPENROUTER] Clé invalide (401)")
+            return None
+        if resp.status_code not in (200, 201):
+            print(f"[OPENROUTER] Erreur HTTP {resp.status_code}: {resp.text[:200]}")
+            return None
         data = resp.json()
         if "choices" in data and data["choices"]:
             return data["choices"][0]["message"]["content"].strip()
