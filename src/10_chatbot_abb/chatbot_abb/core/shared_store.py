@@ -23,8 +23,12 @@ def _lire():
         return []
 
 def _ecrire(data):
+    # ── FIX : flush + fsync garantit que le fichier est sur disque
+    # avant qu'une autre instance le relise (évite les race conditions)
     with open(_fichier(), 'w', encoding='utf-8') as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
+        f.flush()
+        os.fsync(f.fileno())
 
 def sauvegarder_dossier(dossier_id: str, scoring: dict, champs: dict):
     client  = scoring.get('client', {})
@@ -81,10 +85,42 @@ def sauvegarder_dossier(dossier_id: str, scoring: dict, champs: dict):
 
     dossiers = _lire()
     idx = next((i for i,d in enumerate(dossiers) if d['id']==dossier_id), None)
+
     if idx is not None:
+
+        ancien = dossiers[idx]
+
+        nouveau["_lock"] = ancien.get("_lock", {})
+        nouveau["historique_actions"] = ancien.get(
+            "historique_actions",
+            []
+        )
+        nouveau["messages_chat"] = ancien.get(
+            "messages_chat",
+            []
+        )
+        nouveau["escalade"] = ancien.get(
+            "escalade",
+            False
+        )
+        nouveau["escalade_motif"] = ancien.get(
+            "escalade_motif",
+            ""
+        )
+        nouveau["escalade_par"] = ancien.get(
+            "escalade_par",
+            ""
+        )
+        nouveau["escalade_date"] = ancien.get(
+            "escalade_date",
+            ""
+        )
+
         dossiers[idx] = nouveau
+
     else:
         dossiers.insert(0, nouveau)
+
     _ecrire(dossiers)
 
 def charger_dossiers() -> list:
@@ -97,7 +133,7 @@ def mettre_a_jour_dossier(dossier_id: str, updates: dict):
             d.update(updates)
             break
     _ecrire(dossiers)
-    
+
 def ajouter_action(dossier_id: str, action: str, conseiller: str, motif: str = ""):
     """Ajoute une entrée dans l'historique des actions d'un dossier."""
     dossiers = _lire()
@@ -126,7 +162,7 @@ def escalader_dossier(dossier_id: str, motif: str, conseiller: str):
             d['escalade_date']  = datetime.now().strftime('%d/%m/%Y %H:%M')
             break
     _ecrire(dossiers)
-    
+
 def sauvegarder_conversation(dossier_id: str, messages: list):
     """Sauvegarde l'historique de conversation dans le dossier."""
     dossiers = _lire()
@@ -140,5 +176,97 @@ def sauvegarder_conversation(dossier_id: str, messages: list):
                 }
                 for m in messages
             ]
+            break
+    _ecrire(dossiers)
+
+def verrouiller_dossier(dossier_id: str, conseiller_id: str, conseiller_nom: str):
+    """Verrouille un dossier lorsqu'un conseiller l'ouvre."""
+    dossiers = _lire()
+
+    for d in dossiers:
+        if d['id'] == dossier_id:
+            lock = d.get('_lock', {})
+
+            if (
+                lock.get('conseiller_id')
+                and lock['conseiller_id'] != conseiller_id
+            ):
+                try:
+                    ts = datetime.strptime(lock['depuis'], '%Y-%m-%d %H:%M:%S')
+                    diff = (datetime.now() - ts).total_seconds()
+                    if diff < 1800:
+                        return False, lock
+                except Exception:
+                    pass
+
+            d['_lock'] = {
+                'conseiller_id':  conseiller_id,
+                'conseiller_nom': conseiller_nom,
+                'depuis':         datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
+            }
+            break
+
+    _ecrire(dossiers)
+    return True, {}
+
+def deverrouiller_dossier(dossier_id: str, conseiller_id: str):
+    """Libère un verrou."""
+    dossiers = _lire()
+
+    for d in dossiers:
+        if d['id'] == dossier_id:
+            if d.get('_lock', {}).get('conseiller_id') == conseiller_id:
+                d['_lock'] = {}
+            break
+
+    _ecrire(dossiers)
+
+def lire_verrou(dossier_id: str) -> dict:
+    """Retourne le verrou actuel d'un seul dossier."""
+    dossiers = _lire()
+
+    for d in dossiers:
+        if d['id'] == dossier_id:
+            lock = d.get('_lock', {})
+            if not lock:
+                return {}
+            try:
+                ts = datetime.strptime(lock['depuis'], '%Y-%m-%d %H:%M:%S')
+                if (datetime.now() - ts).total_seconds() > 1800:
+                    return {}
+            except Exception:
+                return {}
+            return lock
+
+    return {}
+
+def lire_tous_verrous() -> dict:
+    """Retourne {dossier_id: lock} en une seule lecture fichier.
+    Utilisé par le dashboard pour éviter N lectures pour N dossiers."""
+    dossiers = _lire()
+    result = {}
+    now = datetime.now()
+    for d in dossiers:
+        lock = d.get('_lock', {})
+        if not lock:
+            continue
+        try:
+            ts = datetime.strptime(lock['depuis'], '%Y-%m-%d %H:%M:%S')
+            if (now - ts).total_seconds() < 1800:
+                result[d['id']] = lock
+        except Exception:
+            pass
+    return result
+
+def forcer_verrou(dossier_id: str, conseiller_id: str, conseiller_nom: str):
+    """Force le verrou même si déjà pris par quelqu'un d'autre (Prendre la main)."""
+    dossiers = _lire()
+    for d in dossiers:
+        if d['id'] == dossier_id:
+            d['_lock'] = {
+                'conseiller_id':  conseiller_id,
+                'conseiller_nom': conseiller_nom,
+                'depuis':         datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
+            }
             break
     _ecrire(dossiers)
