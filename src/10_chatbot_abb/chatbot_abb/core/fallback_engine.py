@@ -1059,8 +1059,12 @@ class FallbackEngine:
 
             # ══ CAS ACCORD ════════════════════════════════════════
             if decision == 'ACCORD':
-                mens_str  = f"{mensual:,.0f} MAD/mois" if mensual > 0 else "selon barème"
-                duree_str = f"{duree_val} mois" if duree_val > 0 else ""
+                if langue == 'ar':
+                    mens_str  = f"{mensual:,.0f} درهم/شهر" if mensual > 0 else "حسب الجدول"
+                    duree_str = f"{duree_val} شهراً" if duree_val > 0 else ""
+                else:
+                    mens_str  = f"{mensual:,.0f} MAD/mois" if mensual > 0 else "selon barème"
+                    duree_str = f"{duree_val} mois" if duree_val > 0 else ""
                 rep_acc = {
                     'fr': (
                         f"Votre dossier est approuvé pour **{montant:,.0f} MAD**"
@@ -1136,6 +1140,8 @@ class FallbackEngine:
                     'fr':     f"TED actuel {ted_val*100:.1f}% > limite BAM 40% "
                               f"(dépassement : {depassement:,.0f} MAD/mois)",
                     'darija': f"TED dyalek {ted_val*100:.1f}% kaytjawaz l-had dyal 40%",
+                    'ar':     f"نسبة الديون الحالية {ted_val*100:.1f}% تتجاوز الحد القانوني لبنك المغرب 40% "
+                              f"(الفائض : {depassement:,.0f} درهم/شهر)",
                     'en':     f"Current TED {ted_val*100:.1f}% > BAM 40% limit",
                 })
                 if capacite > 0:
@@ -1147,6 +1153,10 @@ class FallbackEngine:
                                   f"{(mens_existantes + capacite)/rev*100:.1f}%)",
                         'darija': f"N9ess l-mablagh → max **{mont_possible:,.0f} MAD** "
                                   f"f {duree_calc} chhour",
+                        'ar':     f"تخفيض المبلغ المطلوب → المبلغ الأقصى الممكن "
+                                  f"**{mont_possible:,.0f} درهم** على {duree_calc} شهراً "
+                                  f"(القسط : {capacite:,.0f} درهم، نسبة الديون الناتجة : "
+                                  f"{(mens_existantes + capacite)/rev*100:.1f}%)",
                         'en':     f"Reduce amount → max possible **{mont_possible:,.0f} MAD** "
                                   f"over {duree_calc} months (instalment {capacite:,.0f} MAD)",
                     })
@@ -1156,6 +1166,8 @@ class FallbackEngine:
                                   "Solder un crédit existant avant de soumettre un nouveau dossier.",
                         'darija': "Les charges dyalek kaytjawzu 40% dyal revenu. "
                                   "Khless credit khor 9bal ma tqdem dossier jdid.",
+                        'ar':     "مصاريفك الحالية تتجاوز 40% من دخلك. "
+                                  "سدّد قرضاً قائماً قبل تقديم ملف جديد.",
                         'en':     "Your existing charges already exceed 40% of income. "
                                   "Pay off an existing credit before applying.",
                     })
@@ -1167,6 +1179,8 @@ class FallbackEngine:
                               f"(minimum requis : 12 mois)",
                     'darija': f"9adimiya : {anciennete*12:.0f} chhour "
                               f"(khassna 12 chhour)",
+                    'ar':     f"أقدمية العمل : {anciennete*12:.0f} شهراً "
+                              f"(الحد الأدنى المطلوب : 12 شهراً)",
                     'en':     f"Job seniority: {anciennete*12:.0f} months "
                               f"(minimum required: 12 months)",
                 })
@@ -1179,6 +1193,10 @@ class FallbackEngine:
                         'darija': f"Tsber {delai_mois} chhour. B3d {delai_mois} chhour, "
                                   f"t9der tdoz l **{montant_max_reel:,.0f} MAD** "
                                   f"f {duree_calc} chhour.",
+                        'ar':     f"انتظر {delai_mois} شهراً للوصول إلى 12 شهر أقدمية. "
+                                  f"بعدها، بـ {capacite:,.0f} درهم/شهر على {duree_calc} شهراً → "
+                                  f"**{montant_max_reel:,.0f} درهم** (نسبة الديون : "
+                                  f"{(mens_existantes + capacite)/rev*100:.1f}%)",
                         'en':     f"Wait {delai_mois} months to reach 12 months seniority. "
                                   f"Then: **{montant_max_reel:,.0f} MAD** over {duree_calc} months "
                                   f"(instalment {capacite:,.0f} MAD/month).",
@@ -1187,6 +1205,7 @@ class FallbackEngine:
                     solutions.append({
                         'fr':     f"Attendre {delai_mois} mois puis resoumettre le dossier.",
                         'darija': f"Tsber {delai_mois} chhour u 3awd qdem.",
+                        'ar':     f"انتظر {delai_mois} شهراً ثم أعد تقديم الملف.",
                         'en':     f"Wait {delai_mois} months then resubmit.",
                     })
 
@@ -1197,6 +1216,8 @@ class FallbackEngine:
                     'fr':     f"Fin crédit à {age_fin:.0f} ans > limite BAM 60 ans. "
                               f"Durée max autorisée : {duree_possible} mois",
                     'darija': f"3omr fin dyal credit ({age_fin:.0f}) kaytjawaz 60 3am",
+                    'ar':     f"عمر نهاية القرض {age_fin:.0f} سنة يتجاوز الحد القانوني لبنك المغرب (60 سنة). "
+                              f"المدة القصوى المسموح بها : {duree_possible} شهراً",
                     'en':     f"End age {age_fin:.0f} > BAM 60-year limit. "
                               f"Max duration: {duree_possible} months",
                 })
@@ -1208,6 +1229,9 @@ class FallbackEngine:
                                   f"(mensualité {capacite:,.0f} MAD)",
                         'darija': f"N9ess l-mudda l {duree_possible} chhour → "
                                   f"mablagh max **{mont_age:,.0f} MAD**",
+                        'ar':     f"تخفيض المدة إلى {duree_possible} شهراً → "
+                                  f"المبلغ الأقصى **{mont_age:,.0f} درهم** "
+                                  f"(القسط : {capacite:,.0f} درهم)",
                         'en':     f"Reduce duration to {duree_possible} months → "
                                   f"max amount **{mont_age:,.0f} MAD** "
                                   f"(instalment {capacite:,.0f} MAD)",
@@ -1218,12 +1242,16 @@ class FallbackEngine:
                 if capacite > 0 and montant_max_reel > 0:
                     blocages  = [{'fr': "Profil financier insuffisant pour ce montant.",
                                   'darija': "Profile dyalek machi kafi l-had l-mablagh.",
+                                  'ar': "الملف المالي غير كافٍ للمبلغ المطلوب.",
                                   'en': "Financial profile insufficient for this amount."}]
                     solutions = [{'fr': f"Montant max possible avec votre profil actuel : "
                                         f"**{montant_max_reel:,.0f} MAD** sur {duree_calc} mois "
                                         f"(mensualité **{capacite:,.0f} MAD**).",
                                   'darija': f"Mablagh max : **{montant_max_reel:,.0f} MAD** "
                                             f"f {duree_calc} chhour.",
+                                  'ar': f"المبلغ الأقصى الممكن مع ملفك الحالي : "
+                                        f"**{montant_max_reel:,.0f} درهم** على {duree_calc} شهراً "
+                                        f"(القسط : **{capacite:,.0f} درهم**).",
                                   'en': f"Max possible: **{montant_max_reel:,.0f} MAD** "
                                         f"over {duree_calc} months "
                                         f"(instalment **{capacite:,.0f} MAD**).",}]
@@ -1232,6 +1260,8 @@ class FallbackEngine:
                         'fr':     "Votre dossier actuel ne permet pas d'obtenir ce crédit. "
                                   "Je vous invite à contacter votre agence pour une analyse personnalisée.",
                         'darija': "Dossier dyalek machi kafi daba. Nji l-agence bach n7lu m3ak.",
+                        'ar':     "ملفك الحالي لا يؤهلك للحصول على هذا القرض. "
+                                  "يُرجى زيارة وكالتك للحصول على تحليل شخصي.",
                         'en':     "Your current file does not qualify for this credit. "
                                   "Please visit your branch for a personalised review.",
                     }.get(langue, "Votre dossier actuel ne permet pas d'obtenir ce crédit.")
