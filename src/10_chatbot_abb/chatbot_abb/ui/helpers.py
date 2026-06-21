@@ -538,6 +538,59 @@ def repondre_chat(msg: str, engines: dict) -> str:
             }
             return _no_dossier.get(langue, _no_dossier["fr"])
 
+        # ── Guide démarrage simulation ─────────────────────────────────
+        _start_kw = [
+            # Français
+            "comment commencer", "comment simuler", "comment faire une demande",
+            "je veux un crédit", "je veux un credit", "comment démarrer",
+            "comment demarrer", "par où commencer", "par ou commencer",
+            "comment faire", "comment postuler", "comment soumettre",
+            "comment demander", "comment accéder", "comment acceder",
+            "comment lancer", "comment utiliser", "comment ça marche",
+            "comment ca marche", "comment débuter", "comment debuter",
+            "je veux faire une simulation", "faire une simulation",
+            "je veux simuler", "lancer une simulation", "nouvelle simulation",
+            "commencer la simulation", "démarrer la simulation",
+            "demarrer la simulation", "accéder à la simulation",
+            "que dois-je faire", "que dois je faire", "quoi faire",
+            "par quoi commencer", "étapes pour", "etapes pour",
+            # Darija
+            "kifach nbda", "kifach n3ml", "kifach dir", "wach khass ndir",
+            "bghit nakhod credit", "bghit ncdir simulation",
+            "mnin nbda", "ash ndir bach", "wach dir liya",
+            # Arabe
+            "كيف أبدأ", "كيف أتقدم", "كيف أقدم طلب", "ماذا أفعل",
+            "أريد قرضاً", "كيف أحصل على قرض",
+        ]
+        if any(k in msg_lower for k in _start_kw):
+            _guide = {
+                "fr": (
+                    "Pour commencer votre simulation de crédit :\n"
+                    "- Si vous êtes **déjà client Al Barid Bank** : cliquez sur **'Déjà client'** et connectez-vous\n"
+                    "- Si vous êtes **nouveau client** : cliquez sur **'Nouveau client'** et remplissez le formulaire en 5 étapes\n\n"
+                    "Une fois la simulation soumise, je pourrai analyser votre dossier et vous donner une réponse personnalisée."
+                ),
+                "ar": (
+                    "لبدء محاكاة القرض :\n"
+                    "- إذا كنت **عميلاً حالياً لدى البريد بنك** : انقر على **'عميل حالي'** وسجّل دخولك\n"
+                    "- إذا كنت **عميلاً جديداً** : انقر على **'عميل جديد'** واملأ الاستمارة في 5 خطوات\n\n"
+                    "بمجرد تقديم المحاكاة، سأتمكن من تحليل ملفك وإعطائك إجابة شخصية."
+                ),
+                "en": (
+                    "To start your credit simulation:\n"
+                    "- If you are an **existing Al Barid Bank client**: click **'Existing client'** and log in\n"
+                    "- If you are a **new client**: click **'New client'** and fill out the 5-step form\n\n"
+                    "Once the simulation is submitted, I'll be able to analyse your file and give you a personalised response."
+                ),
+                "darija": (
+                    "Bach tbda simulation d-crédit dyalek :\n"
+                    "- Ila nta **déjà client d Al Barid Bank** : klick 3la **'Déjà client'** w connecta\n"
+                    "- Ila nta **client jdid** : klick 3la **'Nouveau client'** w 3mmer l-formulaire f 5 étapes\n\n"
+                    "Men b3d ma t9dem simulation, n9der n7llel dossier dyalek w n3tik jawab khass bik."
+                ),
+            }
+            return _guide.get(langue, _guide["fr"])
+
     # ── ConversationMemory — extraction + init depuis scoring ──
     _memory = None
     try:
