@@ -540,34 +540,71 @@ def repondre_chat(msg: str, engines: dict) -> str:
 
         # ── Guide démarrage simulation ─────────────────────────────────
         _start_kw = [
-            # Mots courts standalone — couvrent les typos et messages incomplets
-            "simulation",      # "je veux commnce la simulation", "faire simulation", etc.
-            "simulat",         # préfixe : simulateur, simuler, simulation
-            "je veux credit", "je veux crédit",
+            # ── Préfixes/mots standalone (substring match) ────────────────
+            "simulation", "simulat",   # "faire simulation", "je veux commnce la simulation"
+
+            # ── "je veux" + intention crédit (explicite) ──────────────────
+            "je veux prendre un credit", "je veux prendre un crédit",  # ajout user
+            "je veux faire une demande",                                # ajout user
+            "je veux commenc", "je veux comenc", "je veux commen",     # typos commencer
             "je veux un crédit", "je veux un credit",
-            "bghit credit", "bghit crédit",
-            "comment tester", "comment teste",
+            "je veux credit", "je veux crédit",
+            "je veux pret", "je veux prêt",
+            "je veux un pret", "je veux un prêt",
+            "je veux emprunter", "je veux obtenir un",
+
+            # ── "je cherche / prendre / faire" ────────────────────────────
+            "je cherche un credit", "je cherche un crédit",            # ajout user
+            "prendre un credit", "prendre un crédit",                  # ajout user
+            "prendre un pret", "prendre un prêt",                      # ajout user
+            "faire un pret", "faire un prêt",                          # ajout user
+            "faire une demande de credit", "faire une demande de crédit",
+            "obtenir un credit", "obtenir un crédit",
+            "obtenir un pret", "obtenir un prêt",
+            "demander un credit", "demander un crédit",
+            "demander un pret", "demander un prêt",
+
+            # ── "comment avoir" ───────────────────────────────────────────
+            "comment avoir un credit", "comment avoir un crédit",      # ajout user
+            "comment avoir un pret", "comment avoir un prêt",
+            "comment obtenir un credit", "comment obtenir un crédit",
+
+            # ── "comment + verb" démarrage ────────────────────────────────
             "comment commencer", "comment simuler", "comment faire une demande",
             "comment démarrer", "comment demarrer",
-            "par où commencer", "par ou commencer",
             "comment postuler", "comment soumettre",
-            "comment demander un credit", "comment demander un crédit",
-            "comment lancer", "comment débuter", "comment debuter",
+            "comment demander", "comment lancer",
+            "comment débuter", "comment debuter",
+            "comment tester", "comment teste",
             "comment ça marche", "comment ca marche",
-            "faire une simulation", "je veux simuler",
+            "par où commencer", "par ou commencer",
+            "par quoi commencer",
+
+            # ── Divers français ───────────────────────────────────────────
+            "faire une simulation",
             "lancer une simulation", "nouvelle simulation",
             "commencer la simulation", "démarrer la simulation",
             "demarrer la simulation",
             "que dois-je faire", "que dois je faire",
-            "par quoi commencer", "étapes pour", "etapes pour",
-            # Darija
-            "kifach nbda", "kifach n3ml", "kifach dir", "wach khass ndir",
+            "étapes pour", "etapes pour",
+
+            # ── Typos fréquentes ──────────────────────────────────────────
+            "comancer", "comencer",   # "COMMENT COMANCER", "je veux comencer"
+            "le teste", "le test",    # "je veux comencer le teste"
+
+            # ── Darija ────────────────────────────────────────────────────
             "bghit nakhod credit", "bghit ncdir simulation",
-            "mnin nbda", "ash ndir bach", "wach dir liya",
-            "bghit ndir simulation", "kifach ndir l-talab",
-            # Arabe
+            "bghit ndir simulation", "bghit ndir t-talab",
+            "bghit credit", "bghit crédit", "bghit pret",
+            "kifach nbda", "kifach n3ml", "kifach dir",
+            "wach khass ndir", "mnin nbda", "ash ndir bach",
+            "wach dir liya", "kifach ndir l-talab",
+            "bghit nakhod", "bghit naxod",
+
+            # ── Arabe ─────────────────────────────────────────────────────
             "كيف أبدأ", "كيف أتقدم", "كيف أقدم طلب", "ماذا أفعل",
             "أريد قرضاً", "أريد قرض", "كيف أحصل على قرض",
+            "أريد الحصول على قرض",
         ]
         if any(k in msg_lower for k in _start_kw):
             _guide = {
