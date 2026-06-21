@@ -540,27 +540,34 @@ def repondre_chat(msg: str, engines: dict) -> str:
 
         # ── Guide démarrage simulation ─────────────────────────────────
         _start_kw = [
-            # Français
+            # Mots courts standalone — couvrent les typos et messages incomplets
+            "simulation",      # "je veux commnce la simulation", "faire simulation", etc.
+            "simulat",         # préfixe : simulateur, simuler, simulation
+            "je veux credit", "je veux crédit",
+            "je veux un crédit", "je veux un credit",
+            "bghit credit", "bghit crédit",
+            "comment tester", "comment teste",
             "comment commencer", "comment simuler", "comment faire une demande",
-            "je veux un crédit", "je veux un credit", "comment démarrer",
-            "comment demarrer", "par où commencer", "par ou commencer",
-            "comment faire", "comment postuler", "comment soumettre",
-            "comment demander", "comment accéder", "comment acceder",
-            "comment lancer", "comment utiliser", "comment ça marche",
-            "comment ca marche", "comment débuter", "comment debuter",
-            "je veux faire une simulation", "faire une simulation",
-            "je veux simuler", "lancer une simulation", "nouvelle simulation",
+            "comment démarrer", "comment demarrer",
+            "par où commencer", "par ou commencer",
+            "comment postuler", "comment soumettre",
+            "comment demander un credit", "comment demander un crédit",
+            "comment lancer", "comment débuter", "comment debuter",
+            "comment ça marche", "comment ca marche",
+            "faire une simulation", "je veux simuler",
+            "lancer une simulation", "nouvelle simulation",
             "commencer la simulation", "démarrer la simulation",
-            "demarrer la simulation", "accéder à la simulation",
-            "que dois-je faire", "que dois je faire", "quoi faire",
+            "demarrer la simulation",
+            "que dois-je faire", "que dois je faire",
             "par quoi commencer", "étapes pour", "etapes pour",
             # Darija
             "kifach nbda", "kifach n3ml", "kifach dir", "wach khass ndir",
             "bghit nakhod credit", "bghit ncdir simulation",
             "mnin nbda", "ash ndir bach", "wach dir liya",
+            "bghit ndir simulation", "kifach ndir l-talab",
             # Arabe
             "كيف أبدأ", "كيف أتقدم", "كيف أقدم طلب", "ماذا أفعل",
-            "أريد قرضاً", "كيف أحصل على قرض",
+            "أريد قرضاً", "أريد قرض", "كيف أحصل على قرض",
         ]
         if any(k in msg_lower for k in _start_kw):
             _guide = {
