@@ -1017,6 +1017,16 @@ div[class*="st-key-upload_section_wrap"] {{
         "pointer-events:none!important;opacity:0.30!important;}"
     ) if _lc_r is None else ""
 
+    _fab_img_css_r = f"""
+.st-key-cb_r_fab button {{
+  background-image: url("data:image/png;base64,{_rb64_r}") !important;
+  background-size: cover !important; background-position: center !important;
+  background-repeat: no-repeat !important; background-color: transparent !important;
+  clip-path: circle(50% at center) !important;
+}}
+.st-key-cb_r_fab button span {{ font-size: 0 !important; color: transparent !important; }}
+""" if _rb64_r and not st.session_state.chat_open else ""
+
     st.markdown(f"""<style>
 @keyframes cbFabPulse_r{{0%,100%{{box-shadow:0 6px 24px rgba(201,160,32,.45);}}50%{{box-shadow:0 6px 36px rgba(201,160,32,.68);}}}}
 @keyframes cbStatus_r{{0%,100%{{opacity:1;transform:scale(1);}}50%{{opacity:.6;transform:scale(.82);}}}}
@@ -1047,7 +1057,7 @@ div[class*="st-key-upload_section_wrap"] {{
 .st-key-cb_r_lang_btns [data-testid="stColumns"]{{gap:4px!important;}}
 .st-key-cb_r_lang_btns button{{font-size:12px!important;font-weight:600!important;color:#6B4800!important;background:rgba(201,160,32,.10)!important;border:1.5px solid rgba(201,160,32,.45)!important;border-radius:999px!important;padding:5px 4px!important;min-height:0!important;height:auto!important;width:100%!important;white-space:nowrap!important;transition:background .15s,color .15s!important;}}
 .st-key-cb_r_lang_btns button:hover{{background:#C9A020!important;color:#fff!important;border-color:#C9A020!important;}}
-{_dis_css_r}
+{_fab_img_css_r}{_dis_css_r}
 </style>""", unsafe_allow_html=True)
 
     # FAB
