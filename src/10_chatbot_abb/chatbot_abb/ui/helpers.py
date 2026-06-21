@@ -989,6 +989,35 @@ def repondre_chat(msg: str, engines: dict) -> str:
     except Exception:
         pass
 
+    # ── FIX 1 : "facteur principal" → UN SEUL motif (poids SHAP le plus élevé) ──
+    _top_factor_triggers = [
+        "facteur principal", "raison principale", "motif principal",
+        "raison principale du refus", "facteur principal du refus",
+        "motif principal du refus", "la principale raison",
+        "le principal facteur", "le principal motif",
+        "le facteur le plus important", "la raison la plus importante",
+    ]
+    if any(t in msg_lower for t in _top_factor_triggers) and shap_v:
+        try:
+            from core.darija_safety import simplifier_shap_variable
+            _risques = [v for v in shap_v if v.get("direction") == "RISQUE"]
+            _top = max(_risques, key=lambda v: abs(float(v.get("shap_value", 0)))) if _risques else None
+            if _top is None:
+                _top = max(shap_v, key=lambda v: abs(float(v.get("shap_value", 0))))
+            _top_fr  = simplifier_shap_variable(_top["feature"], _top.get("direction", "RISQUE"), float(_top.get("shap_value", 0)), "fr")
+            _top_ar  = simplifier_shap_variable(_top["feature"], _top.get("direction", "RISQUE"), float(_top.get("shap_value", 0)), "ar")
+            _top_en  = simplifier_shap_variable(_top["feature"], _top.get("direction", "RISQUE"), float(_top.get("shap_value", 0)), "en")
+            _top_drj = simplifier_shap_variable(_top["feature"], _top.get("direction", "RISQUE"), float(_top.get("shap_value", 0)), "darija")
+            reps = {
+                "fr":     f"Le facteur principal est : **{_top_fr}**.",
+                "ar":     f"العامل الرئيسي هو : **{_top_ar}**.",
+                "en":     f"The main factor is: **{_top_en}**.",
+                "darija": f"L-3amil l-asasi hwa: **{_top_drj}**.",
+            }
+            return reps.get(langue, reps["fr"])
+        except Exception:
+            pass
+
     # Questions méta ALERTE qui ne doivent PAS passer par STEP 2 (SHAP) :
     # elles doivent aller à Groq directement (STEP 4).
     _shap_bypass = [
@@ -3168,6 +3197,81 @@ def repondre_chat(msg: str, engines: dict) -> str:
             _rev_sim  = float(cli.get("revenu_mensuel_MAD", 0))
             _dur_cur  = int(cli.get("duree_credit_mois", 0)) or 60
             _mont_cur = float(cli.get("montant_credit_mad", 0))
+            # ── FIX 2 : REFUS → montant faisable personnalisé + bouton resimulation ──
+            if dec == "REFUS" and _rev_sim > 0:
+                _ted_raw  = float(cli.get("taux_endettement", 0))
+                _ted_pct  = _ted_raw if _ted_raw > 1 else _ted_raw * 100
+                _mensualite_totale = _rev_sim * (_ted_pct / 100)
+                _mensualite_credit = _mont_cur / _dur_cur if _dur_cur > 0 and _mont_cur > 0 else _mensualite_totale
+                _charges_exist = max(0.0, _mensualite_totale - _mensualite_credit)
+                _mens_max_possible = _rev_sim * 0.40 - _charges_exist
+                _mont_faisable = max(0.0, _mens_max_possible * _dur_cur)
+                if _mont_faisable > 0:
+                    reps = {
+                        "fr": (
+                            f"Sur la base de votre dossier (revenu **{_rev_sim:,.0f} MAD/mois**, "
+                            f"charges existantes estimées **{_charges_exist:,.0f} MAD/mois**), "
+                            f"le montant que nous pouvons vous accorder est d'environ "
+                            f"**{_mont_faisable:,.0f} MAD** sur {_dur_cur} mois "
+                            f"(mensualité : {_mens_max_possible:,.0f} MAD — limite 40%).\n\n"
+                            f"Je vous recommande de **ressimuler avec ce montant** pour vérifier si votre dossier devient éligible. "
+                            f"Cliquez sur le bouton **🔄 Resimulation** et saisissez **{_mont_faisable:,.0f} MAD**."
+                        ),
+                        "ar": (
+                            f"بناءً على ملفك (دخل **{_rev_sim:,.0f} درهم/شهر**، "
+                            f"أعباء قائمة تقديرية **{_charges_exist:,.0f} درهم/شهر**)، "
+                            f"المبلغ الذي يمكننا منحه هو حوالي "
+                            f"**{_mont_faisable:,.0f} درهم** على {_dur_cur} شهراً "
+                            f"(القسط : {_mens_max_possible:,.0f} درهم — حد 40%).\n\n"
+                            f"أنصحك بـ**إعادة المحاكاة بهذا المبلغ** للتحقق من الأهلية. "
+                            f"انقر على زر **🔄 إعادة المحاكاة** وأدخل **{_mont_faisable:,.0f} درهم**."
+                        ),
+                        "en": (
+                            f"Based on your file (income **{_rev_sim:,.0f} MAD/month**, "
+                            f"estimated existing charges **{_charges_exist:,.0f} MAD/month**), "
+                            f"the amount we can offer you is approximately "
+                            f"**{_mont_faisable:,.0f} MAD** over {_dur_cur} months "
+                            f"(monthly payment: {_mens_max_possible:,.0f} MAD — 40% cap).\n\n"
+                            f"I recommend **resimulating with this amount** to check eligibility. "
+                            f"Click the **🔄 Resimulate** button and enter **{_mont_faisable:,.0f} MAD**."
+                        ),
+                        "darija": (
+                            f"7sab dossier dyalek (dakhl **{_rev_sim:,.0f} MAD/chhour**, "
+                            f"charges kayna taqriban **{_charges_exist:,.0f} MAD/chhour**), "
+                            f"l-mablagh li n9dro ne3twk hwa taqriban "
+                            f"**{_mont_faisable:,.0f} MAD** 3la {_dur_cur} chhour "
+                            f"(qist: {_mens_max_possible:,.0f} MAD — 7add 40%).\n\n"
+                            f"Knnsa7ak **t3awd simulation b had l-mablagh** bach tchouf wash dossier dyalek ghadi y9bel. "
+                            f"Klick 3la bouton **🔄 Resimulation** w dkhol **{_mont_faisable:,.0f} MAD**."
+                        ),
+                    }
+                    return reps.get(langue, reps["fr"])
+                else:
+                    reps = {
+                        "fr": (
+                            f"Avec votre revenu de **{_rev_sim:,.0f} MAD/mois** et vos charges actuelles "
+                            f"(**{_charges_exist:,.0f} MAD/mois**), votre capacité d'emprunt est nulle "
+                            f"car vos charges dépassent déjà 40% de vos revenus. "
+                            f"Pour améliorer votre situation, il faudrait réduire vos crédits en cours."
+                        ),
+                        "ar": (
+                            f"بدخل **{_rev_sim:,.0f} درهم/شهر** وأعبائك الحالية (**{_charges_exist:,.0f} درهم/شهر**)، "
+                            f"قدرتك الاقتراضية معدومة لأن أعبائك تتجاوز 40% من دخلك. "
+                            f"لتحسين وضعك، يجب تخفيض قروضك الجارية."
+                        ),
+                        "en": (
+                            f"With your income of **{_rev_sim:,.0f} MAD/month** and existing charges "
+                            f"(**{_charges_exist:,.0f} MAD/month**), your borrowing capacity is zero "
+                            f"because your charges already exceed 40% of your income. "
+                            f"To improve your situation, you would need to reduce your current loans."
+                        ),
+                        "darija": (
+                            f"B dakhl **{_rev_sim:,.0f} MAD/chhour** w charges dyalek (**{_charges_exist:,.0f} MAD/chhour**), "
+                            f"capacity dyalek hiya sifr — charges dyalek katfot 40% men dakhl. "
+                            f"Bach t7asn l-7al, khassk t9les credit li kaynin."
+                        ),
+                    }
+                    return reps.get(langue, reps["fr"])
             if _rev_sim > 0:
                 _mens_max  = _rev_sim * 0.40
                 _mont_max_cur = _mens_max * _dur_cur
@@ -3744,87 +3848,6 @@ def repondre_chat(msg: str, engines: dict) -> str:
             }
             return reps.get(langue, reps["fr"])
 
-        # ── TYPES DE CARTES — handler direct (hors LLM) ───────────────
-        _cartes_triggers = [
-            "type de carte", "types de cartes", "quelles cartes", "quelle carte",
-            "cartes proposez", "cartes propose", "cartes offrez",
-            "carte disponible", "cartes disponibles",
-            "offre de carte", "offres de carte",
-            "carte bancaire proposez", "carte bancaire abb",
-            # variantes supplémentaires (anti-hallucination)
-            "carte free", "carte gratuit", "carte gratuite", "carte sans frais",
-            "carte gratis", "carte offerte",
-            "toute les carte", "toutes les carte", "toutes vos cartes", "vos cartes",
-            "liste des carte", "liste de carte",
-            "carte que vous proposez", "cartes que vous proposez",
-            "carte que vs proposez", "carte que vous offrez",
-            "les cartes proposees", "les cartes proposées",
-            "les cartes abb", "les cartes al barid",
-            "carte guiche", "carte guichet",
-        ]
-        if any(t in msg_lower for t in _cartes_triggers):
-            reps = {
-                "fr": (
-                    "Al Barid Bank propose **7 types de cartes** :\n\n"
-                    "**1. Visa Classic**\n"
-                    "→ Retraits GAB + paiements nationaux/internationaux + e-commerce\n"
-                    "→ Frais annuels : ~90 MAD TTC\n\n"
-                    "**2. Visa Gold**\n"
-                    "→ Plafonds élevés, assistance voyage, accès salons aéroport\n"
-                    "→ Frais annuels : ~200 MAD TTC\n\n"
-                    "**3. Visa Infinite**\n"
-                    "→ Top de gamme — conciergerie, assurances voyages premium\n\n"
-                    "**4. Carte Prépayée**\n"
-                    "→ Rechargeable, contrôle budget, idéale pour l'e-commerce\n"
-                    "→ Pas de compte courant requis\n\n"
-                    "**5. E-Carte Klik Visa** (virtuelle)\n"
-                    "→ Numéro unique pour chaque achat internet — sécurité maximale\n\n"
-                    "**6. Carte Minhaty**\n"
-                    "→ Dédiée étudiants boursiers, rechargée par l'État directement\n\n"
-                    "**7. Carte Bali Hani**\n"
-                    "→ Transfert familial, recharge à distance depuis l'étranger\n\n"
-                    "Toutes compatibles BBM et paiement sans contact. "
-                    "Quelle utilisation prévoyez-vous ? Je vous recommande la carte adaptée."
-                ),
-                "ar": (
-                    "بريد بنك يقدم **7 أنواع من البطاقات** :\n\n"
-                    "**1. Visa Classic** — سحب + دفع وطني/دولي، رسوم ~90 درهم/سنة\n"
-                    "**2. Visa Gold** — سقوف مرتفعة، تأمين سفر، ~200 درهم/سنة\n"
-                    "**3. Visa Infinite** — أرقى خدمات، كونسيرج، تأمينات شاملة\n"
-                    "**4. البطاقة المدفوعة مسبقاً** — قابلة للشحن، بدون حساب جاري\n"
-                    "**5. E-Carte Klik Visa** — رقم افتراضي لكل عملية شراء إلكتروني\n"
-                    "**6. بطاقة Minhaty** — خاصة بالطلبة الحاملين للمنحة\n"
-                    "**7. بطاقة Bali Hani** — تحويل عائلي، شحن عن بُعد\n\n"
-                    "جميعها متوافقة مع تطبيق BBM والدفع بدون تلامس.\n"
-                    "ما هو استخدامك المتوقع؟ سأرشدك نحو البطاقة المناسبة."
-                ),
-                "darija": (
-                    "Barid Bank 3andha **7 nou3 d-carte** :\n\n"
-                    "**1. Visa Classic** — retrait + paiement, ~90 MAD/an\n"
-                    "**2. Visa Gold** — plafonds 3alyin, ~200 MAD/an\n"
-                    "**3. Visa Infinite** — top gamme, conciergerie, assurances\n"
-                    "**4. Carte Prépayée** — tchargi w khdm biha, bla compte\n"
-                    "**5. E-Carte Klik** — virtuelle l internet, kull mra raqm jdid\n"
-                    "**6. Minhaty** — l-talab l-7amlin l-minha\n"
-                    "**7. Bali Hani** — transfert familial, tchargi mn l-kharij\n\n"
-                    "Kollhom compatible BBM + paiement sans contact.\n"
-                    "Ash kadir bha? Nrshdk l-carte mnasbak."
-                ),
-                "en": (
-                    "Al Barid Bank offers **7 types of cards** :\n\n"
-                    "**1. Visa Classic** — ATM withdrawals + national/international payments, ~90 MAD/year\n"
-                    "**2. Visa Gold** — higher limits, travel insurance, ~200 MAD/year\n"
-                    "**3. Visa Infinite** — top tier — concierge, comprehensive travel insurance\n"
-                    "**4. Prepaid Card** — rechargeable, no current account needed\n"
-                    "**5. E-Carte Klik Visa** — virtual card, unique number per internet purchase\n"
-                    "**6. Minhaty Card** — for scholarship students, recharged by the State\n"
-                    "**7. Bali Hani Card** — family transfer, remote top-up from abroad\n\n"
-                    "All compatible with BBM app and contactless payment.\n"
-                    "What's your intended use? I'll recommend the right card."
-                ),
-            }
-            return reps.get(langue, reps["fr"])
-
         # ── FONCTIONNAIRE / RETRAITÉ / MRE ────────────────────────────
         _special_profile_triggers = [
             "fonctionnaire", "fonction publique", "secteur public", "posef",
@@ -3861,269 +3884,201 @@ def repondre_chat(msg: str, engines: dict) -> str:
             return reps.get(langue, reps["fr"])
 
         # ══════════════════════════════════════════════════════
-        # RDV — WORKFLOW 6 ÉTAPES
+        # RDV — WORKFLOW 4 ÉTAPES (interruptible)
         # ══════════════════════════════════════════════════════
 
-        # RULE 0/6: Interrompre le flow RDV si l'utilisateur pose une question hors-sujet.
-        # "general" est retiré de _rdv_intents pour qu'une question non reconnue
-        # réinitialise le flow au lieu de le laisser continuer à tort.
-        _rdv_question_interrupt = [
-            "veut dire", "c'est quoi", "que signifie", "ca veut",
-            "b+", "b-", " bb ", "taux d'endettement", "taux endettement",
-            "note abb", "pourquoi ma note", "combien puis", "shhal",
+        # ── Détecteurs de réponse RDV ─────────────────────────
+        _JOURS_KW = [
+            "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi",
+            "monday", "tuesday", "wednesday", "thursday", "friday", "saturday",
+            "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت",
+            "lethnayen", "ttlat", "tlata", "larba3", "lkhamis", "jjm3a", "jum3a",
+            "demain", "ghda", "cette semaine", "semaine prochaine",
+            "oui", "ok", "waxha", "wakha", "iyeh", "yes", "نعم", "ayeh",
         ]
-        _rdv_pre_interrupt_step = 0
-        if st.session_state.get("_rdv_step", 0) > 0 and any(
-            p in msg_lower for p in _rdv_question_interrupt
-        ):
-            _rdv_pre_interrupt_step = st.session_state.get("_rdv_step", 0)
-            st.session_state["_rdv_step"] = 0
-            st.session_state["_rdv_interrupted_step"] = _rdv_pre_interrupt_step
+        _CRENEAU_KW = [
+            "matin", "après-midi", "apres-midi", "apr midi", "apres midi",
+            "morning", "afternoon",
+            "sba7", "sbah", "3shiya", "3chiya", "l3shiya",
+            "08h", "09h", "10h", "11h", "12h", "14h", "15h", "16h",
+            "oui", "ok", "waxha", "wakha", "iyeh", "yes", "نعم", "1", "2",
+        ]
+
+        def _is_rdv_jour(m: str) -> bool:
+            ml = m.lower()
+            return any(k in ml for k in _JOURS_KW)
+
+        def _is_rdv_creneau(m: str) -> bool:
+            ml = m.lower()
+            return any(k in ml for k in _CRENEAU_KW)
+
+        def _is_rdv_tel(m: str) -> bool:
+            return bool(_re.search(r'\d{6,}', m.replace(' ', '').replace('-', '')))
 
         rdv_step = st.session_state.get("_rdv_step", 0)
 
-        # Reset si l'utilisateur change de sujet (sans "general" — une question
-        # non identifiée doit interrompre le flow, pas le laisser avancer)
-        _rdv_intents = {"rdv", "agence", "confirmation",
-                        "note_abb", "etat_dossier", "montant_max"}
-        if intent not in _rdv_intents and rdv_step > 0:
-            st.session_state["_rdv_step"] = 0
-            rdv_step = 0
-
-        # ÉTAPE 1 — Demander ville / quartier
+        # ── ENTRÉE dans le flow ───────────────────────────────
         if intent in ("rdv", "agence") and rdv_step == 0:
-            st.session_state["_rdv_step"] = 1
+            ag  = agence  # détecté par mgr.analyser() depuis le message
+            hor = ag.get("horaires", "Lun–Ven 08h30–16h30")
+            _hor_parts = hor.split(" / ") if " / " in hor else [hor]
+            _hor_sem   = _hor_parts[0].replace("Lun–Ven ", "")
+            _hor_sam   = _hor_parts[1].replace("Sam ", "") if len(_hor_parts) > 1 else None
+            _hor_fr    = f"lundi–vendredi {_hor_sem}"
+            if _hor_sam:
+                _hor_fr += f" et samedi {_hor_sam}"
+            st.session_state["_rdv_step"]   = 1
+            st.session_state["_rdv_agence"] = ag
             reps = {
-                "darija": "Waxha! Fqani f-ach mdina wla 7ay nta sakin bach nl9aw l-agence 9riba lik?",
-                "ar":     "بالتأكيد! في أي مدينة أو حي تقيم لأقترح عليك أقرب فرع؟",
-                "fr":     "Bien sûr ! Dans quelle ville et quel quartier êtes-vous situé(e) ?",
-                "en":     "Of course! Which city and neighbourhood are you in?",
+                "fr": (
+                    f"L'agence **{ag['nom']}** se trouve {ag['adresse']}.\n"
+                    f"Nous sommes disponibles {_hor_fr}.\n"
+                    f"Quel jour vous convient ?"
+                ),
+                "darija": (
+                    f"L-agence **{ag['nom']}** kayna f {ag['adresse']}.\n"
+                    f"Khdimna {hor}.\n"
+                    f"Ash l-yom li y3jbek?"
+                ),
+                "ar": (
+                    f"فرع **{ag['nom']}** يوجد في {ag['adresse']}.\n"
+                    f"أوقات العمل: {hor}.\n"
+                    f"أي يوم يناسبك؟"
+                ),
+                "en": (
+                    f"**{ag['nom']}** is located at {ag['adresse']}.\n"
+                    f"We are open {hor}.\n"
+                    f"Which day works for you?"
+                ),
             }
             return reps.get(langue, reps["fr"])
 
-        # ÉTAPE 2 — Quartier reçu → proposer agence
+        # ── ÉTAPE 1 — Jour reçu → demander matin ou après-midi ──
         if rdv_step == 1:
-            # Détecter l'agence selon les mots du message courant uniquement
-            agence_choisie = None
-            for ag in AGENCES:
-                if ag["quartier"] in msg_lower:
-                    agence_choisie = ag
-                    break
-            if not agence_choisie:
-                # Détection ville si quartier non reconnu
-                if any(k in msg_lower for k in ["rabat", "hay riad", "agdal", "souissi", "yaacoub mansour"]):
-                    agence_choisie = next(a for a in AGENCES if a["quartier"] == "agdal")
-                elif any(k in msg_lower for k in ["marrakech", "gueliz", "hivernage"]):
-                    agence_choisie = AGENCES[-1]  # Agence Marrakech si disponible
-                elif any(k in msg_lower for k in ["casa", "casablanca", "dar bida"]):
-                    agence_choisie = AGENCES[0]
-                else:
-                    agence_choisie = agence  # fallback par défaut
-            st.session_state["_rdv_step"]   = 2
-            st.session_state["_rdv_agence"] = agence_choisie
-            st.session_state["_rdv_agence_idx"] = AGENCES.index(agence_choisie) if agence_choisie in AGENCES else 0
-            adr = agence_choisie["adresse"]
-            con = agence_choisie["conseiller"]
-            hor = agence_choisie.get("horaires", "Lun–Ven 08h30–16h30")
-            reps = {
-                "darija": (f"L-agence 9ribak hiya **{agence_choisie['nom']}** — {adr}.\n"
-                           f"L-conseiller dyalek: {con}.\n"
-                           f"Khdimna: {hor}.\n"
-                           f"Had l-agence wach ok, wla bghiti 9riba men dak?"),
-                "ar":     (f"أقرب فرع لك هو **{agence_choisie['nom']}** — {adr}.\n"
-                           f"مستشارك: {con}.\n"
-                           f"أوقات العمل: {hor}.\n"
-                           f"هل هذا الفرع مناسب لك أم تريد أقرب منه؟"),
-                "fr":     (f"L'agence la plus proche : **{agence_choisie['nom']}** — {adr}.\n"
-                           f"Votre conseiller : {con}.\n"
-                           f"Horaires : {hor}.\n"
-                           f"Cette agence vous convient, ou vous en souhaitez une plus proche ?"),
-                "en":     (f"Nearest branch: **{agence_choisie['nom']}** — {adr}.\n"
-                           f"Your advisor: {con}.\n"
-                           f"Hours: {hor}.\n"
-                           f"Does this work for you, or would you prefer a closer one?"),
-            }
-            return reps.get(langue, reps["fr"])
-
-        # ÉTAPE 2b — "b3ida" → proposer alternative
-        if rdv_step == 2:
-            _b3ida = ["b3ida", "ba3id", "bi3da", "loin", "trop loin",
-                      "b3id", "agence okhra", "agence tanya", "too far"]
-            if any(k in msg_lower for k in _b3ida):
-                cur_idx = st.session_state.get("_rdv_agence_idx", 0)
-                alt_idx = (cur_idx + 1) % len(AGENCES)
-                alt_ag  = AGENCES[alt_idx]
-                st.session_state["_rdv_agence"]     = alt_ag
-                st.session_state["_rdv_agence_idx"] = alt_idx
-                # Stay at step 2
-                adr = alt_ag["adresse"]
-                con = alt_ag["conseiller"]
-                hor = alt_ag.get("horaires", "Lun–Ven 08h30–16h30")
-                reps = {
-                    "darija": (f"Wakha, hna agence okhra 9ribak: **{alt_ag['nom']}** — {adr}.\n"
-                               f"L-conseiller: {con}.\n"
-                               f"Khdimna: {hor}.\n"
-                               f"Had l-agence wach ok?"),
-                    "ar":     (f"حسناً، إليك فرع آخر أقرب: **{alt_ag['nom']}** — {adr}.\n"
-                               f"مستشارك: {con}.\n"
-                               f"أوقات العمل: {hor}.\n"
-                               f"هل يناسبك هذا الفرع؟"),
-                    "fr":     (f"Voici une autre agence : **{alt_ag['nom']}** — {adr}.\n"
-                               f"Conseiller : {con}.\n"
-                               f"Horaires : {hor}.\n"
-                               f"Celle-ci vous convient ?"),
-                    "en":     (f"Here is another branch: **{alt_ag['nom']}** — {adr}.\n"
-                               f"Advisor: {con}.\n"
-                               f"Hours: {hor}.\n"
-                               f"Does this one work for you?"),
-                }
-                return reps.get(langue, reps["fr"])
-
-            # Agence acceptée → demander le jour
-            st.session_state["_rdv_step"] = 3
-            reps = {
-                "darija": "Mzyan! Ash l-yom li y3jbek bach n7jzlek rdv? (lethnayen, ttalata, larba3...)",
-                "ar":     "ممتاز! أي يوم يناسبك للحجز؟ (الاثنين، الثلاثاء، الأربعاء...)",
-                "fr":     "Parfait ! Quel jour vous conviendrait ? (Lundi, Mardi, Mercredi…)",
-                "en":     "Great! Which day works for you? (Monday, Tuesday, Wednesday…)",
-            }
-            return reps.get(langue, reps["fr"])
-
-        # ÉTAPE 3 — Jour reçu → 3 créneaux
-        if rdv_step == 3:
-            from datetime import datetime as _dt, timedelta as _td
-            _JOURS_NMS = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi"]
-            _JOUR_MAP = [
-                (0, ["lundi", "monday", "الاثنين", "lethnayen"]),
-                (1, ["mardi", "tuesday", "الثلاثاء", "ttlat", "tlata"]),
-                (2, ["mercredi", "wednesday", "الأربعاء", "larba3", "arba3"]),
-                (3, ["jeudi", "thursday", "الخميس", "lkhamis", "khamis"]),
-                (4, ["vendredi", "friday", "الجمعة", "jjm3a", "jum3a"]),
-            ]
-            msg_l    = msg.lower()
-            jour_idx = None
-            for idx, noms in _JOUR_MAP:
-                if any(n in msg_l for n in noms):
-                    jour_idx = idx
-                    break
-            if jour_idx is not None:
-                d = _dt.now() + _td(days=1)
-                while d.weekday() != jour_idx:
-                    d += _td(days=1)
-                date_str = d.strftime("%d/%m")
-                c0 = f"{_JOURS_NMS[jour_idx]} {date_str} à 09h00"
-                c1 = f"{_JOURS_NMS[jour_idx]} {date_str} à 11h30"
-                c2 = f"{_JOURS_NMS[jour_idx]} {date_str} à 14h30"
+            if not _is_rdv_jour(msg):
+                # Question hors-sujet → sortir du flow, laisser le routeur normal
+                st.session_state["_rdv_step"] = 0
             else:
-                crx = prochain_creneaux_reels(3)
-                c0, c1, c2 = crx[0], crx[1], crx[2]
-            st.session_state["_rdv_step"]  = 4
-            st.session_state["_rdv_slots"] = (c0, c1, c2)
-            reps = {
-                "darija": f"L-créneaux l-mutah:\n  1️⃣ {c0}\n  2️⃣ {c1}\n  3️⃣ {c2}\nAsh l-wa9t li y3jbek?",
-                "ar":     f"المواعيد المتاحة:\n  1️⃣ {c0}\n  2️⃣ {c1}\n  3️⃣ {c2}\nأيها يناسبك؟",
-                "fr":     f"Créneaux disponibles :\n  1️⃣ {c0}\n  2️⃣ {c1}\n  3️⃣ {c2}\nLequel vous convient ?",
-                "en":     f"Available slots:\n  1️⃣ {c0}\n  2️⃣ {c1}\n  3️⃣ {c2}\nWhich do you prefer?",
-            }
-            return reps.get(langue, reps["fr"])
-
-        # ÉTAPE 4 — Créneau choisi → demander téléphone
-        if rdv_step == 4:
-            # Guard : nouvelle question sur agence → ne pas traiter comme créneau
-            _question_markers_step4 = [
-                "wach kayna", "fin kayna", "wfin kayna", "wain kayna",
-                "is there", "y a-t-il", "wach fih",
-            ]
-            if any(k in msg_lower for k in _question_markers_step4):
-                # agence déjà résolu par mgr.analyser() (avec normalisation accents)
-                st.session_state["_rdv_step"]       = 2
-                st.session_state["_rdv_agence"]     = agence
-                st.session_state["_rdv_agence_idx"] = (
-                    AGENCES.index(agence) if agence in AGENCES else 0
-                )
-                adr = agence["adresse"]
-                con = agence["conseiller"]
-                hor = agence.get("horaires", "Lun–Ven 08h30–16h30")
+                _JOUR_MAP = [
+                    ("Lundi",    ["lundi",    "monday",    "الاثنين", "lethnayen"]),
+                    ("Mardi",    ["mardi",    "tuesday",   "الثلاثاء", "ttlat", "tlata"]),
+                    ("Mercredi", ["mercredi", "wednesday", "الأربعاء", "larba3",  "arba3"]),
+                    ("Jeudi",    ["jeudi",    "thursday",  "الخميس",  "lkhamis", "khamis"]),
+                    ("Vendredi", ["vendredi", "friday",    "الجمعة",  "jjm3a",   "jum3a"]),
+                    ("Samedi",   ["samedi",   "saturday",  "السبت",   "ssbt",    "sbt"]),
+                ]
+                jour_str = None
+                for _nom_j, _kws in _JOUR_MAP:
+                    if any(k in msg_lower for k in _kws):
+                        jour_str = _nom_j
+                        break
+                if not jour_str:
+                    jour_str = "ce jour"
+                st.session_state["_rdv_jour"] = jour_str
+                st.session_state["_rdv_step"] = 2
                 reps = {
-                    "darija": (f"L-agence f had l-mintaqa: **{agence['nom']}** — {adr}.\n"
-                               f"L-conseiller: {con}. Khdimna: {hor}.\n"
-                               f"Bghiti t7jez rdv f had l-agence?"),
-                    "ar":     (f"أقرب فرع في هذه المنطقة: **{agence['nom']}** — {adr}.\n"
-                               f"مستشارك: {con}. أوقات: {hor}.\n"
-                               f"هل تريد حجز موعد في هذا الفرع؟"),
-                    "fr":     (f"L'agence dans cette zone : **{agence['nom']}** — {adr}.\n"
-                               f"Conseiller : {con}. Horaires : {hor}.\n"
-                               f"Souhaitez-vous prendre rendez-vous ici ?"),
-                    "en":     (f"Branch in that area: **{agence['nom']}** — {adr}.\n"
-                               f"Advisor: {con}. Hours: {hor}.\n"
-                               f"Would you like to book an appointment here?"),
+                    "fr": (
+                        f"Parfait pour **{jour_str}**. Quel créneau préférez-vous :\n"
+                        f"• **Matin** (08h30–12h)\n"
+                        f"• **Après-midi** (14h–16h30) ?"
+                    ),
+                    "darija": (
+                        f"Mzyan l-**{jour_str}**. Ash l-wa9t li y3jbek:\n"
+                        f"• **Sba7** (08h30–12h)\n"
+                        f"• **L3shiya** (14h–16h30) ?"
+                    ),
+                    "ar": (
+                        f"ممتاز، **{jour_str}**. أي وقت تفضل:\n"
+                        f"• **الصباح** (08h30–12h)\n"
+                        f"• **بعد الظهر** (14h–16h30) ؟"
+                    ),
+                    "en": (
+                        f"Perfect for **{jour_str}**. Which slot do you prefer:\n"
+                        f"• **Morning** (08:30–12:00)\n"
+                        f"• **Afternoon** (14:00–16:30) ?"
+                    ),
                 }
                 return reps.get(langue, reps["fr"])
 
-            slots  = st.session_state.get("_rdv_slots", ())
-            chosen = msg.strip()
-            # Store chosen slot — require meaningful match (length > 2) to avoid "a" matching everything
-            for s in (slots or []):
-                if any(len(part) > 2 and part in msg_lower for part in s.lower().split()):
-                    chosen = s
-                    break
-            st.session_state["_rdv_creneau"] = chosen
-            st.session_state["_rdv_step"]    = 5
-            reps = {
-                "darija": (f"Mzyan, msajjel: **{chosen}**.\n"
-                           f"Kteb liya numero dyalek bash y3awd yt9bek l-conseiller bach y2akkad:"),
-                "ar":     (f"ممتاز، تم تسجيل: **{chosen}**.\n"
-                           f"أعطني رقم هاتفك ليتصل بك المستشار للتأكيد:"),
-                "fr":     (f"Parfait, noté : **{chosen}**.\n"
-                           f"Donnez-moi votre numéro pour que le conseiller vous rappelle :"),
-                "en":     (f"Great, noted: **{chosen}**.\n"
-                           f"Please share your phone number so the advisor can confirm:"),
-            }
-            return reps.get(langue, reps["fr"])
+        # ── ÉTAPE 2 — Créneau reçu → demander téléphone ──────
+        if rdv_step == 2:
+            if not _is_rdv_creneau(msg):
+                st.session_state["_rdv_step"] = 0
+            else:
+                _is_matin   = any(k in msg_lower for k in [
+                    "matin", "morning", "sba7", "sbah", "08h", "09h", "10h", "11h", "الصباح", "1",
+                ])
+                creneau_str = "matin (08h30–12h)"       if _is_matin else "après-midi (14h–16h30)"
+                st.session_state["_rdv_creneau"] = creneau_str
+                st.session_state["_rdv_step"]    = 3
+                reps = {
+                    "fr": (
+                        "Laissez-nous votre numéro de téléphone,\n"
+                        "un conseiller vous rappellera pour confirmer votre rendez-vous."
+                    ),
+                    "darija": (
+                        "3tini raqm tilifun dyalek,\n"
+                        "l-conseiller ghadi yt9bek bach y2akkad l-rdv."
+                    ),
+                    "ar": (
+                        "أعطنا رقم هاتفك،\n"
+                        "سيتصل بك مستشار لتأكيد الموعد."
+                    ),
+                    "en": (
+                        "Please share your phone number,\n"
+                        "an advisor will call you back to confirm."
+                    ),
+                }
+                return reps.get(langue, reps["fr"])
 
-        # ÉTAPE 5 — Téléphone reçu → confirmation finale
-        if rdv_step == 5:
-            phone_m = _re.search(r'0[5-7]\d{8}|\d{9,10}', msg_lower.replace(" ", ""))
-            phone   = phone_m.group() if phone_m else msg.strip()[:20]
-            st.session_state["_rdv_phone"] = phone
-            st.session_state["_rdv_step"]  = 0
-
-            agence_rdv = st.session_state.get("_rdv_agence", agence)
-            con        = agence_rdv.get("conseiller", "")
-            creneau    = st.session_state.get("_rdv_creneau", "—")
-            reps = {
-                "darija": (f"RDV dyalek msajjal — voici les détails:\n\n"
-                           f"🏦 **{agence_rdv['nom']}**\n"
-                           f"📍 {agence_rdv['adresse']}\n"
-                           f"🗓️ {creneau}\n"
-                           f"👤 Conseiller: {con}\n"
-                           f"📞 {phone}\n\n"
-                           f"L-conseiller ghadi yt9bek bach y2akkad. "
-                           f"Bghiti nshuf m3ak l-wra9 li khassk tjib?"),
-                "ar":     (f"تم تسجيل موعدك:\n\n"
-                           f"🏦 **{agence_rdv['nom']}**\n"
-                           f"📍 {agence_rdv['adresse']}\n"
-                           f"🗓️ {creneau}\n"
-                           f"👤 المستشار: {con}\n"
-                           f"📞 {phone}\n\n"
-                           f"سيتصل بك المستشار للتأكيد."),
-                "fr":     (f"Rendez-vous confirmé :\n\n"
-                           f"🏦 **{agence_rdv['nom']}**\n"
-                           f"📍 {agence_rdv['adresse']}\n"
-                           f"🗓️ {creneau}\n"
-                           f"👤 Conseiller : {con}\n"
-                           f"📞 {phone}\n\n"
-                           f"Le conseiller vous contactera pour confirmation. "
-                           f"Voulez-vous revoir les documents à apporter ?"),
-                "en":     (f"Appointment confirmed:\n\n"
-                           f"🏦 **{agence_rdv['nom']}**\n"
-                           f"📍 {agence_rdv['adresse']}\n"
-                           f"🗓️ {creneau}\n"
-                           f"👤 Advisor: {con}\n"
-                           f"📞 {phone}\n\n"
-                           f"The advisor will contact you to confirm."),
-            }
-            return reps.get(langue, reps["fr"])
+        # ── ÉTAPE 3 — Téléphone reçu → confirmation finale ───
+        if rdv_step == 3:
+            _refus_tel_kw = ["pas de", "sans", "non", "no ", " la ", "privacy", "confidentiel"]
+            if not _is_rdv_tel(msg):
+                if any(k in msg_lower for k in _refus_tel_kw):
+                    st.session_state["_rdv_step"] = 0
+                    reps = {
+                        "fr":     "Pas de problème. N'hésitez pas si vous souhaitez reprendre ce rendez-vous.",
+                        "darija": "Wakha, ma3lich. Ghir 9ul ila bghiti t7jez l-rdv mno3ad.",
+                        "ar":     "لا بأس. لا تتردد إن أردت حجز الموعد لاحقاً.",
+                        "en":     "No problem. Just let me know if you'd like to book the appointment later.",
+                    }
+                    return reps.get(langue, reps["fr"])
+                else:
+                    # Hors-sujet → interrompre, laisser le routeur normal
+                    st.session_state["_rdv_step"] = 0
+            else:
+                phone_m = _re.search(r'0[5-7]\d{8}|\d{9,10}', msg.replace(' ', '').replace('-', ''))
+                phone   = phone_m.group() if phone_m else _re.sub(r'\D', '', msg)[:20]
+                ag_rdv  = st.session_state.get("_rdv_agence", agence)
+                jour    = st.session_state.get("_rdv_jour",    "—")
+                creneau = st.session_state.get("_rdv_creneau", "—")
+                st.session_state["_rdv_tel"]  = phone
+                st.session_state["_rdv_step"] = 0
+                _nom_ag = ag_rdv.get("nom", "l'agence")
+                reps = {
+                    "fr": (
+                        f"Parfait ! Un conseiller de **{_nom_ag}**\n"
+                        f"vous contactera au **{phone}** pour confirmer votre\n"
+                        f"rendez-vous le **{jour}** en **{creneau}**."
+                    ),
+                    "darija": (
+                        f"Mzyan! L-conseiller dyal **{_nom_ag}**\n"
+                        f"ghadi yt9bek 3la **{phone}** bash y2akkad rdv dyalek\n"
+                        f"**{jour}** — **{creneau}**."
+                    ),
+                    "ar": (
+                        f"ممتاز! سيتصل بك مستشار **{_nom_ag}**\n"
+                        f"على **{phone}** لتأكيد موعدك\n"
+                        f"**{jour}** في **{creneau}**."
+                    ),
+                    "en": (
+                        f"Perfect! An advisor from **{_nom_ag}**\n"
+                        f"will contact you at **{phone}** to confirm your\n"
+                        f"appointment on **{jour}** in the **{creneau}**."
+                    ),
+                }
+                return reps.get(langue, reps["fr"])
 
         # ── DOCUMENTS ────────────────────────────────────────
         if intent == "documents":

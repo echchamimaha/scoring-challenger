@@ -759,6 +759,10 @@ class ConversationManager:
             "rdv": [
                 "rdv", "rendez-vous", "bghit nji", "bghit nrdv",
                 "imta nji", "7jz", "maw3id",
+                # FIX 3 : "Je suis à Tanger, quand puis-je venir ?" ne déclenchait pas le flow
+                "puis-je venir", "puis je venir", "je peux venir",
+                "quand venir", "je voudrais venir", "je veux venir",
+                "quand puis", "j'aimerais venir", "j aimerais venir",
             ],
 
             # ── PRIORITÉ 4 : agence (après documents et RDV) ──
