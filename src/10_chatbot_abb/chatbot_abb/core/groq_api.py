@@ -862,10 +862,10 @@ def repondre(
     system += f"\n\n=== SITUATION ACTUELLE DU CLIENT ===\n{contexte_tronque}\n=== FIN ==="
     system += _LANG_CLOSING.get(lang, "")
 
-    # ── 6. HISTORIQUE (8 derniers tours) ──────────────────────
+    # ── 6. HISTORIQUE (4 derniers messages = 2 tours) ──────────
     hist = [
         {"role": h["role"], "content": str(h["content"])[:500]}
-        for h in (historique or [])[-4:]
+        for h in (historique or [])[-8:]
         if h.get("role") in ("user", "assistant") and h.get("content")
     ]
     # Tag langue sur le message utilisateur (troisième point du sandwich)
