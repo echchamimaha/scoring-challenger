@@ -471,7 +471,7 @@ def _construire_contexte(decision, shap_v, cli, docs, ctx_rag, lang) -> str:
                 lines.append(f"  - {d}")
 
     if ctx_rag and len(ctx_rag.strip()) > 30:
-        lines.append(f"[Info produits ABB]: {ctx_rag[:600]}")
+        lines.append(f"[Info produits ABB]: {ctx_rag[:1200]}")
 
     return "\n".join(lines)
 
