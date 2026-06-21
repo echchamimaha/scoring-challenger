@@ -492,6 +492,52 @@ def repondre_chat(msg: str, engines: dict) -> str:
     msg_lower = msg.lower().strip()
     langue    = resolve_chatbot_language(msg)
 
+    # ══════════════════════════════════════════════════════════
+    # GUARD : aucun dossier chargé — ne pas inventer statut ni chiffres
+    # Si st.session_state.scoring est vide/None ET que l'utilisateur
+    # pose une question sur SON dossier → réponse neutre, aucun chiffre.
+    # ══════════════════════════════════════════════════════════
+    if not sc:
+        _personal_kw = [
+            # Français
+            "mon dossier", "mon taux", "mon ted", "mon ancienneté", "mon anciennete",
+            "mon revenu", "pourquoi refusé", "pourquoi refuse", "statut",
+            "refusé", "refuse", "mon statut", "mon profil", "ma mensualité",
+            "ma mensualite", "mon montant", "ma situation", "mon score",
+            "mon endettement", "mon historique", "ma note", "mon crédit",
+            "mon credit", "pourquoi mon", "ma demande", "mon âge", "mon age",
+            # Darija
+            "dossier dyali", "wach dossier", "kifach dossier", "ash l7al",
+            "l7al dyal", "3lach rfd", "3lach rfdo", "rfduni", "maqbelach",
+            "chno dossier", "statut dyali", "mon salaire", "revenu dyali",
+            # Arabe
+            "ملفي", "طلبي", "لماذا رُفض", "لماذا رفض", "وضعيتي",
+        ]
+        if any(k in msg_lower for k in _personal_kw):
+            _no_dossier = {
+                "fr": (
+                    "Je n'ai pas encore accès à votre dossier. "
+                    "Pour analyser votre situation, veuillez soumettre votre demande de crédit. "
+                    "Je peux vous renseigner sur nos produits et services en attendant."
+                ),
+                "ar": (
+                    "لا أملك بعد الوصول إلى ملفك. "
+                    "لتحليل وضعيتك، يرجى تقديم طلب القرض أولاً. "
+                    "يمكنني إرشادك حول منتجاتنا وخدماتنا في الوقت الراهن."
+                ),
+                "en": (
+                    "I don't have access to your file yet. "
+                    "To analyse your situation, please submit your credit application first. "
+                    "I can answer questions about our products and services in the meantime."
+                ),
+                "darija": (
+                    "Ma 3andi l-wssol l-dossier dyalek bado. "
+                    "Bach n7llel wad3iyatek, 3afak dir t-talab d-crédit l-awwal. "
+                    "N9der nkhbrek 3la l-produits w services dyalna f-had l-wa9t."
+                ),
+            }
+            return _no_dossier.get(langue, _no_dossier["fr"])
+
     # ── ConversationMemory — extraction + init depuis scoring ──
     _memory = None
     try:
