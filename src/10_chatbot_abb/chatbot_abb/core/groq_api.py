@@ -842,8 +842,8 @@ def repondre(
                 "\nNe redirige PAS vers le 080 200 32 32 si l'info est dans le contexte."
                 "\nSi une information demandée n'est pas dans le contexte, dis-le honnêtement."
             )
-    except Exception:
-        pass  # si conversation_manager non disponible, continue normalement
+    except Exception as e:
+        print(f"[INTENT] ConversationManager erreur: {type(e).__name__}: {e}")
 
     # Sandwich langue : règle langue répétée EN FIN de prompt system (LLM la voit en dernier)
     _LANG_CLOSING = {
