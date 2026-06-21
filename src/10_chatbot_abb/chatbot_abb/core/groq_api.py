@@ -794,21 +794,28 @@ def repondre(
                     "\nNe parle PAS des créneaux ni de l'agence."
                 )
 
-        elif intent == "agence":
+        elif intent in ("agence", "rdv"):
             # Utiliser _agence_mentionnee() pour détecter la ville/quartier dans le message
             agence = _cm._agence_mentionnee(message_clean)
-            if agence:
+            _ag_is_real = (
+                agence
+                and agence.get("nom") != "Centre de Contact Al Barid Bank"
+                and agence.get("adresse")
+            )
+            if _ag_is_real:
                 system += (
-                    f"\n\n⚠️ INTENT AGENCE :"
+                    f"\n\n⚠️ INTENT {'AGENCE' if intent == 'agence' else 'RDV'} :"
                     f"\nPropose l'agence la plus proche : {agence['nom']}"
                     f"\nAdresse : {agence['adresse']}"
-                    f"\nHoraires : {agence['horaires']}"
-                    f"\nNE PAS mentionner le nom du conseiller (REGLE 26) — dire 'un conseiller Al Barid Bank'."
+                    f"\nHoraires : {agence.get('horaires', 'Lun–Ven 08h30–16h30')}"
+                    + (f"\nTél : {agence['tel']}" if agence.get('tel') else "")
+                    + "\nNE PAS mentionner le nom du conseiller (REGLE 26) — dire 'un conseiller Al Barid Bank'."
+                    + ("\nPropose aussi un créneau de visite." if intent == "rdv" else "")
                 )
             else:
                 system += (
-                    "\n\n⚠️ INTENT AGENCE :"
-                    "\nLe client cherche une agence. Demande-lui d'abord son quartier ou sa ville"
+                    f"\n\n⚠️ INTENT {'AGENCE' if intent == 'agence' else 'RDV'} :"
+                    "\nLe client cherche une agence ou veut prendre rendez-vous. Demande-lui d'abord son quartier ou sa ville"
                     " pour proposer l'agence la plus proche."
                     "\nNE PAS mentionner de nom de conseiller (REGLE 26)."
                 )
