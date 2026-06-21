@@ -2940,84 +2940,20 @@ def repondre_chat(msg: str, engines: dict) -> str:
             }
             return reps.get(langue, reps["fr"])
 
-        # ── TED — réponse directe si TED mentionné ──────────────────────────
+        # ── TED "c'est grave?" — réponse directe si TED mentionné ──────────
         if ("ted" in msg_lower or "taux d'endettement" in msg_lower or "taux endettement" in msg_lower) and _ted_pct_val > 0:
             _above_ted = _ted_pct_val > 40
-            _rev_ted   = float(cli.get("revenu_mensuel_MAD", 0))
-            _charges_t = float(cli.get("charges_actuelles") or cli.get("mensualite_externe") or 0)
-
-            # Détecter si la question est "comment réduire" vs "c'est quoi"
-            _ted_reduce_kw = [
-                "comment passer", "comment passe", "comment reduire", "comment baisser",
-                "passer a", "passer à", "passe a", "passe à",
-                "descendre", "baisser", "reduire", "réduire",
-                "atteindre", "tomber", "comment faire passer",
-                "repasser", "repasse",
-            ]
-            _is_ted_reduce = any(k in msg_lower for k in _ted_reduce_kw)
-
-            if _is_ted_reduce and _above_ted and _rev_ted > 0:
-                # Extraire le TED cible si mentionné (ex: "39%", "38%")
-                import re as _re_ted
-                _match_pct = _re_ted.search(r'(\d+(?:[.,]\d+)?)\s*%', msg_lower)
-                _target_ted = float(_match_pct.group(1).replace(',', '.')) if _match_pct else 39.0
-                _target_ted = max(1.0, min(39.9, _target_ted))  # clamper en dessous de 40
-
-                _mens_actuelle  = _ted_pct_val / 100 * _rev_ted
-                _mens_cible     = _target_ted / 100 * _rev_ted
-                _reduction_mens = _mens_actuelle - _mens_cible
-                _dur_t          = int(cli.get("duree_credit_mois", 0)) or 60
-                _reduction_mont = _reduction_mens * _dur_t
-
-                reps = {
-                    "fr": (
-                        f"Pour passer de **{_ted_pct_val:.1f}%** à **{_target_ted:.0f}%** "
-                        f"avec un revenu de {_rev_ted:,.0f} MAD/mois :\n\n"
-                        f"• Mensualité actuelle : **{_mens_actuelle:,.0f} MAD** "
-                        f"→ mensualité cible : **{_mens_cible:,.0f} MAD**\n"
-                        f"• Il faut **réduire la mensualité de {_reduction_mens:,.0f} MAD**\n"
-                        f"• Sur {_dur_t} mois → réduire le montant de **{_reduction_mont:,.0f} MAD**\n\n"
-                        f"Options : baisser le montant demandé OU réduire la durée OU solder un crédit existant."
-                    ),
-                    "darija": (
-                        f"Bach tdoz men **{_ted_pct_val:.1f}%** l **{_target_ted:.0f}%** "
-                        f"m3a dakhl {_rev_ted:,.0f} MAD :\n\n"
-                        f"• Qist daba : **{_mens_actuelle:,.0f} MAD** → qist cible : **{_mens_cible:,.0f} MAD**\n"
-                        f"• Khassk t9les l-qist b **{_reduction_mens:,.0f} MAD**\n"
-                        f"• 3la {_dur_t} chhour → t9les l-mablagh b **{_reduction_mont:,.0f} MAD**\n\n"
-                        f"Khyarat : t9les l-mablagh wla l-mudda wla tsolder credit khor."
-                    ),
-                    "ar": (
-                        f"للانتقال من **{_ted_pct_val:.1f}%** إلى **{_target_ted:.0f}%** "
-                        f"بدخل {_rev_ted:,.0f} درهم/شهر :\n\n"
-                        f"• القسط الحالي : **{_mens_actuelle:,.0f} درهم** → القسط المستهدف : **{_mens_cible:,.0f} درهم**\n"
-                        f"• يجب **تخفيض القسط بـ{_reduction_mens:,.0f} درهم**\n"
-                        f"• على {_dur_t} شهراً → تخفيض المبلغ بـ**{_reduction_mont:,.0f} درهم**\n\n"
-                        f"الخيارات : تخفيض المبلغ المطلوب أو تقليص المدة أو تسوية قرض قائم."
-                    ),
-                    "en": (
-                        f"To go from **{_ted_pct_val:.1f}%** to **{_target_ted:.0f}%** "
-                        f"with income {_rev_ted:,.0f} MAD/month:\n\n"
-                        f"• Current instalment: **{_mens_actuelle:,.0f} MAD** → target: **{_mens_cible:,.0f} MAD**\n"
-                        f"• Reduce monthly payment by **{_reduction_mens:,.0f} MAD**\n"
-                        f"• Over {_dur_t} months → reduce amount by **{_reduction_mont:,.0f} MAD**\n\n"
-                        f"Options: lower the requested amount, shorten the term, or pay off an existing loan."
-                    ),
-                }
-                return reps.get(langue, reps["fr"])
-
-            # Réponse définition TED (qu'est-ce que le TED / c'est grave ?)
-            _ted_fr  = (f"Votre TED de **{_ted_pct_val:.1f}%** dépasse la limite légale de 40% — "
-                        "c'est le motif principal de refus. "
-                        "Réduire le montant ou la durée vous permettrait de le corriger.") if _above_ted else (
+            _ted_fr  = (f"Votre TED de **{_ted_pct_val:.1f}%** depasse la limite legale de 40% — "
+                        "votre dossier est refuse pour cette raison. "
+                        "Reduire le montant ou la duree vous permettrait de le corriger.") if _above_ted else (
                         f"Votre TED de **{_ted_pct_val:.1f}%** est en dessous de la limite de 40% — point positif de votre dossier.")
             _ted_ar  = (f"نسبتك **{_ted_pct_val:.1f}%** فوق الحد القانوني 40% — رُفض ملفك بسببها. تقليل المبلغ أو المدة يعالج هذا.") if _above_ted else (
                         f"نسبتك **{_ted_pct_val:.1f}%** تحت الحد 40% — هذا إيجابي.")
             _ted_en  = (f"Your TED of **{_ted_pct_val:.1f}%** exceeds the 40% legal limit — "
-                        "the main reason for refusal. Reducing the amount or duration would fix it.") if _above_ted else (
+                        "your application was refused because of this. Reducing the amount or duration would fix it.") if _above_ted else (
                         f"Your TED of **{_ted_pct_val:.1f}%** is below the 40% limit — a positive point in your file.")
             _ted_drj = (f"TED dyalek **{_ted_pct_val:.1f}%** fot l-7add l-9anuni 40% — "
-                        "l-sabab l-asasi dyal r-rafd. t9ess l-mablagh wla l-mudda ghadi y7el had l-mochkil.") if _above_ted else (
+                        "dossier dyalek marfud b-sababha. t9ess l-mablagh wla l-mudda ghadi y7el had l-mochkil.") if _above_ted else (
                         f"TED dyalek **{_ted_pct_val:.1f}%** ta7t 40% — hada mzyan f dossier dyalek.")
             reps = {"fr": _ted_fr, "ar": _ted_ar, "en": _ted_en, "darija": _ted_drj}
             return reps.get(langue, reps["fr"])
@@ -3223,77 +3159,41 @@ def repondre_chat(msg: str, engines: dict) -> str:
                 pass
 
         # ── SIMULATION — RULE 2: calculer, jamais rediriger vers un bouton ──
-        # Exclure les questions de délai/contestation qui contiennent "combien" mais ne sont pas des simulations
+        # BUG2: Exclure les questions de délai/contestation qui contiennent "combien" mais ne sont pas des simulations
         _is_time_or_contest = any(k in msg_lower for k in [
             "combien de temps", "quel delai", "quel délai", "contester",
             "recours", "faire appel", "delai contestation", "délai",
         ])
         if intent == "simulation" and not _is_time_or_contest:
-            _rev_sim   = float(cli.get("revenu_mensuel_MAD", 0))
-            _dur_cur   = int(cli.get("duree_credit_mois", 0)) or 60
-            _mont_sim  = float(cli.get("montant_credit_mad", 0))
-            _mens_sim  = float(cli.get("mensualite_calculee") or cli.get("mensualite_estimee") or 0)
-            _charges   = float(cli.get("charges_actuelles") or cli.get("mensualite_externe") or 0)
-
-            # ── CAS ACCORD : annoncer le montant approuvé ─────────────────
-            if dec == "ACCORD" and _mont_sim > 0:
-                _mens_str = f"{_mens_sim:,.0f} MAD/mois" if _mens_sim > 0 else "selon barème"
-                reps = {
-                    "fr":     f"Votre dossier est approuvé pour **{_mont_sim:,.0f} MAD** sur **{_dur_cur} mois** (mensualité : {_mens_str}). Rendez-vous en agence avec vos originaux pour finaliser.",
-                    "darija": f"Dossier dyalek maqbul — **{_mont_sim:,.0f} MAD** f {_dur_cur} chhour (qist {_mens_str}). Dkhol l-agence m3a l-wra9 bach tkammel.",
-                    "ar":     f"تمت الموافقة على **{_mont_sim:,.0f} درهم** على {_dur_cur} شهراً (القسط : {_mens_str}). توجه للوكالة بالوثائق لإتمام الإجراءات.",
-                    "en":     f"Your file is approved for **{_mont_sim:,.0f} MAD** over {_dur_cur} months (instalment: {_mens_str}). Visit your branch with originals to finalise.",
-                }
-                return reps.get(langue, reps["fr"])
-
+            _rev_sim  = float(cli.get("revenu_mensuel_MAD", 0))
+            _dur_cur  = int(cli.get("duree_credit_mois", 0)) or 60
+            _mont_cur = float(cli.get("montant_credit_mad", 0))
             if _rev_sim > 0:
-                # ── CAS REFUS : déléguer au FallbackEngine (calcul réel blocages) ─
-                if dec in ("REFUSE", "REFUSE_ELIG"):
-                    try:
-                        from core.fallback_engine import FallbackEngine as _FBE
-                        _fb = _FBE()
-                        _fb_rep = _fb.generer_reponse(
-                            message             = msg,
-                            decision            = dec,
-                            variables_critiques = shap_v or [],
-                            client_data         = cli,
-                            documents_requis    = docs or {},
-                            langue_override     = langue,
-                        )
-                        if _fb_rep and len(_fb_rep.strip()) > 40:
-                            return _fb_rep
-                    except Exception:
-                        pass
-
-                # ── CAS ALERTE (ou fallback REFUS) : capacité réelle disponible ─
-                _mens_dispo  = max(0.0, _rev_sim * 0.40 - _charges)
-                _mont_max_cur = _mens_dispo * _dur_cur
-                _dur_alt      = 84 if _dur_cur <= 60 else 60
-                _mont_max_alt = _mens_dispo * _dur_alt
-                _extra_fr = (f" (après charges actuelles {_charges:,.0f} MAD/mois)"
-                             if _charges > 0 else "")
-                _extra_drj = (f" (men b3d charges {_charges:,.0f} MAD)"
-                              if _charges > 0 else "")
+                _mens_max  = _rev_sim * 0.40
+                _mont_max_cur = _mens_max * _dur_cur
+                # Durée alternative utile pour contexte
+                _dur_alt = 84 if _dur_cur <= 60 else 60
+                _mont_max_alt = _mens_max * _dur_alt
                 reps = {
                     "darija": (f"B dakhl dyalek ({_rev_sim:,.0f} MAD/chhour), "
-                               f"kapasiti dyalek hiya **{_mens_dispo:,.0f} MAD/chhour**{_extra_drj}. "
+                               f"mensualité maximum dyalek hiya **{_mens_max:,.0f} MAD** (7add 40%). "
                                f"3la {_dur_cur} chhour: max **{_mont_max_cur:,.0f} MAD** — "
                                f"3la {_dur_alt} chhour: max **{_mont_max_alt:,.0f} MAD**. "
-                               f"Ash bghiti t9der 3lih?"),
+                               f"Ash l-mablagh aw l-mudda li bghiti t9der 3lihom?"),
                     "fr":     (f"Avec votre revenu de {_rev_sim:,.0f} MAD/mois, "
-                               f"votre capacité mensuelle disponible est de **{_mens_dispo:,.0f} MAD**{_extra_fr}. "
+                               f"votre mensualité maximum est **{_mens_max:,.0f} MAD** (limite de 40%). "
                                f"Sur {_dur_cur} mois : max **{_mont_max_cur:,.0f} MAD** — "
                                f"sur {_dur_alt} mois : max **{_mont_max_alt:,.0f} MAD**. "
                                f"Quel montant ou quelle durée souhaitez-vous tester ?"),
                     "en":     (f"With your income of {_rev_sim:,.0f} MAD/month, "
-                               f"your available monthly capacity is **{_mens_dispo:,.0f} MAD**{_extra_fr}. "
+                               f"your maximum monthly payment is **{_mens_max:,.0f} MAD** (40% cap). "
                                f"Over {_dur_cur} months: max **{_mont_max_cur:,.0f} MAD** — "
                                f"over {_dur_alt} months: max **{_mont_max_alt:,.0f} MAD**. "
                                f"Which amount or duration do you want to test?"),
                     "ar":     (f"بدخلك ({_rev_sim:,.0f} درهم/شهر)، "
-                               f"قدرتك الشهرية المتاحة هي **{_mens_dispo:,.0f} درهم**{_extra_fr}. "
-                               f"على {_dur_cur} شهراً: أقصى **{_mont_max_cur:,.0f} درهم** — "
-                               f"على {_dur_alt} شهراً: أقصى **{_mont_max_alt:,.0f} درهم**. "
+                               f"قسطك الأقصى هو **{_mens_max:,.0f} درهم** (حد 40%). "
+                               f"على {_dur_cur} شهر: أقصى **{_mont_max_cur:,.0f} درهم** — "
+                               f"على {_dur_alt} شهر: أقصى **{_mont_max_alt:,.0f} درهم**. "
                                f"ما المبلغ أو المدة التي تريد اختبارهما؟"),
                 }
                 return reps.get(langue, reps["fr"])
@@ -3990,62 +3890,16 @@ def repondre_chat(msg: str, engines: dict) -> str:
             st.session_state["_rdv_step"] = 0
             rdv_step = 0
 
-        # ÉTAPE 1 — Demander ville / quartier (ou proposer directement si ville déjà donnée)
-        # Détecter RDV par intent OU par mots-clés (intent peut être "general" pour "quand puis-je venir")
-        _rdv_kw_in_msg = any(k in msg_lower for k in [
-            "venir", "rendez-vous", "rdv", "quand puis-je", "quand puis je",
-            "prendre rendez", "prendre rdv", "planifier", "3ndi maw3id",
-        ])
-        _ag_from_msg_early = analyse.get("agence")
-        _ag_is_real_early  = (
-            _ag_from_msg_early
-            and _ag_from_msg_early.get("nom") != "Centre de Contact Al Barid Bank"
-            and _ag_from_msg_early.get("adresse")
-        )
-        _rdv_intent_match = (
-            intent in ("rdv", "agence")
-            or (intent == "delai" and _rdv_kw_in_msg)
-            or (intent == "general" and _rdv_kw_in_msg and (_ag_is_real_early or "agence" in msg_lower or "venir" in msg_lower))
-        )
-        if _rdv_intent_match and rdv_step == 0:
-            # Ville déjà dans le message ?
-            _ag_from_msg = _ag_from_msg_early
-            _ag_is_real  = _ag_is_real_early
-            if _ag_is_real:
-                # Ville détectée → aller directement à l'étape 2 (propose agence)
-                st.session_state["_rdv_step"]      = 2
-                st.session_state["_rdv_agence"]    = _ag_from_msg
-                st.session_state["_rdv_agence_idx"] = (
-                    AGENCES.index(_ag_from_msg) if _ag_from_msg in AGENCES else 0
-                )
-                adr = _ag_from_msg["adresse"]
-                con = _ag_from_msg.get("conseiller", "un conseiller Al Barid Bank")
-                hor = _ag_from_msg.get("horaires", "Lun–Ven 08h30–16h30")
-                reps = {
-                    "darija": (f"L-agence 9ribak f had l-madina hiya **{_ag_from_msg['nom']}** — {adr}.\n"
-                               f"L-conseiller: {con}.\nKhdimna: {hor}.\n"
-                               "Wach had l-agence ok, wla bghiti 9riba men dak?"),
-                    "ar":     (f"أقرب فرع لك في هذه المدينة هو **{_ag_from_msg['nom']}** — {adr}.\n"
-                               f"مستشارك: {con}.\nأوقات العمل: {hor}.\n"
-                               "هل هذا الفرع مناسب لك؟"),
-                    "fr":     (f"L'agence Al Barid Bank la plus proche : **{_ag_from_msg['nom']}** — {adr}.\n"
-                               f"Votre conseiller : {con}.\nHoraires : {hor}.\n"
-                               "Cette agence vous convient, ou vous en souhaitez une autre ?"),
-                    "en":     (f"Your nearest branch: **{_ag_from_msg['nom']}** — {adr}.\n"
-                               f"Advisor: {con}.\nHours: {hor}.\n"
-                               "Does this work for you, or would you prefer another branch?"),
-                }
-                return reps.get(langue, reps["fr"])
-            else:
-                # Pas de ville détectée → demander
-                st.session_state["_rdv_step"] = 1
-                reps = {
-                    "darija": "Waxha! Fqani f-ach mdina wla 7ay nta sakin bach nl9aw l-agence 9riba lik?",
-                    "ar":     "بالتأكيد! في أي مدينة أو حي تقيم لأقترح عليك أقرب فرع؟",
-                    "fr":     "Bien sûr ! Dans quelle ville et quel quartier êtes-vous situé(e) ?",
-                    "en":     "Of course! Which city and neighbourhood are you in?",
-                }
-                return reps.get(langue, reps["fr"])
+        # ÉTAPE 1 — Demander ville / quartier
+        if intent in ("rdv", "agence") and rdv_step == 0:
+            st.session_state["_rdv_step"] = 1
+            reps = {
+                "darija": "Waxha! Fqani f-ach mdina wla 7ay nta sakin bach nl9aw l-agence 9riba lik?",
+                "ar":     "بالتأكيد! في أي مدينة أو حي تقيم لأقترح عليك أقرب فرع؟",
+                "fr":     "Bien sûr ! Dans quelle ville et quel quartier êtes-vous situé(e) ?",
+                "en":     "Of course! Which city and neighbourhood are you in?",
+            }
+            return reps.get(langue, reps["fr"])
 
         # ÉTAPE 2 — Quartier reçu → proposer agence
         if rdv_step == 1:
