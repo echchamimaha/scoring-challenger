@@ -4340,13 +4340,26 @@ def repondre_chat(msg: str, engines: dict) -> str:
         except Exception:
             pass
 
-        parties_ctx = [p for p in [_mem_ctx, _age_coherence_ctx, brief_system, ctx_rag, ctx_manager] if p and p.strip()]
+        # ── Guard STEP 4 : aucun dossier chargé → interdire à Groq d'inventer un statut ──
+        _no_dossier_ctx = ""
+        if not sc:
+            _no_dossier_ctx = (
+                "⚠️ AUCUN DOSSIER CLIENT N'EST CHARGÉ EN SESSION.\n"
+                "RÈGLE ABSOLUE : NE PAS inventer de statut (REFUSÉ, ALERTE, ACCORD, REFUS), "
+                "NE PAS inventer de chiffres (TED, revenu, mensualité, note, score). "
+                "Si le client parle de son dossier personnel, réponds uniquement : "
+                "'Je n'ai pas encore accès à votre dossier. "
+                "Veuillez soumettre votre demande de crédit pour que je puisse analyser votre situation.' "
+                "Tu peux répondre sur les produits et services généraux Al Barid Bank UNIQUEMENT."
+            )
+
+        parties_ctx = [p for p in [_no_dossier_ctx, _mem_ctx, _age_coherence_ctx, brief_system, ctx_rag, ctx_manager] if p and p.strip()]
         contexte_final = "\n\n".join(parties_ctx)
 
         result = groq_rep(
             message             = msg,
             historique          = hist,
-            decision            = dec,
+            decision            = dec if sc else "",
             variables_critiques = shap_v,
             client_data         = cli,
             documents_requis    = docs,
