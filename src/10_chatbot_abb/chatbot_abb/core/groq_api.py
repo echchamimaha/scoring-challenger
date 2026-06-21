@@ -14,7 +14,7 @@ RAG singleton (évite rechargement ChromaDB à chaque appel)
 
 import os, httpx, re
 from core.fallback_engine   import FallbackEngine
-from core.detecter_langue   import detecter_langue_chat, lire_cle_groq, lire_cle_openrouter
+from core.detecter_langue   import detecter_langue_chat, lire_cle_groq, lire_cle_groq_2, lire_cle_openrouter
 from core.darija_safety     import filtrer_reponse, simplifier_proba, simplifier_note_abb
 from core.groq_system_prompt import get_system_prompt
 from ui.format_utils         import format_anciennete as _fmt_anc
@@ -883,44 +883,35 @@ def repondre(
         {"role": "user",   "content": user_msg},
     ]
 
-    groq_key = lire_cle_groq()
-    or_key   = lire_cle_openrouter()
+    groq_key_1 = lire_cle_groq()
+    groq_key_2 = lire_cle_groq_2()
+    or_key     = lire_cle_openrouter()
 
     # Statut réel pour la garde de cohérence
     _STATUT_MAP = {"ACCORD": "ACCEPTE", "REFUSE": "REFUS", "REFUSE_ELIG": "REFUS", "ALERTE": "ALERTE"}
     _statut_reel = _STATUT_MAP.get(decision.upper(), decision)
 
-    # ── 7. ROUTING LANGUE ─────────────────────────────────────
-    # Darija → OpenRouter PREMIER (mixtral-8x7b, meilleur sur dialecte marocain)
-    # Autres → Groq premier (llama-3.3-70b, rapide)
-    if lang == "darija" and or_key:
-        rep = _appel_openrouter_http(messages_api, or_key, lang)
-        if rep and verifier_coherence_reponse(rep, _statut_reel):
+    def _valide(rep):
+        return (rep
+                and not _is_darija_contaminated(rep)
+                and not _is_wrong_language(rep, lang)
+                and verifier_coherence_reponse(rep, _statut_reel))
+
+    # ── 7. ROUTING : Groq-1 → Groq-2 → OpenRouter ────────────
+    for idx, gkey in enumerate([groq_key_1, groq_key_2], 1):
+        if not gkey:
+            continue
+        rep = _appel_groq_http(messages_api, gkey)
+        if _valide(rep):
             rep = filtrer_reponse(rep, lang)
-            return {"reponse": rep, "langue": lang, "source": "openrouter_darija"}
-        # Fallback Groq si OpenRouter échoue ou réponse incohérente
-        if groq_key:
-            rep = _appel_groq_http(messages_api, groq_key)
-            if rep and verifier_coherence_reponse(rep, _statut_reel):
-                rep = filtrer_reponse(rep, lang)
-                return {"reponse": rep, "langue": lang, "source": "groq_fallback"}
-    else:
-        # Langues non-darija → Groq premier
-        if groq_key:
-            rep = _appel_groq_http(messages_api, groq_key)
-            if (rep and not _is_darija_contaminated(rep)
-                    and not _is_wrong_language(rep, lang)
-                    and verifier_coherence_reponse(rep, _statut_reel)):
-                rep = filtrer_reponse(rep, lang)
-                return {"reponse": rep, "langue": lang, "source": "groq"}
-        # Fallback OpenRouter si Groq échoue, réponse contaminée, ou incohérente
-        if or_key:
-            rep = _appel_openrouter_http(messages_api, or_key, lang)
-            if (rep and not _is_darija_contaminated(rep)
-                    and not _is_wrong_language(rep, lang)
-                    and verifier_coherence_reponse(rep, _statut_reel)):
-                rep = filtrer_reponse(rep, lang)
-                return {"reponse": rep, "langue": lang, "source": "openrouter_fallback"}
+            src = "groq" if idx == 1 else "groq_2"
+            return {"reponse": rep, "langue": lang, "source": src}
+
+    if or_key:
+        rep = _appel_openrouter_http(messages_api, or_key, lang)
+        if _valide(rep):
+            rep = filtrer_reponse(rep, lang)
+            return {"reponse": rep, "langue": lang, "source": "openrouter_fallback"}
 
     return None
 

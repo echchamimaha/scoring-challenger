@@ -306,8 +306,24 @@ def _lire_cle_openrouter_cached() -> str:
 
 
 def lire_cle_groq() -> str:
-    """Retourne la clé Groq (depuis cache)."""
+    """Retourne la clé Groq principale (depuis cache)."""
     return _lire_cle_groq_cached()
+
+
+@functools.lru_cache(maxsize=1)
+def _lire_cle_groq_2_cached() -> str:
+    """Lit la clé Groq secondaire (binôme) depuis secrets.toml ou env."""
+    try:
+        import streamlit as st
+        key = st.secrets.get("GROQ_API_KEY_2", "") or os.environ.get("GROQ_API_KEY_2", "")
+    except Exception:
+        key = os.environ.get("GROQ_API_KEY_2", "")
+    return key or ""
+
+
+def lire_cle_groq_2() -> str:
+    """Retourne la clé Groq secondaire (binôme, depuis cache)."""
+    return _lire_cle_groq_2_cached()
 
 
 def lire_cle_openrouter() -> str:
