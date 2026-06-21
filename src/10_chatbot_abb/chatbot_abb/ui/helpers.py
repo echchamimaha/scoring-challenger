@@ -1781,7 +1781,15 @@ def repondre_chat(msg: str, engines: dict) -> str:
         ]
         _skip_direct = any(k in msg_lower for k in _meta_rule)
 
-        if not _skip_direct and intent in ("refus", "amelioration") and (shap_v or cli.get("_raisons")):
+        # FIX 1 — bypass handler "3 raisons" si l'utilisateur demande LE facteur principal uniquement
+        # (laisser passer au handler facteur_principal en STEP 2 qui retourne un seul motif)
+        _is_top_factor_q = any(t in msg_lower for t in [
+            "facteur principal", "raison principale", "motif principal",
+            "la principale raison", "le principal facteur", "le principal motif",
+            "le facteur le plus important", "la raison la plus importante",
+        ])
+
+        if not _skip_direct and not _is_top_factor_q and intent in ("refus", "amelioration") and (shap_v or cli.get("_raisons")):
             try:
                 from core.darija_safety import simplifier_shap_variable
 
@@ -3197,8 +3205,9 @@ def repondre_chat(msg: str, engines: dict) -> str:
             _rev_sim  = float(cli.get("revenu_mensuel_MAD", 0))
             _dur_cur  = int(cli.get("duree_credit_mois", 0)) or 60
             _mont_cur = float(cli.get("montant_credit_mad", 0))
+            print(f"[DEBUG SIMULATION] dec={dec!r}, revenu={_rev_sim}, intent={intent!r}")
             # ── FIX 2 : REFUS → montant faisable personnalisé + bouton resimulation ──
-            if dec == "REFUS" and _rev_sim > 0:
+            if dec in ("REFUS", "ALERTE") and _rev_sim > 0:
                 _ted_raw  = float(cli.get("taux_endettement", 0))
                 _ted_pct  = _ted_raw if _ted_raw > 1 else _ted_raw * 100
                 _mensualite_totale = _rev_sim * (_ted_pct / 100)
