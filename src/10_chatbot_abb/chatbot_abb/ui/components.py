@@ -76,9 +76,9 @@ def render_header():
     current   = st.session_state.get("lang", "FR")
     _logo_img = _logo_iframe_html()
 
-    # ── Boutons langue cachés — le JS de la navbar les clique sans navigation ──
+    # ── Boutons langue cachés — cliqués par le JS de la navbar (sans navigation) ──
     for _lcode in ("FR", "AR", "EN", "DRJ"):
-        if st.button(_lcode, key=f"hdr_lang_{_lcode}"):
+        if st.button(_lcode, key=f"hdr_lang_{_lcode.lower()}"):
             st.session_state.lang = _lcode
             sync_langue()
             st.rerun()
@@ -112,13 +112,19 @@ def render_header():
         f'<div class="agent-role">{a_sub}</div></div></div>'
     ) if a_name else ''
 
-    # onclick : clique le bouton Streamlit caché correspondant, sans navigation
-    lang_pills = ''.join(
-        f'<span class="abb-lp {"abb-lp-on" if code == current else ""}" '
-        f'onclick="(function(){{var b=document.querySelector(\'.st-key-hdr_lang_{code} button\');if(b)b.click();}})()">'
-        f'{label}</span>'
-        for code, label in [("FR","FR"),("AR","AR"),("EN","EN"),("DRJ","DRJ")]
-    )
+    # onclick : trouve le bouton Streamlit caché par class puis par texte (fallback)
+    lang_pills = ''
+    for _code, _label in [("FR","FR"),("AR","AR"),("EN","EN"),("DRJ","DRJ")]:
+        _active = 'abb-lp-on' if _code == current else ''
+        _lkey   = _code.lower()
+        lang_pills += (
+            f'<span class="abb-lp {_active}" onclick="(function(){{'
+            f'var b=document.querySelector(\'[class*=&quot;st-key-hdr_lang_{_lkey}&quot;] button\');'
+            f'if(!b){{var a=document.querySelectorAll(\'button\');'
+            f'for(var i=0;i<a.length;i++){{if(a[i].innerText.trim()===\'{_code}\'){{b=a[i];break;}}}}}}'
+            f'if(b)b.click();'
+            f'}})()">{_label}</span>'
+        )
 
     # ── Navbar directement dans la page parent : position:fixed 100vw garanti ──
     st.markdown(f"""
@@ -152,22 +158,6 @@ div[class*="st-key-hdr_lang_"]{{position:fixed!important;left:-9999px!important;
   </div>
 </div>""", unsafe_allow_html=True)
 
-    # ── Listener postMessage dans la PAGE PARENT ──────────────────────
-    st.markdown("""
-<img src="data:image/gif;base64,INVALID_BASE64_XYZ" alt=""
-  style="display:none;position:absolute;width:0;height:0;pointer-events:none;"
-  onerror="
-    if(!window._abbUiLangListenerActive){
-      window._abbUiLangListenerActive=true;
-      window.addEventListener('message',function(e){
-        if(!e||!e.data||e.data.type!=='SET_UI_LANG')return;
-        var u=new URL(window.location.href);
-        u.searchParams.set('ui_lang_event',e.data.value);
-        window.location.href=u.toString();
-      });
-    }
-  ">
-""", unsafe_allow_html=True)
 
 
 # ══════════════════════════════════════════════════════════════════════
