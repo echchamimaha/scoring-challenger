@@ -120,9 +120,10 @@ def render_header():
         lang_pills += (
             f'<span class="abb-lp {_active}" onclick="(function(){{'
             f'var b=document.querySelector(\'[class*=&quot;st-key-hdr_lang_{_lkey}&quot;] button\');'
-            f'if(!b){{var a=document.querySelectorAll(\'button\');'
-            f'for(var i=0;i<a.length;i++){{if(a[i].innerText.trim()===\'{_code}\'){{b=a[i];break;}}}}}}'
-            f'if(b)b.click();'
+            f'if(!b){{var all=document.querySelectorAll(\'button\');'
+            f'for(var i=0;i<all.length;i++){{if(all[i].innerText.trim()===\'{_code}\'){{b=all[i];break;}}}}}}'
+            f'if(b){{b.dispatchEvent(new MouseEvent(\'click\',{{bubbles:true,cancelable:true,view:window}}));'
+            f'sessionStorage.setItem(\'abb_scroll\',window.scrollY);}}'
             f'}})()">{_label}</span>'
         )
 
@@ -136,6 +137,9 @@ def render_header():
     )
     # ── Navbar directement dans la page parent : position:fixed 100vw garanti ──
     st.markdown(f"""
+<script>
+(function(){{var s=sessionStorage.getItem('abb_scroll');if(s){{window.scrollTo(0,parseInt(s));sessionStorage.removeItem('abb_scroll');}}}})();
+</script>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Inter:wght@400;500;600;700&family=Noto+Naskh+Arabic:wght@400&display=swap" rel="stylesheet">
 <style>
 #abb-nav{{position:fixed;top:0;left:0;width:100vw;height:64px;z-index:9999;display:flex;align-items:center;justify-content:space-between;padding:0 36px;background:linear-gradient(135deg,#3A2700 0%,#5A3D08 60%,#2A1B00 100%);border-bottom:1px solid rgba(201,160,32,0.35);box-shadow:inset 0 1px 0 rgba(245,231,176,0.08),0 8px 30px rgba(58,39,0,0.25);box-sizing:border-box;}}
@@ -155,7 +159,7 @@ def render_header():
 #abb-nav .abb-agentav{{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#E8C94A,#C9A020);display:flex;align-items:center;justify-content:center;color:#3A2700;font-size:10px;font-weight:700;font-family:'Inter',sans-serif;}}
 #abb-nav .abb-agentname{{font-size:12px;color:#fff;font-weight:500;line-height:1.2;}}
 #abb-nav .abb-agentrole{{font-size:9.5px;color:rgba(232,201,74,0.70);letter-spacing:0.1em;text-transform:uppercase;}}
-div[class*="st-key-hdr_lang_"]{{position:fixed!important;left:-9999px!important;top:-9999px!important;width:1px!important;height:1px!important;overflow:hidden!important;}}
+div[class*="st-key-hdr_lang_"]{{position:fixed!important;left:-9999px!important;top:0!important;pointer-events:auto!important;opacity:0!important;}}
 </style>
 <div id="abb-nav">
   <div class="abb-brand">{_logo_img}</div>
