@@ -242,17 +242,41 @@ def _tab_scoring(d: dict):
 
         with col_s:
             if suggestions:
+                _REGLE_LABELS = {
+                    'R1b': 'Endettement excessif',
+                    'R2':  'Durée maximale dépassée',
+                    'R3':  'Montant hors plafond',
+                    'R5':  'Ancienneté insuffisante',
+                }
                 sugg_html = ""
                 for s in suggestions:
                     if isinstance(s, dict):
-                        label   = s.get("regle", "")
-                        options = s.get("options", [])
+                        raw_regle = s.get("regle", "") or s.get("type", "")
+                        label     = _REGLE_LABELS.get(raw_regle, raw_regle)
+                        options   = s.get("options", [])
                         if label:
                             sugg_html += f"<div style='font-weight:600;font-size:14px;margin-top:8px;'>{label}</div>"
                         for opt in options:
                             ok     = opt.get("ok", False)
                             lbl    = opt.get("label", "")
                             detail = opt.get("detail", "")
+                            if not lbl:
+                                otype = opt.get("type", "")
+                                if otype == "reduire_duree":
+                                    dmax = opt.get("dmax", 0)
+                                    lbl    = f"Réduire la durée à {dmax} mois ({dmax//12} ans {dmax%12} mois)"
+                                    detail = f"Mensualité : {opt.get('mensualite', 0):,.0f} MAD · Taux : {opt.get('taux', 0):.1%}"
+                                elif otype == "reduire_montant":
+                                    lbl    = f"Réduire le montant à {opt.get('mont_max', 0):,.0f} MAD"
+                                    detail = f"Sur {opt.get('dmax', 0)} mois — Mensualité : {opt.get('mensualite', 0):,.0f} MAD"
+                                elif otype == "reduire_mensualite":
+                                    lbl    = f"Réduire la mensualité de {opt.get('deficit', 0):,.0f} MAD"
+                                    detail = f"Montant ajusté : {opt.get('mont_cible', 0):,.0f} MAD"
+                                elif otype == "redeposer":
+                                    lbl    = f"Redéposer dans {opt.get('mois', 0)} mois"
+                                    detail = "Après validation de l'ancienneté"
+                                else:
+                                    lbl = otype
                             ic_opt = icon("check") if ok else icon("alert")
                             sugg_html += f"<div style='padding:4px 0;font-size:14px;'>{ic_opt}{lbl}</div>"
                             if detail:

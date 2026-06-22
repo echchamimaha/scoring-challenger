@@ -73,7 +73,7 @@ def sauvegarder_dossier(dossier_id: str, scoring: dict, champs: dict):
                           'shap_value': s(v['shap_value']),
                           'direction': v['direction']} for v in shap_v],
         'raisons':      raisons,
-        'suggestions':  [{'regle': sg.get('regle',''),
+        'suggestions':  [{'regle': sg.get('regle','') or sg.get('type',''),
                           'options': sg.get('options',[])} for sg in sugges],
         'detail':       scoring.get('detail', ''),
         'alertes':      scoring.get('alertes', []),
