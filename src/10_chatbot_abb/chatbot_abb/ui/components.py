@@ -76,25 +76,12 @@ def render_header():
     current   = st.session_state.get("lang", "FR")
     _logo_img = _logo_iframe_html()
 
-    # ── Étape 1 : lecture du query_param envoyé par le listener JS ────
-    qp = st.query_params
-    if "ui_lang_event" in qp:
-        val = qp["ui_lang_event"]
-        if val in ("FR", "AR", "EN", "DRJ"):
-            st.session_state.pending_lang = val
-        st.query_params.clear()
-        st.rerun()
-
-    # ── Étape 2 : applique la langue en attente ───────────────────────
-    if "pending_lang" not in st.session_state:
-        st.session_state.pending_lang = None
-    if st.session_state.pending_lang:
-        new_lang = st.session_state.pending_lang
-        if new_lang in ("FR", "AR", "EN", "DRJ"):
-            st.session_state.lang = new_lang
+    # ── Boutons langue cachés — le JS de la navbar les clique sans navigation ──
+    for _lcode in ("FR", "AR", "EN", "DRJ"):
+        if st.button(_lcode, key=f"hdr_lang_{_lcode}"):
+            st.session_state.lang = _lcode
             sync_langue()
-        st.session_state.pending_lang = None
-        st.rerun()
+            st.rerun()
 
     # ── Agent info ────────────────────────────────────────────────────
     _ag     = st.session_state.get('agent', {})
@@ -125,10 +112,10 @@ def render_header():
         f'<div class="agent-role">{a_sub}</div></div></div>'
     ) if a_name else ''
 
-    # onclick direct sur la page parente — pas de postMessage/iframe
+    # onclick : clique le bouton Streamlit caché correspondant, sans navigation
     lang_pills = ''.join(
         f'<span class="abb-lp {"abb-lp-on" if code == current else ""}" '
-        f'onclick="(function(){{var u=new URL(window.location.href);u.searchParams.set(\'ui_lang_event\',\'{code}\');window.location.href=u.toString();}})()">'
+        f'onclick="(function(){{var b=document.querySelector(\'.st-key-hdr_lang_{code} button\');if(b)b.click();}})()">'
         f'{label}</span>'
         for code, label in [("FR","FR"),("AR","AR"),("EN","EN"),("DRJ","DRJ")]
     )
@@ -154,6 +141,7 @@ def render_header():
 #abb-nav .abb-agentav{{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#E8C94A,#C9A020);display:flex;align-items:center;justify-content:center;color:#3A2700;font-size:10px;font-weight:700;font-family:'Inter',sans-serif;}}
 #abb-nav .abb-agentname{{font-size:12px;color:#fff;font-weight:500;line-height:1.2;}}
 #abb-nav .abb-agentrole{{font-size:9.5px;color:rgba(232,201,74,0.70);letter-spacing:0.1em;text-transform:uppercase;}}
+div[class*="st-key-hdr_lang_"]{{position:fixed!important;left:-9999px!important;top:-9999px!important;width:1px!important;height:1px!important;overflow:hidden!important;}}
 </style>
 <div id="abb-nav">
   <div class="abb-brand">{_logo_img}</div>
