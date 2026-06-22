@@ -126,6 +126,14 @@ def render_header():
             f'}})()">{_label}</span>'
         )
 
+    # ── Marqueur debug temporaire ─────────────────────────────────────
+    st.markdown(
+        '<div style="position:fixed;bottom:8px;left:8px;z-index:99999;'
+        'background:#ff0000;color:#fff;font-size:11px;font-weight:700;'
+        'padding:3px 8px;border-radius:4px;font-family:monospace;">'
+        'RH-12345</div>',
+        unsafe_allow_html=True
+    )
     # ── Navbar directement dans la page parent : position:fixed 100vw garanti ──
     st.markdown(f"""
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Inter:wght@400;500;600;700&family=Noto+Naskh+Arabic:wght@400&display=swap" rel="stylesheet">
