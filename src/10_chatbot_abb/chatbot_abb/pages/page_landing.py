@@ -490,12 +490,18 @@ div[class*="st-key-abb_fab_btn"] button{animation:fabPulse 2.8s ease-in-out infi
 def page_landing(engines: dict):
     init_lang()
 
-    # Handle language switching via query params (needed for the pure-HTML lang pill)
-    _qp = st.query_params.get("lang", "")
-    if _qp in ("FR", "AR", "EN") and _qp != st.session_state.get("lang"):
-        st.session_state.lang = _qp
-        sync_langue()
-        st.rerun()
+    # Boutons cachés cliqués par JS — sans navigation HTML
+    for _lc in ("FR", "AR", "EN"):
+        if st.button(_lc, key=f"lp_lang_{_lc.lower()}"):
+            st.session_state.lang = _lc
+            sync_langue()
+            st.rerun()
+    st.markdown(
+        '<style>div[class*="st-key-lp_lang_"]{position:fixed!important;'
+        'left:-9999px!important;top:0!important;opacity:0!important;'
+        'pointer-events:auto!important;}</style>',
+        unsafe_allow_html=True
+    )
 
     sync_langue()
 
@@ -530,12 +536,21 @@ def page_landing(engines: dict):
   </div>
 </div>""", unsafe_allow_html=True)
 
-    # ── SÉLECTEUR LANGUE — HTML pur, position:fixed réelle ───────────
-    _pills = "".join(
-        f'<span class="lb-active">{flag}</span>' if lang == code
-        else f'<a href="?lang={code}" class="lb-btn">{flag}</a>'
-        for code, flag in _LANGS
-    )
+    # ── SÉLECTEUR LANGUE — onclick boutons cachés, sans navigation ───
+    _pills = ''
+    for _lc, _flag in _LANGS:
+        if lang == _lc:
+            _pills += f'<span class="lb-active">{_flag}</span>'
+        else:
+            _lkey = _lc.lower()
+            _pills += (
+                f'<a class="lb-btn" onclick="(function(){{'
+                f'var b=document.querySelector(\'[class*=&quot;st-key-lp_lang_{_lkey}&quot;] button\');'
+                f'if(!b){{var all=document.querySelectorAll(\'button\');'
+                f'for(var i=0;i<all.length;i++){{if(all[i].innerText.trim()===\'{_lc}\'){{b=all[i];break;}}}}}}'
+                f'if(b)b.dispatchEvent(new MouseEvent(\'click\',{{bubbles:true,cancelable:true,view:window}}));'
+                f'}})()">{_flag}</a>'
+            )
     st.markdown(
         f'<div style="position:fixed;top:72px;right:24px;z-index:9999;'
         f'display:flex;align-items:center;gap:4px;'
