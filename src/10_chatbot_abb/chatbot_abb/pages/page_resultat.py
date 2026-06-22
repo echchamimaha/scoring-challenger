@@ -99,7 +99,7 @@ _CSS = """
   background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.55  0 0 0 0 0.42  0 0 0 0 0.08  0 0 0 0.07 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
 }
 
-.res-wrap { max-width:860px; margin:0 auto; padding:24px 36px 96px; font-family:'Inter',sans-serif; color:var(--ink); position:relative; z-index:2; }
+.res-wrap { max-width:1120px; margin:0 auto; padding:24px 14px 96px; font-family:'Inter',sans-serif; color:var(--ink); position:relative; z-index:2; }
 
 .hero-section { display:flex; align-items:flex-start; justify-content:space-between; gap:32px; padding:28px 36px 0; margin-bottom:18px; }
 .hero-left { flex:1; }
@@ -811,9 +811,9 @@ def page_resultat(engines: dict):
 <style>
 /* ==== CONTAINER PRINCIPAL ==== */
 div[class*="st-key-banner_btn_row"] {{
-  max-width: 860px !important;
+  max-width: 1120px !important;
   margin: 0 auto 20px !important;
-  padding: 0 36px !important;
+  padding: 0 14px !important;
   box-sizing: border-box !important;
 }}
 
