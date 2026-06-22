@@ -50,7 +50,7 @@ def _logo_html() -> str:
                     f'style="height:32px;margin-right:8px;">')
         except Exception:
             pass
-    return '<span style="font-size:22px;margin-right:8px;">🛡️</span>'
+    return '<span style="font-size:22px;margin-right:8px;"></span>'
 
 
 def _logo_iframe_html() -> str:
@@ -107,8 +107,6 @@ def render_header():
     a_init  = (''.join(w[0].upper() for w in a_name.split()[:2]) if a_name else 'AB')
     a_sub   = f"{a_role}{' · ' + a_ville if a_ville else ''}"
 
-    import streamlit.components.v1 as _components
-
     nav_items = [
         ('scoring',    t('res_scoring')),
         ('dossiers',   'Dossiers'),
@@ -127,54 +125,44 @@ def render_header():
         f'<div class="agent-role">{a_sub}</div></div></div>'
     ) if a_name else ''
 
+    # onclick direct sur la page parente — pas de postMessage/iframe
     lang_pills = ''.join(
-        f'<span class="lang-pill {"lang-on" if code == current else ""}" '
-        f'onclick="setLang(\'{code}\')">{label}</span>'
+        f'<span class="abb-lp {"abb-lp-on" if code == current else ""}" '
+        f'onclick="(function(){{var u=new URL(window.location.href);u.searchParams.set(\'ui_lang_event\',\'{code}\');window.location.href=u.toString();}})()">'
+        f'{label}</span>'
         for code, label in [("FR","FR"),("AR","AR"),("EN","EN"),("DRJ","DRJ")]
     )
 
-    # ── Navbar dans iframe ────────────────────────────────────────────
-    _components.html(f"""<!DOCTYPE html>
-<html><head>
+    # ── Navbar directement dans la page parent : position:fixed 100vw garanti ──
+    st.markdown(f"""
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Inter:wght@400;500;600;700&family=Noto+Naskh+Arabic:wght@400&display=swap" rel="stylesheet">
 <style>
-*{{margin:0;padding:0;box-sizing:border-box;}}
-body{{background:transparent;overflow:hidden;}}
-.navbar{{height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 36px;background:linear-gradient(135deg,#3A2700 0%,#5A3D08 60%,#2A1B00 100%);border-bottom:1px solid rgba(201,160,32,0.35);box-shadow:inset 0 1px 0 rgba(245,231,176,0.08),0 8px 30px rgba(58,39,0,0.25);position:relative;}}
-.navbar::after{{content:'';position:absolute;left:0;right:0;bottom:0;height:1px;background:linear-gradient(90deg,transparent,rgba(232,201,74,0.55),transparent);}}
-.brand{{display:flex;align-items:center;gap:14px;}}
-.brand-mark{{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#E8C94A 0%,#C9A020 50%,#8B6D00 100%);display:flex;align-items:center;justify-content:center;color:#3A2700;font-family:'Fraunces',serif;font-size:18px;font-weight:700;}}
-.brand-logo{{height:44px;object-fit:contain;flex-shrink:0;max-width:200px;filter:brightness(1.8) drop-shadow(0 2px 8px rgba(201,160,32,0.40));}}
-.t1{{font-family:'Fraunces',serif;font-size:16px;font-weight:600;color:#fff;line-height:1.1;display:block;}}
-.t2{{font-size:10px;letter-spacing:0.18em;text-transform:uppercase;color:#E8C94A;margin-top:2px;display:block;}}
-.brand-ar{{font-family:'Noto Naskh Arabic',serif;font-size:15px;color:#E8C94A;opacity:0.9;border-left:1px solid rgba(232,201,74,0.3);padding-left:14px;margin-left:6px;}}
-.nav-pills{{display:flex;gap:2px;background:rgba(0,0,0,0.25);border:1px solid rgba(232,201,74,0.18);border-radius:999px;padding:4px;}}
-.nav-link{{font-size:12px;font-weight:500;padding:7px 14px;border-radius:999px;color:rgba(255,253,244,0.65);text-decoration:none;letter-spacing:0.02em;cursor:default;font-family:'Inter',sans-serif;}}
-.nav-link.on{{background:linear-gradient(135deg,#E8C94A,#C9A020,#8B6D00);color:#3A2700;font-weight:600;box-shadow:0 2px 10px rgba(232,201,74,0.35);}}
-.nav-right{{display:flex;align-items:center;gap:12px;}}
-.lang-bar{{display:flex;gap:2px;background:rgba(0,0,0,0.25);border:1px solid rgba(232,201,74,0.18);border-radius:999px;padding:4px;}}
-.lang-pill{{font-size:12px;font-weight:500;padding:7px 14px;border-radius:999px;color:rgba(255,253,244,0.65);letter-spacing:0.02em;cursor:pointer;font-family:'Inter',sans-serif;transition:all 0.18s;user-select:none;}}
-.lang-pill:hover{{color:#fff;background:rgba(255,255,255,0.07);}}
-.lang-pill.lang-on{{background:linear-gradient(135deg,#E8C94A,#C9A020,#8B6D00);color:#3A2700;font-weight:600;box-shadow:0 2px 10px rgba(232,201,74,0.35);}}
-.agent-block{{display:flex;align-items:center;gap:10px;padding:5px 12px 5px 5px;border-radius:999px;background:rgba(255,255,255,0.06);border:1px solid rgba(232,201,74,0.18);}}
-.agent-av{{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#E8C94A,#C9A020);display:flex;align-items:center;justify-content:center;color:#3A2700;font-size:10px;font-weight:700;font-family:'Inter',sans-serif;}}
-.agent-name{{font-size:12px;color:#fff;font-weight:500;line-height:1.2;}}
-.agent-role{{font-size:9.5px;color:rgba(232,201,74,0.70);letter-spacing:0.1em;text-transform:uppercase;}}
-</style></head><body>
-<div class="navbar">
-  <div class="brand">{_logo_img}</div>
-  <div class="nav-pills">{nav_pills}</div>
-  <div class="nav-right">
-    <div class="lang-bar">{lang_pills}</div>
-    {agent_html}
+#abb-nav{{position:fixed;top:0;left:0;width:100vw;height:64px;z-index:9999;display:flex;align-items:center;justify-content:space-between;padding:0 36px;background:linear-gradient(135deg,#3A2700 0%,#5A3D08 60%,#2A1B00 100%);border-bottom:1px solid rgba(201,160,32,0.35);box-shadow:inset 0 1px 0 rgba(245,231,176,0.08),0 8px 30px rgba(58,39,0,0.25);box-sizing:border-box;}}
+#abb-nav::after{{content:'';position:absolute;left:0;right:0;bottom:0;height:1px;background:linear-gradient(90deg,transparent,rgba(232,201,74,0.55),transparent);}}
+#abb-nav .abb-brand{{display:flex;align-items:center;gap:14px;}}
+#abb-nav .brand-logo{{height:44px;object-fit:contain;flex-shrink:0;max-width:200px;filter:brightness(1.8) drop-shadow(0 2px 8px rgba(201,160,32,0.40));}}
+#abb-nav .brand-mark{{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#E8C94A 0%,#C9A020 50%,#8B6D00 100%);display:flex;align-items:center;justify-content:center;color:#3A2700;font-family:'Fraunces',serif;font-size:18px;font-weight:700;}}
+#abb-nav .abb-navpills{{display:flex;gap:2px;background:rgba(0,0,0,0.25);border:1px solid rgba(232,201,74,0.18);border-radius:999px;padding:4px;}}
+#abb-nav .abb-navlink{{font-size:12px;font-weight:500;padding:7px 14px;border-radius:999px;color:rgba(255,253,244,0.65);text-decoration:none;letter-spacing:0.02em;cursor:default;font-family:'Inter',sans-serif;}}
+#abb-nav .abb-navlink.on{{background:linear-gradient(135deg,#E8C94A,#C9A020,#8B6D00);color:#3A2700;font-weight:600;box-shadow:0 2px 10px rgba(232,201,74,0.35);}}
+#abb-nav .abb-navright{{display:flex;align-items:center;gap:12px;}}
+#abb-nav .abb-langbar{{display:flex;gap:2px;background:rgba(0,0,0,0.25);border:1px solid rgba(232,201,74,0.18);border-radius:999px;padding:4px;}}
+#abb-nav .abb-lp{{font-size:12px;font-weight:500;padding:7px 14px;border-radius:999px;color:rgba(255,253,244,0.65);letter-spacing:0.02em;cursor:pointer;font-family:'Inter',sans-serif;transition:all 0.18s;user-select:none;}}
+#abb-nav .abb-lp:hover{{color:#fff;background:rgba(255,255,255,0.07);}}
+#abb-nav .abb-lp.abb-lp-on{{background:linear-gradient(135deg,#E8C94A,#C9A020,#8B6D00);color:#3A2700;font-weight:600;box-shadow:0 2px 10px rgba(232,201,74,0.35);}}
+#abb-nav .abb-agentblock{{display:flex;align-items:center;gap:10px;padding:5px 12px 5px 5px;border-radius:999px;background:rgba(255,255,255,0.06);border:1px solid rgba(232,201,74,0.18);}}
+#abb-nav .abb-agentav{{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#E8C94A,#C9A020);display:flex;align-items:center;justify-content:center;color:#3A2700;font-size:10px;font-weight:700;font-family:'Inter',sans-serif;}}
+#abb-nav .abb-agentname{{font-size:12px;color:#fff;font-weight:500;line-height:1.2;}}
+#abb-nav .abb-agentrole{{font-size:9.5px;color:rgba(232,201,74,0.70);letter-spacing:0.1em;text-transform:uppercase;}}
+</style>
+<div id="abb-nav">
+  <div class="abb-brand">{_logo_img}</div>
+  <div class="abb-navpills">{''.join(f'<a class="abb-navlink {"on" if k=="scoring" else ""}">{lbl}</a>' for k,lbl in nav_items)}</div>
+  <div class="abb-navright">
+    <div class="abb-langbar">{lang_pills}</div>
+    {'<div class="abb-agentblock"><div class="abb-agentav">'+a_init+'</div><div><div class="abb-agentname">'+a_name+'</div><div class="abb-agentrole">'+a_sub+'</div></div></div>' if a_name else ''}
   </div>
-</div>
-<script>
-function setLang(code) {{
-  window.parent.postMessage({{type:"SET_UI_LANG", value:code}}, "*");
-}}
-</script>
-</body></html>""", height=68, scrolling=False)
+</div>""", unsafe_allow_html=True)
 
     # ── Listener postMessage dans la PAGE PARENT ──────────────────────
     st.markdown("""
@@ -451,7 +439,7 @@ def render_chat_fab(repondre_fn, init_msg: str = ""):
     """, unsafe_allow_html=True)
 
     # ── Bouton FAB ────────────────────────────────────────────────────
-    fab_label = "✕" if st.session_state.chat_open else "·"
+    fab_label = "×" if st.session_state.chat_open else "·"
     if st.button(fab_label, key="abb_fab_btn"):
         st.session_state.chat_open = not st.session_state.chat_open
         st.rerun()

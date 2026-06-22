@@ -206,7 +206,7 @@ def _render_progress(step: int, step_names: list) -> str:
     dots = ""
     for i, name in enumerate(step_names, 1):
         if i < step:
-            cls, circle = "done", "✓"
+            cls, circle = "done", ""
         elif i == step:
             cls, circle = "active", str(i)
         else:
@@ -255,7 +255,7 @@ _CSS = """
 
 #MainMenu,header[data-testid="stHeader"],footer,
 .stDeployButton,div[data-testid="stToolbar"]{display:none!important;}
-.block-container{padding-top:0!important;max-width:100%!important;}
+.block-container{padding-top:48px!important;max-width:1100px!important;margin-left:auto!important;margin-right:auto!important;padding-left:32px!important;padding-right:32px!important;}
 
 .form-wrapper{max-width:920px;margin:0 auto;padding:0 20px 80px;}
 
@@ -265,7 +265,7 @@ _CSS = """
   background:var(--grad-header);
   padding:28px 34px;display:flex;align-items:center;
   justify-content:space-between;gap:24px;
-  box-shadow:var(--shadow-md);border:1px solid var(--line);margin-bottom:14px;
+  box-shadow:var(--shadow-md);border:1px solid var(--line);margin-bottom:8px;
 }
 .hero-card::after{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--grad-gold);}
 .hero-eyebrow{font-size:10.5px;font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:var(--gold);display:flex;align-items:center;gap:10px;}
@@ -278,7 +278,7 @@ _CSS = """
 .hero-badge .date{font-size:11px;color:var(--ink-mute);margin-top:6px;}
 
 /* ── PROGRESS BAR ── */
-.prog-wrap{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px 24px;margin-bottom:18px;box-shadow:var(--shadow-sm);}
+.prog-wrap{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px 24px;margin-bottom:10px;box-shadow:var(--shadow-sm);}
 .prog-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
 .prog-step-label{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);font-family:'Inter',sans-serif;}
 .prog-step-name{font-family:'Fraunces',serif;font-size:15px;color:var(--ink-soft);}
@@ -308,11 +308,11 @@ _CSS = """
 /* ── LABELS ── */
 .stSelectbox label,.stNumberInput label,.stSlider label,
 .stDateInput label,.stTextInput label{
-  font-size:12.5px!important;font-weight:600!important;
+  font-size:13.5px!important;font-weight:600!important;
   color:var(--ink-soft)!important;letter-spacing:.01em!important;
   font-family:'Inter',sans-serif!important;
 }
-.stRadio>label{font-size:12.5px!important;font-weight:600!important;color:var(--ink-soft)!important;}
+.stRadio>label{font-size:13.5px!important;font-weight:600!important;color:var(--ink-soft)!important;}
 .stCaption,.stCaption p{font-size:11px!important;color:var(--ink-mute)!important;}
 
 /* ── TEXT + NUMBER INPUTS ── */
@@ -364,7 +364,7 @@ button[data-testid="stNumberInputStepDown"]:hover,button[data-testid="stNumberIn
 [data-testid="stRadio"] div[role="radiogroup"] label:has(input:checked){
   background:var(--cream-2)!important;color:var(--ink)!important;
   box-shadow:0 2px 8px rgba(201,160,32,.16)!important;
-  border:1px solid var(--gold-line)!important;font-weight:700!important;
+  border:1px solid var(--gold)!important;font-weight:700!important;
 }
 [data-testid="stRadio"] div[role="radiogroup"] input[type="radio"]{display:none!important;}
 

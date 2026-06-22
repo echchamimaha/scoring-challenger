@@ -78,11 +78,11 @@ def render_upload_section(dossier_id: str, docs_list: list = None):
         col_label, col_status = st.columns([4, 1])
         with col_label:
             if deja_uploade:
-                # Déjà uploadé → afficher le nom du fichier avec ✅
+                # Déjà uploadé → afficher le nom du fichier avec 
                 nom_fichier = docs_store[doc_fr]["nom"]
                 st.markdown(
                     f'<div style="padding:10px 0;font-size:13px;color:#1A7A4A;">'
-                    f'✅ <b>{doc_label}</b> — {nom_fichier}</div>',
+                    f' <b>{doc_label}</b> — {nom_fichier}</div>',
                     unsafe_allow_html=True,
                 )
             else:
@@ -104,7 +104,7 @@ def render_upload_section(dossier_id: str, docs_list: list = None):
                     st.session_state[key_store] = docs_store
                     # Sauvegarder sur disque
                     _sauvegarder_fichier_local(dossier_id, uploaded.name, contenu)
-                    st.rerun()   # Rafraîchit pour montrer ✅ au-dessus
+                    st.rerun()   # Rafraîchit pour montrer  au-dessus
 
         # Séparateur léger
         st.markdown('<div style="height:4px;border-bottom:1px solid #F0E8D4;margin-bottom:4px;"></div>',
@@ -119,7 +119,7 @@ def render_upload_section(dossier_id: str, docs_list: list = None):
         st.markdown(f"""
 <div style="background:#e8f8ef;border:1px solid #1A7A4A;border-radius:10px;
             padding:10px 16px;margin:14px 0 6px;font-size:13px;color:#1A7A4A;">
-  ✅ {count_txt}
+   {count_txt}
 </div>
 """, unsafe_allow_html=True)
 

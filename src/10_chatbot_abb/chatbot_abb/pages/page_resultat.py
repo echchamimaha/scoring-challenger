@@ -99,7 +99,7 @@ _CSS = """
   background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.55  0 0 0 0 0.42  0 0 0 0 0.08  0 0 0 0.07 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
 }
 
-.res-wrap { max-width:1380px; margin:0 auto; padding:24px 36px 96px; font-family:'Inter',sans-serif; color:var(--ink); position:relative; z-index:2; }
+.res-wrap { max-width:860px; margin:0 auto; padding:24px 36px 96px; font-family:'Inter',sans-serif; color:var(--ink); position:relative; z-index:2; }
 
 .hero-section { display:flex; align-items:flex-start; justify-content:space-between; gap:32px; padding:28px 36px 0; margin-bottom:18px; }
 .hero-left { flex:1; }
@@ -152,7 +152,7 @@ _CSS = """
 .kpi:nth-child(3){animation-delay:220ms} .kpi:nth-child(4){animation-delay:300ms}
 .kpi-top { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px; }
 .kpi-lbl { font-size:10.5px; text-transform:uppercase; letter-spacing:0.18em; color:var(--ink-soft); font-weight:600; font-family:'JetBrains Mono',monospace; }
-.kpi-ic { width:30px; height:30px; border-radius:9px; background:var(--gold-tint); display:flex; align-items:center; justify-content:center; font-size:14px; }
+.kpi-ic { width:30px; height:30px; border-radius:9px; background:var(--gold-tint); display:flex; align-items:center; justify-content:center; }
 .kpi-val { font-family:'Fraunces',serif; font-size:34px; font-weight:500; color:var(--ink); letter-spacing:-0.02em; line-height:1.1; margin-bottom:10px; }
 .kpi-val .unit { font-family:'Inter',sans-serif; font-size:13px; color:var(--ink-soft); margin-left:4px; }
 .kpi-hint { font-size:12px; color:var(--ink-soft); display:flex; align-items:center; gap:6px; margin-bottom:10px; }
@@ -225,9 +225,8 @@ _CSS = """
 .reason::before { content:''; position:absolute; left:0; top:0; bottom:0; width:3px; background:linear-gradient(180deg,var(--red-2),var(--red)); border-radius:12px 0 0 12px; }
 .sugg { background:linear-gradient(135deg,rgba(213,250,224,0.6),rgba(213,250,224,0.2)); border:1px solid rgba(46,160,90,0.22); }
 .sugg::before { content:''; position:absolute; left:0; top:0; bottom:0; width:3px; background:linear-gradient(180deg,var(--green-2),var(--green)); border-radius:12px 0 0 12px; }
-.ri-ic, .si-ic { width:32px; height:32px; border-radius:9px; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:15px; }
-.ri-ic { background:rgba(192,57,43,0.15); color:var(--red-2); }
-.si-ic { background:rgba(46,160,90,0.15); color:var(--green); }
+.ri-ic { min-width:30px; height:20px; border-radius:5px; flex-shrink:0; display:inline-flex; align-items:center; justify-content:center; font-size:10.5px; font-weight:700; letter-spacing:0.04em; font-family:'JetBrains Mono',monospace; background:rgba(192,57,43,0.10); color:var(--red-2); border:1px solid rgba(192,57,43,0.28); padding:0 6px; margin-top:2px; }
+.si-ic { min-width:30px; height:20px; border-radius:5px; flex-shrink:0; display:inline-flex; align-items:center; justify-content:center; font-size:10.5px; font-weight:700; letter-spacing:0.04em; font-family:'JetBrains Mono',monospace; background:rgba(46,160,90,0.10); color:var(--green); border:1px solid rgba(46,160,90,0.28); padding:0 6px; margin-top:2px; }
 .reason-text, .sugg-text { font-size:13.5px; color:var(--ink); line-height:1.5; }
 .reason-text strong { color:var(--red-2); font-weight:600; }
 .sugg-text strong { color:var(--green); font-weight:600; }
@@ -290,24 +289,29 @@ def _page_header_html() -> str:
 </div>"""
 
 
+_SVG_SHIELD_OK  = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.95)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>'
+_SVG_TRIANGLE   = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.95)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>'
+_SVG_SHIELD_X   = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.95)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>'
+
+
 def _banner_html(dec: str, client: dict, dossier_id: str) -> str:
     if dec == 'ACCORD':
-        color, icon, ttl, sub = 'green', '✓', t('titre_accord'), t('sub_accord')
+        color, icon, ttl, sub = 'green', _SVG_SHIELD_OK, t('titre_accord'), t('sub_accord')
     elif dec == 'ALERTE':
-        color, icon, ttl, sub = 'gold', '⚡', t('titre_alerte'), t('sub_alerte')
+        color, icon, ttl, sub = 'gold', _SVG_TRIANGLE, t('titre_alerte'), t('sub_alerte')
     elif dec == 'REFUSE':
-        color, icon, ttl, sub = 'red', '✗', t('titre_refuse'), t('sub_refuse')
+        color, icon, ttl, sub = 'red', _SVG_SHIELD_X, t('titre_refuse'), t('sub_refuse')
     elif dec == 'REFUSE_ELIG':
-        color, icon, ttl, sub = 'red', '✗', t('titre_elig'), t('sub_elig')
+        color, icon, ttl, sub = 'red', _SVG_SHIELD_X, t('titre_elig'), t('sub_elig')
     else:
-        color, icon, ttl, sub = 'gold', '⚡', t('titre_alerte'), t('sub_alerte')
+        color, icon, ttl, sub = 'gold', _SVG_TRIANGLE, t('titre_alerte'), t('sub_alerte')
     tag_txt = t('decision_auto')
     tc      = client.get('type_credit', '—').replace('(', '').replace(')', '')
     return f"""
 <div class="banner {color}">
-  <div class="bn-ic"><span style="font-size:22px;color:#fff;font-weight:700;">{icon}</span></div>
+  <div class="bn-ic">{icon}</div>
   <div class="bn-body">
-    <span class="bn-tag">● {tag_txt}</span>
+    <span class="bn-tag">· {tag_txt}</span>
     <div class="bn-ttl">{ttl}</div>
     <div class="bn-sub">{sub}</div>
   </div>
@@ -337,29 +341,34 @@ def _kpi_grid_html(client: dict) -> str:
     ted_hint  = (t('depasse_plafond') if ted > 0.4 else t('proche_limite') if ted > 0.33 else t('dans_normes_ok'))
     ted_strip = 'strip-bad' if ted > 0.4 else 'strip-warn' if ted > 0.33 else 'strip-ok'
     ted_color = 'red' if ted > 0.4 else 'warn' if ted > 0.33 else 'ok'
+    ted_ic_clr = '#C0392B' if ted_color == 'red' else '#C9A020' if ted_color == 'warn' else '#1A6B3C'
     ans_l = t('ans_label'); mois_l = t('res_mois')
+    _ic_wallet   = f'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#C9A020" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"><rect x="2" y="6" width="20" height="13" rx="2"/><path d="M2 10h20"/><circle cx="17" cy="14" r="1.2" fill="#C9A020" stroke="none"/></svg>'
+    _ic_clock    = f'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#C9A020" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>'
+    _ic_calendar = f'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1A6B3C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"><rect x="3" y="4" width="18" height="17" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>'
+    _ic_chart    = f'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{ted_ic_clr}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/><line x1="2" y1="20" x2="22" y2="20"/></svg>'
     return f"""
 <div class="kpi-grid">
   <div class="kpi">
-    <div class="kpi-top"><div class="kpi-lbl">{t('montant_demande')}</div><div class="kpi-ic">🏠</div></div>
+    <div class="kpi-top"><div class="kpi-lbl">{t('montant_demande')}</div><div class="kpi-ic">{_ic_wallet}</div></div>
     <div class="kpi-val">{montant:,.0f}<span class="unit">MAD</span></div>
     <div class="kpi-hint"><span class="pill pill-warn">{t('demande_label')}</span> {t('credit_sollicite')}</div>
     {_spark_svg('warn')}<div class="kpi-strip strip-warn"></div>
   </div>
   <div class="kpi">
-    <div class="kpi-top"><div class="kpi-lbl">{t('duree_credit')}</div><div class="kpi-ic">⏱</div></div>
+    <div class="kpi-top"><div class="kpi-lbl">{t('duree_credit')}</div><div class="kpi-ic">{_ic_clock}</div></div>
     <div class="kpi-val">{duree}<span class="unit">{mois_l}</span></div>
     <div class="kpi-hint"><span class="pill pill-warn">{duree//12} {ans_l} {duree%12} {mois_l}</span></div>
     {_spark_svg('warn')}<div class="kpi-strip strip-warn"></div>
   </div>
   <div class="kpi">
-    <div class="kpi-top"><div class="kpi-lbl">{t('mensualite')}</div><div class="kpi-ic">💰</div></div>
+    <div class="kpi-top"><div class="kpi-lbl">{t('mensualite')}</div><div class="kpi-ic">{_ic_calendar}</div></div>
     <div class="kpi-val">{mensual:,.0f}<span class="unit">MAD</span></div>
     <div class="kpi-hint"><span class="pill pill-ok">{t('res_mensualite')}</span> {t('par_mois')}</div>
     {_spark_svg('ok')}<div class="kpi-strip strip-ok"></div>
   </div>
   <div class="kpi">
-    <div class="kpi-top"><div class="kpi-lbl">{t('taux_endettement')}</div><div class="kpi-ic">📊</div></div>
+    <div class="kpi-top"><div class="kpi-lbl">{t('taux_endettement')}</div><div class="kpi-ic">{_ic_chart}</div></div>
     <div class="kpi-val">{ted:.1%}</div>
     <div class="kpi-hint"><span class="pill {ted_pill}">{ted_hint}</span></div>
     {_spark_svg(ted_color)}<div class="kpi-strip {ted_strip}"></div>
@@ -481,13 +490,14 @@ def _shap_html(shap_v, client, dossier_id):
 </div>"""
 
 
-def _raisons_item(texte):
-    return f'<div class="reason"><div class="ri-ic">⚠</div><div class="reason-text"><strong>{texte}</strong></div></div>'
+def _raisons_item(texte, idx):
+    return f'<div class="reason"><div class="ri-ic">R{idx}</div><div class="reason-text"><strong>{texte}</strong></div></div>'
 
 
 def _sugges_items(sugges):
     _REGLE_KEYS = {'R1b':'regle_r1b','R2':'regle_r2','R3':'regle_r3','R5':'regle_r5'}
     html = ''
+    a_idx = 1
     for s in sugges:
         stype = s.get('type','')
         rule_lbl = t(_REGLE_KEYS.get(stype, stype))
@@ -509,21 +519,21 @@ def _sugges_items(sugges):
                 delta = t('opt_apres_validation')
             else:
                 label = otype; delta = ''
-            ic_ = '✓' if ok_ else '✗'
             delta_cls = 'delta-pill green' if ok_ else 'delta-pill'
             html += f"""
-<div class="sugg"><div class="si-ic">{ic_}</div>
+<div class="sugg"><div class="si-ic">A{a_idx}</div>
   <div class="sugg-text"><strong>{label}</strong>
     {"<br><span class='" + delta_cls + "'>" + delta + "</span>" if delta else ""}
   </div>
 </div>"""
+            a_idx += 1
     return html
 
 
 def _raisons_sugges_html(raisons, sugges, lang):
     r_count = len(raisons)
     s_count = sum(len(s.get('options',[])) for s in sugges)
-    raisons_html = ''.join(_raisons_item(_humaniser_raison(r,lang)) for r in raisons)
+    raisons_html = ''.join(_raisons_item(_humaniser_raison(r,lang), i+1) for i, r in enumerate(raisons))
     sugges_html  = _sugges_items(sugges)
     crit_lbl = t('criteres_label') if t('criteres_label') != 'criteres_label' else 'critères'
     act_lbl  = t('actions_label')  if t('actions_label')  != 'actions_label'  else 'actions'
@@ -617,7 +627,7 @@ def _build_sugges_html_pdf(sugges):
                 label = f"Redéposer dans {opt.get('mois',0)} mois"; delta = "Après validation"
             else:
                 label = otype; delta = ''
-            ic = '✓' if ok_ else '→'
+            ic = '' if ok_ else '→'
             bg = 'rgba(213,250,224,0.55)' if ok_ else 'rgba(255,249,210,0.55)'
             bl = '#1A6B3C' if ok_ else '#C9A020'
             items_html += f"""<div style="display:flex;gap:10px;padding:10px 14px;background:{bg};border-left:3px solid {bl};border-radius:0 8px 8px 0;margin-bottom:8px;">
@@ -626,7 +636,7 @@ def _build_sugges_html_pdf(sugges):
     {"<div style='font-size:11px;color:#7A5E0E;margin-top:3px;'>" + delta + "</div>" if delta else ""}
   </div></div>"""
     return f"""<div style="background:rgba(213,250,224,0.25);border:1px solid rgba(46,160,90,0.30);border-radius:14px;padding:20px;margin-bottom:20px;">
-  <div style="font-family:'Fraunces',serif;font-size:16px;font-weight:600;color:#1A6B3C;margin-bottom:14px;">💡 Suggestions pour améliorer votre dossier</div>
+  <div style="font-family:'Fraunces',serif;font-size:16px;font-weight:600;color:#1A6B3C;margin-bottom:14px;"> Suggestions pour améliorer votre dossier</div>
   {items_html}</div>"""
 
 
@@ -636,16 +646,16 @@ def _generate_html_report(sc, client, dec, dossier_id, note, shap_v, raisons, su
     tc = client.get('type_credit','—'); rdv_info = sc.get('rdv','')
     if dec == 'ACCORD':
         dec_grad, dec_label, dec_icon, note_color = (
-            'linear-gradient(135deg,#2EA05A 0%,#1A6B3C 100%)', 'APPROUVÉ', '✓', '#1A6B3C')
+            'linear-gradient(135deg,#2EA05A 0%,#1A6B3C 100%)', 'APPROUVÉ', '', '#1A6B3C')
     elif dec == 'ALERTE':
         dec_grad, dec_label, dec_icon, note_color = (
-            'linear-gradient(135deg,#E8C94A 0%,#C9A020 100%)', 'EN EXAMEN', '⚡', '#C9A020')
+            'linear-gradient(135deg,#E8C94A 0%,#C9A020 100%)', 'EN EXAMEN', '', '#C9A020')
     elif dec in ('REFUSE', 'REFUSE_ELIG'):
         dec_grad, dec_label, dec_icon, note_color = (
-            'linear-gradient(135deg,#C0392B 0%,#8B1A1A 100%)', 'REFUSÉ', '✗', '#C0392B')
+            'linear-gradient(135deg,#C0392B 0%,#8B1A1A 100%)', 'REFUSÉ', '', '#C0392B')
     else:
         dec_grad, dec_label, dec_icon, note_color = (
-            'linear-gradient(135deg,#E8C94A 0%,#C9A020 100%)', dec, '⚡', '#C9A020')
+            'linear-gradient(135deg,#E8C94A 0%,#C9A020 100%)', dec, '', '#C9A020')
     note_disp  = note if note and note not in ('','N/A') else '—'
     note_fsize = "72px" if len(note_disp)<=2 else "54px" if len(note_disp)<=3 else "42px"
     top5   = shap_v[:5]; max_sv = max((abs(float(v['shap_value'])) for v in top5), default=1.0)
@@ -669,7 +679,7 @@ def _generate_html_report(sc, client, dec, dossier_id, note, shap_v, raisons, su
         alerte_section = ('<div style="background:rgba(255,243,196,0.75);border:1px solid rgba(201,160,32,0.30);'
                          'border-radius:14px;padding:20px;margin-bottom:20px;">'
                          '<div style="font-family:Fraunces,serif;font-size:16px;font-weight:600;color:#7A5200;margin-bottom:10px;">'
-                         '⚡ EN EXAMEN</div>'
+                         ' EN EXAMEN</div>'
                          '<div style="font-size:13px;color:#5A4000;line-height:1.65;">'
                          "Votre dossier peut faire l'objet d'une étude approfondie. Prenez rendez-vous en agence."
                          '</div></div>')
@@ -677,7 +687,7 @@ def _generate_html_report(sc, client, dec, dossier_id, note, shap_v, raisons, su
     if dec in ('REFUSE', 'REFUSE_ELIG') and raisons:
         items = ''.join(f'<div style="padding:10px 14px;background:rgba(252,222,213,0.5);border-left:3px solid #C0392B;border-radius:0 8px 8px 0;margin-bottom:8px;font-size:13px;color:#1A1200;">{r}</div>' for r in raisons[:6])
         raisons_section = ('<div style="background:rgba(255,253,244,0.9);border:1px solid rgba(192,57,43,0.22);border-radius:14px;padding:20px;margin-bottom:20px;">'
-                           '<div style="font-family:Fraunces,serif;font-size:16px;font-weight:600;color:#8B1A1A;margin-bottom:14px;">⚠ Raisons du refus</div>' + items + '</div>')
+                           '<div style="font-family:Fraunces,serif;font-size:16px;font-weight:600;color:#8B1A1A;margin-bottom:14px;"> Raisons du refus</div>' + items + '</div>')
     sugges_section = _build_sugges_html_pdf(sugges or [])
     rdv_section = ('<div style="padding:14px 18px;background:rgba(46,160,90,0.08);border:1px solid rgba(46,160,90,0.2);border-radius:10px;margin-top:16px;">'
                    '<div style="font-size:9.5px;font-family:monospace;text-transform:uppercase;letter-spacing:0.15em;color:#1A6B3C;">Rendez-vous</div>'
@@ -688,7 +698,7 @@ def _generate_html_report(sc, client, dec, dossier_id, note, shap_v, raisons, su
 <style>*{{box-sizing:border-box;margin:0;padding:0}}body{{font-family:'Inter',sans-serif;background:#FBF6E9;color:#1A1200;font-size:13.5px;-webkit-print-color-adjust:exact;print-color-adjust:exact;}}.page{{max-width:860px;margin:0 auto;padding:32px 24px 48px;}}@media print{{.no-print{{display:none!important}}body{{background:white;}}@page{{margin:12mm 10mm;}}}}</style>
 </head><body>
 <div class="no-print" style="position:fixed;top:16px;right:16px;z-index:999;">
-  <button onclick="window.print()" style="background:linear-gradient(135deg,#E8C94A,#C9A020);color:#3A2700;border:none;border-radius:999px;padding:10px 22px;font-size:13px;font-weight:700;cursor:pointer;font-family:'Inter',sans-serif;">🖨️ Imprimer / Enregistrer PDF</button>
+  <button onclick="window.print()" style="background:linear-gradient(135deg,#E8C94A,#C9A020);color:#3A2700;border:none;border-radius:999px;padding:10px 22px;font-size:13px;font-weight:700;cursor:pointer;font-family:'Inter',sans-serif;">️ Imprimer / Enregistrer PDF</button>
 </div>
 <div class="page">
   <div style="background:linear-gradient(135deg,#3A2700 0%,#5A3D08 60%,#2A1B00 100%);border-radius:14px;padding:20px 28px;margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;">
@@ -716,7 +726,7 @@ def _generate_html_report(sc, client, dec, dossier_id, note, shap_v, raisons, su
     <div style="background:rgba(255,253,244,0.9);border:1px solid rgba(201,160,32,0.22);border-radius:12px;padding:14px 16px;border-bottom:3px solid #C9A020;"><div style="font-size:9px;text-transform:uppercase;color:#7A5E0E;font-family:'JetBrains Mono',monospace;margin-bottom:8px;">Montant demandé</div><div style="font-family:'Fraunces',serif;font-size:26px;font-weight:500;color:#1A1200;">{montant:,.0f}</div><div style="font-size:11px;color:#7A5E0E;margin-top:2px;">MAD</div></div>
     <div style="background:rgba(255,253,244,0.9);border:1px solid rgba(201,160,32,0.22);border-radius:12px;padding:14px 16px;border-bottom:3px solid #C9A020;"><div style="font-size:9px;text-transform:uppercase;color:#7A5E0E;font-family:'JetBrains Mono',monospace;margin-bottom:8px;">Durée du crédit</div><div style="font-family:'Fraunces',serif;font-size:26px;font-weight:500;color:#1A1200;">{duree}</div><div style="font-size:11px;color:#7A5E0E;margin-top:2px;">mois · {duree//12} ans</div></div>
     <div style="background:rgba(255,253,244,0.9);border:1px solid rgba(201,160,32,0.22);border-radius:12px;padding:14px 16px;border-bottom:3px solid #1A6B3C;"><div style="font-size:9px;text-transform:uppercase;color:#7A5E0E;font-family:'JetBrains Mono',monospace;margin-bottom:8px;">Mensualité estimée</div><div style="font-family:'Fraunces',serif;font-size:26px;font-weight:500;color:#1A1200;">{mensual:,.0f}</div><div style="font-size:11px;color:#7A5E0E;margin-top:2px;">MAD / mois</div></div>
-    <div style="background:rgba(255,253,244,0.9);border:1px solid rgba(201,160,32,0.22);border-radius:12px;padding:14px 16px;border-bottom:3px solid {'#C0392B' if ted>0.4 else '#C9A020' if ted>0.33 else '#1A6B3C'};"><div style="font-size:9px;text-transform:uppercase;color:#7A5E0E;font-family:'JetBrains Mono',monospace;margin-bottom:8px;">Taux d'endettement</div><div style="font-family:'Fraunces',serif;font-size:26px;font-weight:500;color:{'#C0392B' if ted>0.4 else '#1A1200'};">{ted:.1%}</div><div style="font-size:11px;color:{'#C0392B' if ted>0.4 else '#7A5E0E'};margin-top:2px;">{'⚠ Dépasse le plafond 40%' if ted>0.4 else 'Dans les normes'}</div></div>
+    <div style="background:rgba(255,253,244,0.9);border:1px solid rgba(201,160,32,0.22);border-radius:12px;padding:14px 16px;border-bottom:3px solid {'#C0392B' if ted>0.4 else '#C9A020' if ted>0.33 else '#1A6B3C'};"><div style="font-size:9px;text-transform:uppercase;color:#7A5E0E;font-family:'JetBrains Mono',monospace;margin-bottom:8px;">Taux d'endettement</div><div style="font-family:'Fraunces',serif;font-size:26px;font-weight:500;color:{'#C0392B' if ted>0.4 else '#1A1200'};">{ted:.1%}</div><div style="font-size:11px;color:{'#C0392B' if ted>0.4 else '#7A5E0E'};margin-top:2px;">{' Dépasse le plafond 40%' if ted>0.4 else 'Dans les normes'}</div></div>
   </div>
   <div style="background:rgba(255,253,244,0.9);border:1px solid rgba(201,160,32,0.22);border-radius:14px;padding:20px;margin-bottom:20px;">
     <div style="font-family:'Fraunces',serif;font-size:16px;font-weight:600;color:#1A1200;margin-bottom:16px;display:flex;align-items:center;gap:8px;"><div style="width:6px;height:6px;border-radius:50%;background:#C9A020;flex-shrink:0;"></div>Facteurs décisifs<span style="margin-left:auto;font-family:'JetBrains Mono',monospace;font-size:10px;background:rgba(201,160,32,0.12);color:#7A5E0E;padding:3px 10px;border-radius:999px;">SHAP · TOP 5</span></div>
@@ -742,7 +752,7 @@ def _telecharger_pdf(sc, dossier_id, lang, dl_key="dl_html_btn"):
     sugges  = sc.get('suggestions',[])
     html_bytes = _generate_html_report(sc, client, dec, dossier_id, note, shap_v, raisons, sugges, lang)
     fname = f"ABB_Scoring_{dossier_id}_{datetime.datetime.now().strftime('%Y%m%d_%H%M')}.html"
-    st.download_button(label="📄 PDF", data=html_bytes, file_name=fname,
+    st.download_button(label=" PDF", data=html_bytes, file_name=fname,
                        mime="text/html", key=dl_key, use_container_width=True)
 
 
@@ -801,7 +811,7 @@ def page_resultat(engines: dict):
 <style>
 /* ==== CONTAINER PRINCIPAL ==== */
 div[class*="st-key-banner_btn_row"] {{
-  max-width: 1380px !important;
+  max-width: 860px !important;
   margin: 0 auto 20px !important;
   padding: 0 36px !important;
   box-sizing: border-box !important;
@@ -910,7 +920,7 @@ div[class*="st-key-banner_btn_row"] [data-testid="stDownloadButton"] button:acti
 """, unsafe_allow_html=True)
 
     for a in alertes:
-        st.warning(f"⚠️ {a}")
+        st.warning(f" {a}")
 
     if st.button(t('btn_home'), key='retour_home'):
         st.session_state.page = 'landing'; st.session_state.scoring = None; st.rerun()
@@ -933,7 +943,7 @@ div[class*="st-key-banner_btn_row"] [data-testid="stDownloadButton"] button:acti
                     st.session_state["_form_data"] = dict(_submitted_fd)
                 st.session_state.page = 'eligibilite'; st.rerun()
         with c2:
-            if st.button(f"💬 {t('btn_conseiller')}", key='top_conseiller', use_container_width=True):
+            if st.button(f" {t('btn_conseiller')}", key='top_conseiller', use_container_width=True):
                 st.session_state.chat_open = True
                 st.session_state.chat_lang_picked = True
                 st.session_state.show_lang_picker = False
@@ -954,7 +964,7 @@ div[class*="st-key-banner_btn_row"] [data-testid="stDownloadButton"] button:acti
   background:linear-gradient(135deg,rgba(255,243,196,0.75),rgba(255,248,220,0.45));">
   <div class="card-h">
     <div class="ch-dot"></div>
-    <h2 style="color:#7A5200;">⚡ {t('alerte_label')}</h2>
+    <h2 style="color:#7A5200;"> {t('alerte_label')}</h2>
   </div>
   <p style="font-size:13.5px;color:#5A4000;line-height:1.65;margin:0;">{t('sub_alerte')}</p>
 </div>"""
@@ -977,7 +987,7 @@ div[class*="st-key-banner_btn_row"] [data-testid="stDownloadButton"] button:acti
     if is_refuse:
         st.markdown(f"""
 <div style="background:rgba(192,57,43,0.08);border:1px solid rgba(192,57,43,0.22);border-radius:14px;padding:14px 18px;margin:16px 0 8px;display:flex;align-items:flex-start;gap:12px;">
-  <span style="font-size:18px;flex-shrink:0;">🔒</span>
+  <span style="font-size:18px;flex-shrink:0;"></span>
   <div style="font-size:13px;color:#8B1A1A;line-height:1.6;">{t('upload_disabled_msg')}</div>
 </div>
 <style>
@@ -1061,7 +1071,7 @@ div[class*="st-key-upload_section_wrap"] {{
 </style>""", unsafe_allow_html=True)
 
     # FAB
-    if st.button("✕" if st.session_state.chat_open else "·", key="cb_r_fab"):
+    if st.button("×" if st.session_state.chat_open else "·", key="cb_r_fab"):
         st.session_state.chat_open = not st.session_state.chat_open
         st.rerun()
 
@@ -1069,7 +1079,7 @@ div[class*="st-key-upload_section_wrap"] {{
         _av_r = (
             f'<img src="data:image/png;base64,{_rb64_r}" '
             f'style="width:40px;height:40px;border-radius:50%;object-fit:cover;">'
-            if _rb64_r else '<span style="font-size:22px;">🤖</span>'
+            if _rb64_r else '<span style="font-size:22px;"></span>'
         )
         with st.container(key="cb_r_panel"):
             st.markdown(f"""
@@ -1106,7 +1116,7 @@ div[class*="st-key-upload_section_wrap"] {{
                         disabled=(_lc_r is None),
                     )
                 with _rcb2:
-                    _rsent = st.form_submit_button("➤")
+                    _rsent = st.form_submit_button("")
 
             if _rsent and _rinp and _rinp.strip() and not st.session_state.get("_chat_pending"):
                 st.session_state.chat_lang_picked = True

@@ -18,7 +18,7 @@ def page_auth(engines: dict):
             box-shadow:0 4px 24px rgba(196,154,44,0.10);
             border:1.5px solid #F0E8D4;text-align:center;
             margin-bottom:20px;">
-  <div style="font-size:36px;margin-bottom:12px;">🔑</div>
+  <div style="font-size:36px;margin-bottom:12px;"></div>
   <div style="font-family:'Cormorant Garamond',serif;font-size:24px;
               font-weight:700;color:#1E160A;margin-bottom:6px;">
     {t('id_title')}
@@ -110,7 +110,7 @@ def _identifier(id_raw: str):
         }
         st.session_state.dossier_id = id_clean
         st.session_state.page       = "form_3q"
-        st.success(f"✅ {t('data_ok')} — {id_clean}")
+        st.success(f" {t('data_ok')} — {id_clean}")
         st.rerun()
 
     except Exception as e:

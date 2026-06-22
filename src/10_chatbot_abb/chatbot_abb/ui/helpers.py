@@ -789,17 +789,17 @@ def repondre_chat(msg: str, engines: dict) -> str:
 
     if any(p in msg_lower for p in _urgent_fraud):
         _fraud_reps = {
-            "fr": ("⚠️ Signalez immédiatement au **0800 00 11 00** (gratuit, 24h/7j). "
+            "fr": (" Signalez immédiatement au **0800 00 11 00** (gratuit, 24h/7j). "
                    "Ne cliquez sur aucun lien reçu par SMS ou email. "
                    "Conservez toutes les preuves (SMS, relevés, captures d'écran) — elles sont indispensables pour la plainte. "
                    "Votre compte peut être temporairement gelé pour protection en attendant l'enquête."),
-            "ar": ("⚠️ أبلغ فوراً على **0800 00 11 00** (مجاني، 24/7). "
+            "ar": (" أبلغ فوراً على **0800 00 11 00** (مجاني، 24/7). "
                    "لا تضغط على أي رابط وصلك. "
                    "احتفظ بكل الأدلة (رسائل، كشوف) لتقديم الشكوى."),
-            "en": ("⚠️ Report this immediately to **0800 00 11 00** (free, 24/7). "
+            "en": (" Report this immediately to **0800 00 11 00** (free, 24/7). "
                    "Do not click any links you received. "
                    "Keep all evidence (SMS, statements, screenshots) — essential for the complaint."),
-            "darija": ("⚠️ Bleg daba 3la **0800 00 11 00** (blach, 24/7). "
+            "darija": (" Bleg daba 3la **0800 00 11 00** (blach, 24/7). "
                        "Ma t9der 3la ay lien wsellek. "
                        "Khli 3andek les preuves (SMS, releves) — ghad t7tajhom l-plaint."),
         }
@@ -1113,10 +1113,10 @@ def repondre_chat(msg: str, engines: dict) -> str:
         intent_detecte = get_manager()._detecter_intent(msg)
         if intent_detecte == "greeting":
             greets = {
-                "darija": "Salam! 👋 Kif n9der n3awnek lyoum?",
-                "ar":     "مرحباً! 👋 كيف يمكنني مساعدتك اليوم؟",
-                "fr":     "Bonjour! 👋 Comment puis-je vous aider aujourd'hui?",
-                "en":     "Hello! 👋 How can I help you today?",
+                "darija": "Salam!  Kif n9der n3awnek lyoum?",
+                "ar":     "مرحباً!  كيف يمكنني مساعدتك اليوم؟",
+                "fr":     "Bonjour!  Comment puis-je vous aider aujourd'hui?",
+                "en":     "Hello!  How can I help you today?",
             }
             return greets.get(langue, greets["fr"])
     except Exception:
@@ -2022,7 +2022,7 @@ def repondre_chat(msg: str, engines: dict) -> str:
                             _mens_a  = _r_mont / _dur_max_age
                             _ted_a   = (_mens_a / _r_rev) * 100
                             _age_end = _r_age_cur + _dur_max_age / 12
-                            _ok_a    = "✓" if _ted_a <= 40 else f"⚠ TED {_ted_a:.1f}%"
+                            _ok_a    = "" if _ted_a <= 40 else f" TED {_ted_a:.1f}%"
                             opts_fr.append(
                                 f"**Option 1 — Réduire la durée**\n"
                                 f"→ {_r_mont:,.0f} MAD · {_dur_max_age} mois "
@@ -2060,22 +2060,22 @@ def repondre_chat(msg: str, engines: dict) -> str:
                             opts_fr.append(
                                 f"**Option {_n} — Réduire le montant**\n"
                                 f"→ {_mont_max_b:,.0f} MAD · {_dur_ref} mois\n"
-                                f"Mensualité : {_mens_max_b:,.0f} MAD/mois · TED : 40.0% ✓"
+                                f"Mensualité : {_mens_max_b:,.0f} MAD/mois · TED : 40.0% "
                             )
                             opts_ar.append(
                                 f"**الخيار {_n} — تخفيض المبلغ**\n"
                                 f"← {_mont_max_b:,.0f} درهم · {_dur_ref} شهراً\n"
-                                f"القسط : {_mens_max_b:,.0f} درهم · نسبة : 40.0% ✓"
+                                f"القسط : {_mens_max_b:,.0f} درهم · نسبة : 40.0% "
                             )
                             opts_en.append(
                                 f"**Option {_n} — Reduce the amount**\n"
                                 f"→ {_mont_max_b:,.0f} MAD · {_dur_ref} months\n"
-                                f"Payment: {_mens_max_b:,.0f} MAD/mo · TED: 40.0% ✓"
+                                f"Payment: {_mens_max_b:,.0f} MAD/mo · TED: 40.0% "
                             )
                             opts_drj.append(
                                 f"**Option {_n} — T9les l-mablagh**\n"
                                 f"← {_mont_max_b:,.0f} MAD · {_dur_ref} chhour\n"
-                                f"Qist: {_mens_max_b:,.0f} MAD · Nssba: 40.0% ✓"
+                                f"Qist: {_mens_max_b:,.0f} MAD · Nssba: 40.0% "
                             )
 
                     # Option C : co-emprunteur (si aucune option précédente ne règle tout)
@@ -2087,22 +2087,22 @@ def repondre_chat(msg: str, engines: dict) -> str:
                             opts_fr.append(
                                 f"**Option {_n} — Ajouter un co-emprunteur**\n"
                                 f"→ Revenu supplémentaire nécessaire : {_delta_rev:,.0f} MAD/mois\n"
-                                f"Revenu combiné : {_rev_besoin:,.0f} MAD → TED : 40.0% ✓"
+                                f"Revenu combiné : {_rev_besoin:,.0f} MAD → TED : 40.0% "
                             )
                             opts_ar.append(
                                 f"**الخيار {_n} — إضافة مقترض مشارك**\n"
                                 f"← دخل إضافي مطلوب : {_delta_rev:,.0f} درهم/شهر\n"
-                                f"الدخل المجمع : {_rev_besoin:,.0f} درهم → نسبة : 40.0% ✓"
+                                f"الدخل المجمع : {_rev_besoin:,.0f} درهم → نسبة : 40.0% "
                             )
                             opts_en.append(
                                 f"**Option {_n} — Add a co-borrower**\n"
                                 f"→ Additional income needed: {_delta_rev:,.0f} MAD/month\n"
-                                f"Combined income: {_rev_besoin:,.0f} MAD → TED: 40.0% ✓"
+                                f"Combined income: {_rev_besoin:,.0f} MAD → TED: 40.0% "
                             )
                             opts_drj.append(
                                 f"**Option {_n} — Dir modawin**\n"
                                 f"← Dakhl zayad li khassk: {_delta_rev:,.0f} MAD/chhour\n"
-                                f"Dakhl majmu3: {_rev_besoin:,.0f} MAD → Nssba: 40.0% ✓"
+                                f"Dakhl majmu3: {_rev_besoin:,.0f} MAD → Nssba: 40.0% "
                             )
 
                     if opts_fr:
@@ -2115,24 +2115,24 @@ def repondre_chat(msg: str, engines: dict) -> str:
                             _ted3      = (_mens_max3 / _r_rev) * 100
                             _n3 = len(opts_fr) + 1
                             opts_fr.append(
-                                f"**Option {_n3} — Les deux combinés** ★ Recommandé\n"
+                                f"**Option {_n3} — Les deux combinés**  Recommandé\n"
                                 f"→ {_mont3:,.0f} MAD · {_dur_ref3} mois · "
-                                f"Mensualité : {_mens_max3:,.0f} MAD/mois · TED : {_ted3:.1f}% ✓"
+                                f"Mensualité : {_mens_max3:,.0f} MAD/mois · TED : {_ted3:.1f}% "
                             )
                             opts_ar.append(
-                                f"**الخيار {_n3} — الجمع بين الاثنين** ★ موصى به\n"
+                                f"**الخيار {_n3} — الجمع بين الاثنين**  موصى به\n"
                                 f"← {_mont3:,.0f} درهم · {_dur_ref3} شهراً · "
-                                f"القسط: {_mens_max3:,.0f} درهم · نسبة: {_ted3:.1f}% ✓"
+                                f"القسط: {_mens_max3:,.0f} درهم · نسبة: {_ted3:.1f}% "
                             )
                             opts_en.append(
-                                f"**Option {_n3} — Both combined** ★ Recommended\n"
+                                f"**Option {_n3} — Both combined**  Recommended\n"
                                 f"→ {_mont3:,.0f} MAD · {_dur_ref3} months · "
-                                f"Payment: {_mens_max3:,.0f} MAD/mo · TED: {_ted3:.1f}% ✓"
+                                f"Payment: {_mens_max3:,.0f} MAD/mo · TED: {_ted3:.1f}% "
                             )
                             opts_drj.append(
-                                f"**Option {_n3} — Jouj m3a ba3d** ★ Mansuh\n"
+                                f"**Option {_n3} — Jouj m3a ba3d**  Mansuh\n"
                                 f"← {_mont3:,.0f} MAD · {_dur_ref3} chhour · "
-                                f"Qist: {_mens_max3:,.0f} MAD · Nssba: {_ted3:.1f}% ✓"
+                                f"Qist: {_mens_max3:,.0f} MAD · Nssba: {_ted3:.1f}% "
                             )
 
                         n_opts = len(opts_fr)
@@ -2303,13 +2303,13 @@ def repondre_chat(msg: str, engines: dict) -> str:
                                 sv   = float(v.get("shap_value", 0))
                                 if dire == "RISQUE" or sv < -0.05:
                                     if abs(sv) > 0.15:
-                                        icon = {"fr": "🔴", "ar": "🔴", "en": "🔴", "darija": "🔴"}.get(lang, "🔴")
+                                        icon = {"fr": "", "ar": "", "en": "", "darija": ""}.get(lang, "")
                                     else:
-                                        icon = "🟡"
+                                        icon = ""
                                 elif dire == "PROTECTEUR" or sv > 0.05:
-                                    icon = "🟢"
+                                    icon = ""
                                 else:
-                                    icon = "⚪"
+                                    icon = ""
                                 # Add real value for key features
                                 _ted_v   = float(cli.get("taux_endettement", 0))
                                 _ted_v   = _ted_v if _ted_v > 1 else _ted_v * 100
@@ -2616,17 +2616,17 @@ def repondre_chat(msg: str, engines: dict) -> str:
         ]
         if any(t in msg_lower for t in _yn_triggers):
             _yn_icons = {
-                "ACCORD":       ("✅", "approuvé"),
-                "REFUSE":       ("❌", "refusé"),
-                "REFUSE_ELIG":  ("❌", "refusé"),
-                "ALERTE":       ("⚠️", "en examen"),
+                "ACCORD":       ("", "approuvé"),
+                "REFUSE":       ("", "refusé"),
+                "REFUSE_ELIG":  ("", "refusé"),
+                "ALERTE":       ("", "en examen"),
             }
-            _ic, _lb = _yn_icons.get(dec, ("❓", dec))
+            _ic, _lb = _yn_icons.get(dec, ("", dec))
             reps = {
                 "fr":     f"Votre dossier est {_ic} **{_lb}** (décision actuelle du système de scoring).",
-                "ar":     {"ACCORD": f"ملفك ✅ **مقبول**.", "REFUSE": f"ملفك ❌ **مرفوض**.", "ALERTE": f"ملفك ⚠️ **قيد المراجعة**."}.get(dec, f"الحالة: {dec}"),
-                "darija": {"ACCORD": f"Dossier dyalek ✅ **maqbul**.", "REFUSE": f"Dossier dyalek ❌ **marfud**.", "ALERTE": f"Dossier dyalek ⚠️ **9ayd l-mra9aba**."}.get(dec, dec),
-                "en":     {"ACCORD": f"Your application is ✅ **approved**.", "REFUSE": f"Your application is ❌ **refused**.", "ALERTE": f"Your application is ⚠️ **under review**."}.get(dec, f"Status: {dec}"),
+                "ar":     {"ACCORD": f"ملفك  **مقبول**.", "REFUSE": f"ملفك  **مرفوض**.", "ALERTE": f"ملفك  **قيد المراجعة**."}.get(dec, f"الحالة: {dec}"),
+                "darija": {"ACCORD": f"Dossier dyalek  **maqbul**.", "REFUSE": f"Dossier dyalek  **marfud**.", "ALERTE": f"Dossier dyalek  **9ayd l-mra9aba**."}.get(dec, dec),
+                "en":     {"ACCORD": f"Your application is  **approved**.", "REFUSE": f"Your application is  **refused**.", "ALERTE": f"Your application is  **under review**."}.get(dec, f"Status: {dec}"),
             }
             return reps.get(langue, reps["fr"])
 
@@ -2772,16 +2772,16 @@ def repondre_chat(msg: str, engines: dict) -> str:
         ]
         if any(t in msg_lower for t in _relance_triggers):
             reps = {
-                "fr": ("Cliquez sur le bouton **🔄 Resimulation** — "
+                "fr": ("Cliquez sur le bouton ** Resimulation** — "
                        "changez uniquement le montant et la durée, puis relancez. "
                        "Toutes vos autres données (revenu, âge, situation professionnelle) sont déjà enregistrées, vous n'avez rien à ressaisir."),
-                "ar": ("اضغط على زر **🔄 إعادة المحاكاة** — "
+                "ar": ("اضغط على زر ** إعادة المحاكاة** — "
                        "غيّر فقط المبلغ والمدة ثم أعد التشغيل. "
                        "جميع بياناتك الأخرى (الدخل، السن، الوضعية) محفوظة، لا داعي لإعادة الإدخال."),
-                "en": ("Click the **🔄 Resimulate** button — "
+                "en": ("Click the ** Resimulate** button — "
                        "change only the amount and duration, then relaunch. "
                        "All your other data (income, age, employment) is already saved, nothing to re-enter."),
-                "darija": ("Klick 3la bouton **🔄 Resimulation** — "
+                "darija": ("Klick 3la bouton ** Resimulation** — "
                            "beddel gha l-mablagh w l-mudda, w 3awwed dir start. "
                            "Koll l-ma3lumat okhra dyalek (dakhl, 3omr, wad3iya) msajjlin, "
                            "ma3ndakch t3awd tdkhol walo."),
@@ -2842,7 +2842,7 @@ def repondre_chat(msg: str, engines: dict) -> str:
                 else:
                     _new_ted_val = _sim_ted_pct - _pct_val
                 _new_mens_ted = (_new_ted_val / 100) * _sim_rev
-                _ok_str_ted   = "✓ sous la limite de 40%" if _new_ted_val <= 40 else f"⚠ au-dessus de 40% — révision nécessaire"
+                _ok_str_ted   = " sous la limite de 40%" if _new_ted_val <= 40 else f" au-dessus de 40% — révision nécessaire"
                 if _is_target:
                     _context_str = f"passe à {_pct_val:.0f}%"
                 elif _is_hausse:
@@ -2894,7 +2894,7 @@ def repondre_chat(msg: str, engines: dict) -> str:
                 if _new_mont > 0:
                     _new_mens  = _new_mont / _sim_dur
                     _new_ted   = (_new_mens / _sim_rev) * 100
-                    _ok_str    = "✓ sous la limite" if _new_ted <= 40 else "⚠ encore au-dessus"
+                    _ok_str    = " sous la limite" if _new_ted <= 40 else " encore au-dessus"
                     reps = {
                         "fr": (f"Si vous réduisez de **{_delta:,.0f} MAD**, "
                                f"le nouveau montant serait **{_new_mont:,.0f} MAD** "
@@ -2936,7 +2936,7 @@ def repondre_chat(msg: str, engines: dict) -> str:
                 _cur_mens  = _sim_mont / _sim_dur
                 _new_ted   = (_cur_mens / _new_rev) * 100
                 _new_max   = _new_rev * 0.40 * _sim_dur
-                _ok_str    = "✓ sous la limite de 40%" if _new_ted <= 40 else f"⚠ encore à {_new_ted:.1f}%"
+                _ok_str    = " sous la limite de 40%" if _new_ted <= 40 else f" encore à {_new_ted:.1f}%"
                 reps = {
                     "fr": (f"Avec un salaire de **{_new_rev:,.0f} MAD/mois**, "
                            f"votre taux d'endettement serait **{_new_ted:.1f}%** ({_ok_str}). "
@@ -3173,16 +3173,16 @@ def repondre_chat(msg: str, engines: dict) -> str:
             reps = {
                 "fr": (f"Votre taux de charge de **{_charge_pct:.1f}%** représente la part de votre revenu qui reste APRÈS remboursements. "
                        f"Autrement dit, votre taux d'endettement (TED) est de {_ted_pct_val:.1f}%. "
-                       f"{'⚠ Ce TED dépasse la limite de 40%.' if _ted_pct_val > 40 else '✓ Ce TED est dans les normes (≤ 40%).'}"),
+                       f"{' Ce TED dépasse la limite de 40%.' if _ted_pct_val > 40 else ' Ce TED est dans les normes (≤ 40%).'}"),
                 "ar": (f"نسبة التحمل **{_charge_pct:.1f}%** هي الجزء المتبقي من دخلك بعد السداد. "
                        f"أي أن نسبة مديونيتك (TED) هي {_ted_pct_val:.1f}%. "
-                       f"{'⚠ هذا يتجاوز 40%.' if _ted_pct_val > 40 else '✓ هذا ضمن الحدود المقبولة.'}"),
+                       f"{' هذا يتجاوز 40%.' if _ted_pct_val > 40 else ' هذا ضمن الحدود المقبولة.'}"),
                 "en": (f"Your burden rate of **{_charge_pct:.1f}%** is the share of your income remaining AFTER repayments. "
                        f"In other words, your debt ratio (TED) is {_ted_pct_val:.1f}%. "
-                       f"{'⚠ This TED exceeds the 40% cap.' if _ted_pct_val > 40 else '✓ This TED is within the allowed range.'}"),
+                       f"{' This TED exceeds the 40% cap.' if _ted_pct_val > 40 else ' This TED is within the allowed range.'}"),
                 "darija": (f"Nssba l-7mil **{_charge_pct:.1f}%** ka3ni had l-juz3 li kayb9a m3ak b3d l-adat. "
                            f"Ya3ni TED dyalek hwa {_ted_pct_val:.1f}%. "
-                           f"{'⚠ Katfut 40%.' if _ted_pct_val > 40 else '✓ F l-7doud l-maqbula.'}"),
+                           f"{' Katfut 40%.' if _ted_pct_val > 40 else ' F l-7doud l-maqbula.'}"),
             }
             return reps.get(langue, reps["fr"])
 
@@ -3238,18 +3238,18 @@ def repondre_chat(msg: str, engines: dict) -> str:
                     _ps_curr_ted  = (_ps_curr_mens / _ps_rev) * 100 if _ps_curr_mens > 0 else 0
 
                     _ps_ted_chg   = _ps_curr_ted - _ps_new_ted  # positive = improvement
-                    _ps_verdict_fr = ("✓ votre dossier respecterait les critères" if (_ps_ok and _ps_age_ok)
-                                      else ("⚠ le TED est encore au-dessus de 40%"  if not _ps_ok else
-                                            f"⚠ votre âge à l'échéance serait de {_ps_age_end:.0f} ans (limite : 60 ans)"))
-                    _ps_verdict_ar = ("✓ ملفك سيستوفي المعايير" if (_ps_ok and _ps_age_ok)
-                                      else ("⚠ نسبة المديونية لا تزال فوق 40%" if not _ps_ok else
-                                            f"⚠ عمرك عند الانتهاء سيكون {_ps_age_end:.0f} سنة (الحد: 60)"))
-                    _ps_verdict_en = ("✓ your file would meet the criteria" if (_ps_ok and _ps_age_ok)
-                                      else ("⚠ TED still above 40%" if not _ps_ok else
-                                            f"⚠ age at maturity would be {_ps_age_end:.0f} yrs (limit: 60)"))
-                    _ps_verdict_drj = ("✓ dossier dyalek ghadi ywfa b-lma3ayir" if (_ps_ok and _ps_age_ok)
-                                       else ("⚠ nssba d-dyun mazal fot 40%" if not _ps_ok else
-                                             f"⚠ 3omrek f nihayt {_ps_age_end:.0f} 3am (l-7add: 60)"))
+                    _ps_verdict_fr = (" votre dossier respecterait les critères" if (_ps_ok and _ps_age_ok)
+                                      else (" le TED est encore au-dessus de 40%"  if not _ps_ok else
+                                            f" votre âge à l'échéance serait de {_ps_age_end:.0f} ans (limite : 60 ans)"))
+                    _ps_verdict_ar = (" ملفك سيستوفي المعايير" if (_ps_ok and _ps_age_ok)
+                                      else (" نسبة المديونية لا تزال فوق 40%" if not _ps_ok else
+                                            f" عمرك عند الانتهاء سيكون {_ps_age_end:.0f} سنة (الحد: 60)"))
+                    _ps_verdict_en = (" your file would meet the criteria" if (_ps_ok and _ps_age_ok)
+                                      else (" TED still above 40%" if not _ps_ok else
+                                            f" age at maturity would be {_ps_age_end:.0f} yrs (limit: 60)"))
+                    _ps_verdict_drj = (" dossier dyalek ghadi ywfa b-lma3ayir" if (_ps_ok and _ps_age_ok)
+                                       else (" nssba d-dyun mazal fot 40%" if not _ps_ok else
+                                             f" 3omrek f nihayt {_ps_age_end:.0f} 3am (l-7add: 60)"))
 
                     _ps_improve_fr  = (f"Cela améliore votre TED de {_ps_ted_chg:.1f}% "
                                        f"(de {_ps_curr_ted:.1f}% à {_ps_new_ted:.1f}%).") if _ps_ted_chg > 0.5 else ""
@@ -3319,19 +3319,19 @@ def repondre_chat(msg: str, engines: dict) -> str:
                     reps = {
                         "fr": (f"Simulation : **{_esim_mont:,.0f} MAD** sur **{_esim_dur} mois**, revenu **{_esim_rev:,.0f} MAD/mois** :\n"
                                f"• Mensualité : **{_esim_mens:,.0f} MAD**\n"
-                               f"• Taux d'endettement : **{_esim_ted:.1f}%** {'✓ sous la limite de 40%' if _esim_ok else '⚠ dépasse la limite de 40%'}\n"
+                               f"• Taux d'endettement : **{_esim_ted:.1f}%** {' sous la limite de 40%' if _esim_ok else ' dépasse la limite de 40%'}\n"
                                + (f"• Montant max autorisé sur {_esim_dur} mois : **{_esim_max:,.0f} MAD**" if not _esim_ok else "• Dossier viable — souhaitez-vous explorer une autre durée ?")),
                         "ar": (f"محاكاة : **{_esim_mont:,.0f} درهم** على **{_esim_dur} شهراً**، دخل **{_esim_rev:,.0f} درهم/شهر** :\n"
                                f"• القسط : **{_esim_mens:,.0f} درهم**\n"
-                               f"• نسبة المديونية : **{_esim_ted:.1f}%** {'✓ تحت 40%' if _esim_ok else '⚠ يتجاوز 40%'}\n"
+                               f"• نسبة المديونية : **{_esim_ted:.1f}%** {' تحت 40%' if _esim_ok else ' يتجاوز 40%'}\n"
                                + (f"• الحد الأقصى المسموح : **{_esim_max:,.0f} درهم**" if not _esim_ok else "• الملف قابل — هل تريد مدة أخرى؟")),
                         "en": (f"Simulation: **{_esim_mont:,.0f} MAD** over **{_esim_dur} months**, income **{_esim_rev:,.0f} MAD/month**:\n"
                                f"• Monthly payment: **{_esim_mens:,.0f} MAD**\n"
-                               f"• Debt ratio: **{_esim_ted:.1f}%** {'✓ under 40% limit' if _esim_ok else '⚠ over 40% limit'}\n"
+                               f"• Debt ratio: **{_esim_ted:.1f}%** {' under 40% limit' if _esim_ok else ' over 40% limit'}\n"
                                + (f"• Maximum allowed over {_esim_dur} months: **{_esim_max:,.0f} MAD**" if not _esim_ok else "• Application viable — want to test a different term?")),
                         "darija": (f"Simulation : **{_esim_mont:,.0f} MAD** 3la **{_esim_dur} chhour**, dakhl **{_esim_rev:,.0f} MAD** :\n"
                                    f"• Qist : **{_esim_mens:,.0f} MAD**\n"
-                                   f"• Nssba d-dyun : **{_esim_ted:.1f}%** {'✓ ta7t 40%' if _esim_ok else '⚠ katfut 40%'}\n"
+                                   f"• Nssba d-dyun : **{_esim_ted:.1f}%** {' ta7t 40%' if _esim_ok else ' katfut 40%'}\n"
                                    + (f"• Mablagh max : **{_esim_max:,.0f} MAD**" if not _esim_ok else "• Dossier maqbul — bghiti t9der mudda okhra?")),
                     }
                     return reps.get(langue, reps["fr"])
@@ -3367,7 +3367,7 @@ def repondre_chat(msg: str, engines: dict) -> str:
                             f"**{_mont_faisable:,.0f} MAD** sur {_dur_cur} mois "
                             f"(mensualité : {_mens_max_possible:,.0f} MAD — limite 40%).\n\n"
                             f"Je vous recommande de **ressimuler avec ce montant** pour vérifier si votre dossier devient éligible. "
-                            f"Cliquez sur le bouton **🔄 Resimulation** et saisissez **{_mont_faisable:,.0f} MAD**."
+                            f"Cliquez sur le bouton ** Resimulation** et saisissez **{_mont_faisable:,.0f} MAD**."
                         ),
                         "ar": (
                             f"بناءً على ملفك (دخل **{_rev_sim:,.0f} درهم/شهر**، "
@@ -3376,7 +3376,7 @@ def repondre_chat(msg: str, engines: dict) -> str:
                             f"**{_mont_faisable:,.0f} درهم** على {_dur_cur} شهراً "
                             f"(القسط : {_mens_max_possible:,.0f} درهم — حد 40%).\n\n"
                             f"أنصحك بـ**إعادة المحاكاة بهذا المبلغ** للتحقق من الأهلية. "
-                            f"انقر على زر **🔄 إعادة المحاكاة** وأدخل **{_mont_faisable:,.0f} درهم**."
+                            f"انقر على زر ** إعادة المحاكاة** وأدخل **{_mont_faisable:,.0f} درهم**."
                         ),
                         "en": (
                             f"Based on your file (income **{_rev_sim:,.0f} MAD/month**, "
@@ -3385,7 +3385,7 @@ def repondre_chat(msg: str, engines: dict) -> str:
                             f"**{_mont_faisable:,.0f} MAD** over {_dur_cur} months "
                             f"(monthly payment: {_mens_max_possible:,.0f} MAD — 40% cap).\n\n"
                             f"I recommend **resimulating with this amount** to check eligibility. "
-                            f"Click the **🔄 Resimulate** button and enter **{_mont_faisable:,.0f} MAD**."
+                            f"Click the ** Resimulate** button and enter **{_mont_faisable:,.0f} MAD**."
                         ),
                         "darija": (
                             f"7sab dossier dyalek (dakhl **{_rev_sim:,.0f} MAD/chhour**, "
@@ -3394,7 +3394,7 @@ def repondre_chat(msg: str, engines: dict) -> str:
                             f"**{_mont_faisable:,.0f} MAD** 3la {_dur_cur} chhour "
                             f"(qist: {_mens_max_possible:,.0f} MAD — 7add 40%).\n\n"
                             f"Knnsa7ak **t3awd simulation b had l-mablagh** bach tchouf wash dossier dyalek ghadi y9bel. "
-                            f"Klick 3la bouton **🔄 Resimulation** w dkhol **{_mont_faisable:,.0f} MAD**."
+                            f"Klick 3la bouton ** Resimulation** w dkhol **{_mont_faisable:,.0f} MAD**."
                         ),
                     }
                     return reps.get(langue, reps["fr"])
@@ -4441,7 +4441,7 @@ def repondre_chat(msg: str, engines: dict) -> str:
         _no_dossier_ctx = ""
         if not sc:
             _no_dossier_ctx = (
-                "⚠️ AUCUN DOSSIER CLIENT N'EST CHARGÉ EN SESSION.\n"
+                " AUCUN DOSSIER CLIENT N'EST CHARGÉ EN SESSION.\n"
                 "RÈGLE ABSOLUE : NE PAS inventer de statut (REFUSÉ, ALERTE, ACCORD, REFUS), "
                 "NE PAS inventer de chiffres (TED, revenu, mensualité, note, score). "
                 "Si le client parle de son dossier personnel, réponds uniquement : "

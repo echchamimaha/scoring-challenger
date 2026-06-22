@@ -566,21 +566,21 @@ def page_landing(engines: dict):
     # ── CARDS ─────────────────────────────────────────────────────────
     ct = _CREDIT_TYPES.get(lang, _CREDIT_TYPES["FR"])
     _T = {
-        "FR": {"nbm":"✦ NOUVEAU CLIENT","ebm":"✦ CLIENT EXISTANT",
+        "FR": {"nbm":" NOUVEAU CLIENT","ebm":" CLIENT EXISTANT",
                "nh2":"Nouveau client","eh2":"Déjà client",
                "nd":"Simulez votre crédit et découvrez votre éligibilité en quelques secondes.",
                "ed":"Accédez à votre espace personnel avec votre numéro client ABB.",
                "nfl":"TYPE DE CRÉDIT","efl":"NUMÉRO CLIENT ABB",
                "eph":"Ex : 396899","nbt":"Commencer la simulation →",
                "ebt":"Accéder à mon espace →","ee":"Saisissez votre numéro client."},
-        "AR": {"nbm":"✦ عميل جديد","ebm":"✦ عميل حالي",
+        "AR": {"nbm":" عميل جديد","ebm":" عميل حالي",
                "nh2":"عميل جديد","eh2":"عميل حالي",
                "nd":"احسب قرضك واكتشف أهليتك في ثوانٍ.",
                "ed":"ادخل إلى فضائك الشخصي برقم عميلك في ABB.",
                "nfl":"نوع القرض","efl":"رقم عميل ABB",
                "eph":"مثال : 396899","nbt":"بدء المحاكاة →",
                "ebt":"الدخول إلى فضائي →","ee":"أدخل رقم عميلك."},
-        "EN": {"nbm":"✦ NEW CLIENT","ebm":"✦ EXISTING CLIENT",
+        "EN": {"nbm":" NEW CLIENT","ebm":" EXISTING CLIENT",
                "nh2":"New client","eh2":"Already a client",
                "nd":"Simulate your credit and discover your eligibility in seconds.",
                "ed":"Access your personal space with your ABB client number.",
@@ -750,7 +750,7 @@ def page_landing(engines: dict):
 </style>""", unsafe_allow_html=True)
 
     # FAB
-    if st.button("✕" if st.session_state.chat_open else "·", key="cb_l_fab"):
+    if st.button("×" if st.session_state.chat_open else "·", key="cb_l_fab"):
         st.session_state.chat_open = not st.session_state.chat_open
         st.rerun()
 
@@ -758,7 +758,7 @@ def page_landing(engines: dict):
         _av_l = (
             f'<img src="data:image/png;base64,{_rb64_l}" '
             f'style="width:40px;height:40px;border-radius:50%;object-fit:cover;">'
-            if _rb64_l else '<span style="font-size:22px;">🤖</span>'
+            if _rb64_l else '<span style="font-size:22px;"></span>'
         )
         with st.container(key="cb_l_panel"):
             st.markdown(f"""
@@ -795,7 +795,7 @@ def page_landing(engines: dict):
                         disabled=(_lc_l is None),
                     )
                 with _lcb2:
-                    _lsent = st.form_submit_button("➤")
+                    _lsent = st.form_submit_button("")
 
             if _lsent and _linp and _linp.strip() and not st.session_state.get("_chat_pending"):
                 st.session_state.chat_lang_picked = True
