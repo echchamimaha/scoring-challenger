@@ -490,19 +490,6 @@ div[class*="st-key-abb_fab_btn"] button{animation:fabPulse 2.8s ease-in-out infi
 def page_landing(engines: dict):
     init_lang()
 
-    # Boutons cachés cliqués par JS — sans navigation HTML
-    for _lc in ("FR", "AR", "EN"):
-        if st.button(_lc, key=f"lp_lang_{_lc.lower()}"):
-            st.session_state.lang = _lc
-            sync_langue()
-            st.rerun()
-    st.markdown(
-        '<style>div[class*="st-key-lp_lang_"]{position:fixed!important;'
-        'left:-9999px!important;top:0!important;opacity:0!important;'
-        'pointer-events:auto!important;}</style>',
-        unsafe_allow_html=True
-    )
-
     sync_langue()
 
     lang     = st.session_state.get("lang", "FR")
@@ -536,29 +523,39 @@ def page_landing(engines: dict):
   </div>
 </div>""", unsafe_allow_html=True)
 
-    # ── SÉLECTEUR LANGUE — onclick boutons cachés, sans navigation ───
-    _pills = ''
-    for _lc, _flag in _LANGS:
-        if lang == _lc:
-            _pills += f'<span class="lb-active">{_flag}</span>'
-        else:
-            _lkey = _lc.lower()
-            _pills += (
-                f'<a class="lb-btn" onclick="(function(){{'
-                f'var b=document.querySelector(\'[class*=&quot;st-key-lp_lang_{_lkey}&quot;] button\');'
-                f'if(!b){{var all=document.querySelectorAll(\'button\');'
-                f'for(var i=0;i<all.length;i++){{if(all[i].innerText.trim()===\'{_lc}\'){{b=all[i];break;}}}}}}'
-                f'if(b)b.dispatchEvent(new MouseEvent(\'click\',{{bubbles:true,cancelable:true,view:window}}));'
-                f'}})()">{_flag}</a>'
-            )
-    st.markdown(
-        f'<div style="position:fixed;top:72px;right:24px;z-index:9999;'
-        f'display:flex;align-items:center;gap:4px;'
-        f'background:rgba(251,246,233,.97);border-radius:24px;'
-        f'padding:5px 10px;border:1px solid rgba(212,185,122,.35);'
-        f'box-shadow:0 2px 10px rgba(196,154,44,.12);">{_pills}</div>',
-        unsafe_allow_html=True,
-    )
+    # ── SÉLECTEUR LANGUE — vrais boutons Streamlit stylés comme pills ───
+    st.markdown("""<style>
+div[class*="st-key-lp_langbar"] [data-testid="stHorizontalBlock"]{
+  position:fixed!important;top:72px!important;right:24px!important;
+  z-index:9999!important;width:max-content!important;gap:4px!important;
+  background:rgba(251,246,233,.97)!important;border-radius:24px!important;
+  padding:5px 10px!important;border:1px solid rgba(212,185,122,.35)!important;
+  box-shadow:0 2px 10px rgba(196,154,44,.12)!important;align-items:center!important;
+}
+div[class*="st-key-lp_langbar"] [data-testid="stColumn"]{flex:0 0 auto!important;width:auto!important;}
+div[class*="st-key-lp_lang_"] button{
+  padding:4px 8px!important;font-size:13px!important;font-weight:500!important;
+  color:#7A6035!important;background:transparent!important;border:none!important;
+  box-shadow:none!important;border-radius:999px!important;cursor:pointer!important;
+  font-family:'Inter',sans-serif!important;white-space:nowrap!important;
+  letter-spacing:.02em!important;min-width:0!important;
+}
+div[class*="st-key-lp_lang_"] button:hover{color:#C49A2C!important;background:transparent!important;box-shadow:none!important;}
+div[class*="st-key-lp_lang_"] button[data-testid="stBaseButton-primary"]{
+  background:#C49A2C!important;color:#fff!important;font-weight:600!important;
+  border-radius:20px!important;box-shadow:0 2px 8px rgba(196,154,44,.35)!important;
+  padding:4px 14px!important;
+}
+</style>""", unsafe_allow_html=True)
+    with st.container(key="lp_langbar"):
+        _c = st.columns(len(_LANGS))
+        for i, (_lc, _flag) in enumerate(_LANGS):
+            with _c[i]:
+                if st.button(_flag, key=f"lp_lang_{_lc.lower()}",
+                             type="primary" if lang == _lc else "secondary"):
+                    st.session_state.lang = _lc
+                    sync_langue()
+                    st.rerun()
 
     # ── HERO ──────────────────────────────────────────────────────────
     h1  = _HERO_H1.get(lang, _HERO_H1["FR"])
