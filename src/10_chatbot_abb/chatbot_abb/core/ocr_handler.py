@@ -4,7 +4,7 @@ Gestion upload fichiers client + OCR sur CIN/documents
 Sauvegarde dans shared/uploads/{dossier_id}/
 """
 
-import os, json
+import os, json, re
 from datetime import datetime
 import pytesseract
 
@@ -26,15 +26,36 @@ def _uploads_dir(dossier_id: str) -> str:
     return path
 
 
-def sauvegarder_fichier(dossier_id: str, nom_fichier: str,
-                        contenu_bytes: bytes, type_doc: str = 'autre') -> str:
-    dossier   = _uploads_dir(dossier_id)
+def sauvegarder_fichier(
+    dossier_id: str,
+    nom_fichier: str,
+    contenu_bytes: bytes,
+    type_doc: str = 'autre'
+) -> str:
+
+    dossier = _uploads_dir(dossier_id)
+
     timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
-    nom_safe  = f"{timestamp}_{type_doc}_{nom_fichier}"
-    chemin    = os.path.join(dossier, nom_safe)
+
+    nom_safe = f"{timestamp}_{type_doc}_{nom_fichier}"
+
+    chemin = os.path.join(dossier, nom_safe)
+
     with open(chemin, 'wb') as f:
         f.write(contenu_bytes)
-    _maj_manifest(dossier_id, nom_safe, type_doc, len(contenu_bytes))
+
+    # OCR immédiat
+    ocr_data = extraire_texte_ocr(chemin)
+
+    _maj_manifest(
+        dossier_id,
+        nom_safe,
+        type_doc,
+        len(contenu_bytes),
+        ocr_data.get("texte", ""),
+        ocr_data.get("confiance", 0)
+    )
+
     return chemin
 
 
@@ -102,19 +123,71 @@ def extraire_texte_ocr(chemin_fichier: str) -> dict:
     return result
 
 
+# ══════════════════════════════════════════════════════════════════════
+#  DÉTECTION DU TYPE DE DOCUMENT — par score, pas par 1er match
+# ══════════════════════════════════════════════════════════════════════
+# FIX (bug complétude bloquée à 25%) :
+# L'ancienne version faisait `'cin' in texte.lower()` → simple sous-chaîne,
+# sans limite de mot. Si l'OCR lit mal un nom de client (ex: "Mouncif" lu
+# "Mouncin" — confusion F/N fréquente en OCR), le mot contient littéralement
+# "cin" et un relevé de compte se faisait classer CIN avant même de regarder
+# "RELEVÉ DE COMPTE" écrit en toutes lettres dans le document.
+# → On utilise désormais des regex à limites de mot (\b...\b) + un système
+#   de score : chaque catégorie cumule des points selon des motifs plus ou
+#   moins spécifiques, et on retient la catégorie au score le plus élevé
+#   (les phrases longues et spécifiques pèsent plus que les mots courts).
+_PATTERNS_TYPE_DOC = [
+    ("CIN", [
+        (r"carte\s+nationale\s+d'?identit[ée]", 4),
+        (r"\bcni\b",        3),
+        (r"\bcin\b",        2),
+        (r"identit[ée]",    1),
+        (r"هوية",           3),
+        (r"بطاقة",          2),
+    ]),
+    ("Bulletin de salaire", [
+        (r"bulletin\s+de\s+(paie|salaire)", 4),
+        (r"net\s+imposable",                3),
+        (r"net\s+[àa]\s+payer",             2),
+        (r"\bsalaire\b",                    1),
+        (r"\bpaie\b",                       1),
+        (r"راتب",                           2),
+    ]),
+    ("Relevé de compte", [
+        (r"relev[ée]\s+de\s+compte",  4),
+        (r"extrait\s+de\s+compte",    4),
+        (r"solde\s+actuel",           2),
+        (r"retrait\s+gab",            2),
+        (r"\bvirement\b",             1),
+        (r"\bcompte\b",               1),
+        (r"\bsolde\b",                1),
+        (r"كشف\s+الحساب",             3),
+        (r"رصيد",                     1),
+    ]),
+    ("Attestation de travail", [
+        (r"attestation\s+de\s+travail", 4),
+        (r"\battestation\b",            2),
+        (r"\bemployeur\b",              1),
+        (r"شهادة",                      2),
+    ]),
+    ("Document immobilier", [
+        (r"compromis\s+de\s+vente", 3),
+        (r"titre\s+foncier",        3),
+        (r"عقد",                    2),
+    ]),
+]
+
+
 def _detecter_type_doc(texte: str) -> str:
     t = texte.lower()
-    if any(k in t for k in ['carte nationale', 'cin', 'identité', 'هوية', 'بطاقة']):
-        return 'CIN'
-    if any(k in t for k in ['bulletin', 'salaire', 'net imposable', 'paie', 'راتب']):
-        return 'Bulletin de salaire'
-    if any(k in t for k in ['relevé', 'compte', 'solde', 'كشف الحساب', 'رصيد']):
-        return 'Relevé de compte'
-    if any(k in t for k in ['attestation', 'travail', 'employeur', 'شهادة']):
-        return 'Attestation de travail'
-    if any(k in t for k in ['compromis', 'vente', 'titre foncier', 'عقد']):
-        return 'Document immobilier'
-    return 'Document'
+    scores = {}
+    for type_doc, motifs in _PATTERNS_TYPE_DOC:
+        score = sum(poids for regex, poids in motifs if re.search(regex, t))
+        if score > 0:
+            scores[type_doc] = score
+    if not scores:
+        return 'Document'
+    return max(scores, key=scores.get)
 
 
 def _lire_manifest(dossier_id: str) -> dict:
@@ -145,7 +218,6 @@ def _maj_manifest(dossier_id: str, nom_fichier: str,
 
 def extraire_champs_metier(texte: str, type_doc: str,
                             revenu_declare: float = 0) -> dict:
-    import re
     champs       = {}
     incoherences = []
 

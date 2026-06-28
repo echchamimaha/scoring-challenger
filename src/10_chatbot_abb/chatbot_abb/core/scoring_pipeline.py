@@ -241,7 +241,9 @@ def verifier_eligibilite(client):
     if client.get('flag_no_job',0)==1:
         raisons.append("R4 — Sans emploi stable")
     if anc<1 and client.get('flag_no_job',0)==0:
-        raisons.append(f"R5 — Ancienneté emploi {anc:.1f} an < 1 an minimum")
+        mois_anc = round(anc * 12)
+        anc_lbl = f"{mois_anc} mois" if anc < 2 else f"{anc:.0f} ans"
+        raisons.append(f"R5 — Ancienneté emploi {anc_lbl} < 1 an minimum")
     return len(raisons)==0, raisons
 
 # ══════════════════════════════════════════════════════════════════

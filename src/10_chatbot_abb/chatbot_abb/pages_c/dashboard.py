@@ -23,15 +23,15 @@ def _badge(dec: str) -> str:
 
 def _sla(ts: str, traite: bool) -> str:
     if traite:
-        return f'<span style="color:#15803D;">{icon("check")}Traité</span>'
+        return f'<span style="color:#1A6B3C;">{icon("check")}Traité</span>'
     try:
         dt = datetime.strptime(ts, "%Y-%m-%d %H:%M:%S")
         h  = int((datetime.now() - dt).total_seconds() // 3600)
-        if h < 1:    return '<span style="color:#15803D;font-weight:600;">&lt; 1h</span>'
+        if h < 1:    return '<span style="color:#1A6B3C;font-weight:600;">&lt; 1h</span>'
         elif h < 24: return f'<span style="color:#B45309;font-weight:600;">{h}h</span>'
         else:
             j = h // 24
-            return f'<span style="color:#B91C1C;font-weight:700;">{j}j</span>'
+            return f'<span style="color:#C0392B;font-weight:700;">{j}j</span>'
     except Exception:
         return "—"
 
@@ -48,9 +48,9 @@ def _tab_bi(dossiers: list):
     with c1:
         comptage = Counter(d.get("decision", "?") for d in dossiers)
         labels, values = list(comptage.keys()), list(comptage.values())
-        cmap = {"ACCORD": "#15803D", "ALERTE": "#B45309",
-                "REFUSE": "#B91C1C", "REFUSE_ELIG": "#7C2D2D"}
-        colors = [cmap.get(l, "#8893A6") for l in labels]
+        cmap = {"ACCORD": "#1A6B3C", "ALERTE": "#B45309",
+                "REFUSE": "#C0392B", "REFUSE_ELIG": "#7A2E1F"}
+        colors = [cmap.get(l, "#9C8245") for l in labels]
         fig1 = go.Figure(go.Pie(
             labels=labels, values=values, marker_colors=colors,
             hole=0.55, textinfo="label+percent",
@@ -59,7 +59,7 @@ def _tab_bi(dossiers: list):
         fig1.update_layout(
             title=dict(text="Répartition des décisions", font=dict(size=14, family="Inter")),
             height=280, margin=dict(t=45, b=10, l=10, r=10),
-            showlegend=False, paper_bgcolor="white",
+            showlegend=False, paper_bgcolor="#FFFDF6",
         )
         st.plotly_chart(fig1, use_container_width=True)
 
@@ -67,15 +67,15 @@ def _tab_bi(dossiers: list):
         types = Counter(d.get("type_credit", "?") for d in dossiers)
         fig2 = go.Figure(go.Bar(
             x=list(types.keys()), y=list(types.values()),
-            marker_color="#2563EB",
+            marker_color="#C9A020",
             text=list(types.values()), textposition="outside",
         ))
         fig2.update_layout(
             title=dict(text="Dossiers par type de crédit", font=dict(size=14, family="Inter")),
             height=280, margin=dict(t=45, b=30, l=10, r=10),
-            paper_bgcolor="white", plot_bgcolor="white",
+            paper_bgcolor="#FFFDF6", plot_bgcolor="#FFFDF6",
             xaxis=dict(showgrid=False),
-            yaxis=dict(showgrid=True, gridcolor="#F0F0F0"),
+            yaxis=dict(showgrid=True, gridcolor="#EDE6D3"),
             font=dict(family="Inter", size=12),
         )
         st.plotly_chart(fig2, use_container_width=True)
@@ -83,15 +83,15 @@ def _tab_bi(dossiers: list):
     with c3:
         probas = [d.get("proba_ml", 0) * 100 for d in dossiers if d.get("proba_ml", 0) > 0]
         if probas:
-            fig3 = go.Figure(go.Histogram(x=probas, nbinsx=10, marker_color="#3B82F6", opacity=0.85))
-            fig3.add_vline(x=56, line_dash="dash", line_color="#B91C1C",
-                           annotation_text="Seuil 56%", annotation_font_color="#B91C1C")
+            fig3 = go.Figure(go.Histogram(x=probas, nbinsx=10, marker_color="#E8C94A", opacity=0.85))
+            fig3.add_vline(x=56, line_dash="dash", line_color="#C0392B",
+                           annotation_text="Seuil 56%", annotation_font_color="#C0392B")
             fig3.update_layout(
                 title=dict(text="Distribution probabilité défaut", font=dict(size=14, family="Inter")),
                 height=280, margin=dict(t=45, b=40, l=10, r=10),
-                paper_bgcolor="white", plot_bgcolor="white",
-                xaxis=dict(title="PD (%)", gridcolor="#F0F0F0"),
-                yaxis=dict(title="Dossiers", gridcolor="#F0F0F0"),
+                paper_bgcolor="#FFFDF6", plot_bgcolor="#FFFDF6",
+                xaxis=dict(title="PD (%)", gridcolor="#EDE6D3"),
+                yaxis=dict(title="Dossiers", gridcolor="#EDE6D3"),
                 font=dict(family="Inter", size=12),
             )
             st.plotly_chart(fig3, use_container_width=True)
@@ -111,16 +111,16 @@ def _tab_bi(dossiers: list):
             types_list = list(ted_by_type.keys())
             moy_list   = [sum(v) / len(v) for v in ted_by_type.values()]
             fig4 = go.Figure(go.Bar(
-                x=types_list, y=moy_list, marker_color="#2563EB",
+                x=types_list, y=moy_list, marker_color="#C9A020",
                 text=[f"{v:.1f}%" for v in moy_list], textposition="outside",
             ))
-            fig4.add_hline(y=40, line_dash="dash", line_color="#B91C1C",
+            fig4.add_hline(y=40, line_dash="dash", line_color="#C0392B",
                            annotation_text="Limite BAM 40%")
             fig4.update_layout(
                 title=dict(text="Taux d'endettement moyen", font=dict(size=14, family="Inter")),
                 height=300, margin=dict(t=45, b=30, l=10, r=10),
-                paper_bgcolor="white", plot_bgcolor="white",
-                yaxis=dict(title="TED moyen (%)", gridcolor="#F0F0F0"),
+                paper_bgcolor="#FFFDF6", plot_bgcolor="#FFFDF6",
+                yaxis=dict(title="TED moyen (%)", gridcolor="#EDE6D3"),
                 font=dict(family="Inter", size=12),
             )
             st.plotly_chart(fig4, use_container_width=True)
@@ -137,13 +137,13 @@ def _tab_bi(dossiers: list):
 
         fig5 = go.Figure()
         fig5.add_trace(go.Bar(name="Traités", x=["Statut"], y=[n_traite],
-                              marker_color="#15803D", text=[n_traite], textposition="inside"))
+                              marker_color="#1A6B3C", text=[n_traite], textposition="inside"))
         fig5.add_trace(go.Bar(name="Non traités", x=["Statut"], y=[n_non],
-                              marker_color="#CBD5E1", text=[n_non], textposition="inside"))
+                              marker_color="#D8CBA0", text=[n_non], textposition="inside"))
         fig5.update_layout(
             title=dict(text=f"Traitement — {overrides} override(s) IA", font=dict(size=14, family="Inter")),
             barmode="stack", height=300, margin=dict(t=45, b=30, l=10, r=10),
-            paper_bgcolor="white", plot_bgcolor="white",
+            paper_bgcolor="#FFFDF6", plot_bgcolor="#FFFDF6",
             legend=dict(orientation="h", y=-0.15), font=dict(family="Inter", size=12),
         )
         st.plotly_chart(fig5, use_container_width=True)
@@ -154,11 +154,11 @@ def _tab_bi(dossiers: list):
 
     st.markdown(f"""
 <div class="c-section" style="margin-top:8px;padding:18px 24px;">
-  <div style="display:flex;gap:36px;align-items:center;flex-wrap:wrap;font-size:14px;color:#5B6478;">
-    <div><b style="color:#131B2E;">Résumé portefeuille</b></div>
-    <div>Taux d'accord&nbsp;: <b style="color:#131B2E;">{taux_accord:.1f}%</b></div>
-    <div>Taux de traitement&nbsp;: <b style="color:#131B2E;">{taux_traite:.1f}%</b></div>
-    <div>Overrides IA&nbsp;: <b style="color:#131B2E;">{overrides}</b></div>
+  <div style="display:flex;gap:36px;align-items:center;flex-wrap:wrap;font-size:14px;color:#7A5E0E;">
+    <div><b style="color:#1A1200;">Résumé portefeuille</b></div>
+    <div>Taux d'accord&nbsp;: <b style="color:#1A1200;">{taux_accord:.1f}%</b></div>
+    <div>Taux de traitement&nbsp;: <b style="color:#1A1200;">{taux_traite:.1f}%</b></div>
+    <div>Overrides IA&nbsp;: <b style="color:#1A1200;">{overrides}</b></div>
   </div>
 </div>
 """, unsafe_allow_html=True)
@@ -181,16 +181,16 @@ def page_dashboard():
     nom = st.session_state.get("conseiller_nom", "Conseiller")
 
     # ── HEADER ────────────────────────────────────────────────────────
-    badge_html = (f'<span style="background:#2563EB;color:#fff;border-radius:20px;'
+    badge_html = (f'<span style="background:#C9A020;color:#3A2700;border-radius:20px;'
                   f'padding:4px 14px;font-size:13px;font-weight:600;">'
                   f'{n_attente} non traité(s)</span>') if n_attente else ""
     st.markdown(f"""
-<div style="background:#16243B;padding:18px 36px;display:flex;
+<div style="background:linear-gradient(135deg,#3A2700 0%,#5A3D08 60%,#2A1B00 100%);padding:18px 36px;display:flex;
             align-items:center;justify-content:space-between;">
   <div style="color:#fff;font-size:18px;font-weight:700;display:flex;align-items:center;gap:10px;">
     {icon("bank")} AL BARID BANK <span style="font-weight:400;opacity:0.7;">·</span> <span style="font-weight:500;">Espace Conseiller</span>
   </div>
-  <div style="color:#CBD5E1;font-size:14px;display:flex;align-items:center;gap:16px;">
+  <div style="color:rgba(255,255,255,0.82);font-size:14px;display:flex;align-items:center;gap:16px;">
     {badge_html}
     <span style="display:flex;align-items:center;gap:6px;">{icon("user")} {nom}</span>
   </div>
@@ -203,14 +203,14 @@ def page_dashboard():
     n_cols = 6 if est_superviseur else 5
     cols = st.columns(n_cols)
     kpis = [
-        (cols[0], n_total,   "Total dossiers",  icon("folder"),      "#131B2E"),
+        (cols[0], n_total,   "Total dossiers",  icon("folder"),      "#1A1200"),
         (cols[1], n_attente, "Non traités",     icon("clock"),       "#B45309"),
-        (cols[2], n_accord,  "Accord",          icon("check"),       "#15803D"),
+        (cols[2], n_accord,  "Accord",          icon("check"),       "#1A6B3C"),
         (cols[3], n_alerte,  "Alerte",          icon("alert"),       "#B45309"),
-        (cols[4], n_refuse,  "Refus",           icon("x"),           "#B91C1C"),
+        (cols[4], n_refuse,  "Refus",           icon("x"),           "#C0392B"),
     ]
     if est_superviseur:
-        kpis.append((cols[5], n_escalade, "Escaladés", icon("trending-up"), "#2563EB"))
+        kpis.append((cols[5], n_escalade, "Escaladés", icon("trending-up"), "#C9A020"))
 
     for col, val, lbl, ic, color in kpis:
         with col:
@@ -268,9 +268,9 @@ def page_dashboard():
         for col, hdr in zip(h, headers):
             with col:
                 st.markdown(
-                    f"<div style='font-size:12px;font-weight:600;color:#5B6478;"
+                    f"<div style='font-size:12px;font-weight:600;color:#7A5E0E;"
                     f"text-transform:uppercase;letter-spacing:0.04em;padding:6px 0;"
-                    f"border-bottom:2px solid #E2E6ED;'>{hdr}</div>",
+                    f"border-bottom:2px solid rgba(201,160,32,0.25);'>{hdr}</div>",
                     unsafe_allow_html=True)
 
         for d in doss:
@@ -279,17 +279,17 @@ def page_dashboard():
             if lock:
                 lock_html = f'<span style="color:#B45309;font-weight:600;">{icon("lock")}{lock.get("conseiller_nom","Conseiller")}</span>'
             else:
-                lock_html = f'<span style="color:#15803D;font-weight:600;">{icon("unlock")}Libre</span>'
+                lock_html = f'<span style="color:#1A6B3C;font-weight:600;">{icon("unlock")}Libre</span>'
 
             dec, traite, proba = d.get("decision", "?"), d.get("traite", False), d.get("proba_ml", 0)
             ted = d.get("ted", 0)
-            couleur_ted = "#B91C1C" if ted > 0.40 else "#15803D"
+            couleur_ted = "#C0392B" if ted > 0.40 else "#1A6B3C"
 
             cols = st.columns([2.2, 1.0, 1.3, 1.0, 1.0, 1.0, 1.3, 1.0, 1.3])
             with cols[0]:
                 st.markdown(f"<div class='dossier-id' style='padding:12px 0;font-size:14px;'>{d.get('id','?')[:20]}</div>", unsafe_allow_html=True)
             with cols[1]:
-                st.markdown(f"<div style='padding:12px 0;font-size:13px;color:#5B6478;'>{d.get('date','')}</div>", unsafe_allow_html=True)
+                st.markdown(f"<div style='padding:12px 0;font-size:13px;color:#7A5E0E;'>{d.get('date','')}</div>", unsafe_allow_html=True)
             with cols[2]:
                 st.markdown(f"<div style='padding:12px 0;'>{_badge(dec)}</div>", unsafe_allow_html=True)
             with cols[3]:
@@ -307,6 +307,6 @@ def page_dashboard():
                     st.session_state.dossier_ouvert = d
                     st.session_state.page_c = "dossier"
                     st.rerun()
-            st.markdown("<hr style='border-color:#E2E6ED;margin:0;'/>", unsafe_allow_html=True)
+            st.markdown("<hr style='border-color:rgba(201,160,32,0.25);margin:0;'/>", unsafe_allow_html=True)
 
     st.markdown("</div>", unsafe_allow_html=True)

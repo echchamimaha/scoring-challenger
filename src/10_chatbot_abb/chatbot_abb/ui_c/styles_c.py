@@ -1,82 +1,119 @@
-"""ui_c/styles_c.py — CSS Interface Conseiller (design sobre et professionnel)"""
+"""ui_c/styles_c.py — CSS Interface Conseiller (crème + brun + or, identité Al Barid Bank)"""
 import streamlit as st
 
 
 def inject_css_conseiller():
     st.markdown("""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
 :root {
-  --navy:        #16243B;
-  --navy-light:  #1E2F4D;
-  --accent:      #2563EB;
-  --accent-2:    #3B82F6;
-  --bg:          #F4F6F9;
-  --card:        #FFFFFF;
-  --border:      #E2E6ED;
-  --text:        #131B2E;
-  --text-muted:  #5B6478;
-  --text-soft:   #8893A6;
-  --green:       #15803D;
-  --green-bg:    #E9F7EF;
+  --navy:        #3A2700;
+  --navy-light:  #5A3D08;
+  --accent:      #C9A020;
+  --accent-2:    #E8C94A;
+  --bg:          #FBF6E9;
+  --card:        #FFFDF6;
+  --border:      rgba(201,160,32,0.25);
+  --text:        #1A1200;
+  --text-muted:  #7A5E0E;
+  --text-soft:   #9C8245;
+  --green:       #1A6B3C;
+  --green-bg:    #E7F3EA;
   --amber:       #B45309;
   --amber-bg:    #FEF3DC;
-  --red:         #B91C1C;
-  --red-bg:      #FCE9E9;
+  --red:         #C0392B;
+  --red-bg:      #FBE7E3;
+  --gold:        #C9A020;
+  --gold-light:  #E8C94A;
+  --gold-bg:     rgba(201,160,32,0.10);
+  --gold-border: rgba(201,160,32,0.40);
 }
 
 #MainMenu, header[data-testid="stHeader"], footer,
 .stDeployButton, div[data-testid="stToolbar"] { display:none!important; }
 [data-testid="collapsedControl"] { display:none; }
-.block-container { padding:0!important; max-width:100%!important; }
+.block-container {
+    max-width: 1400px;
+    margin: auto;
+    padding-top: 0rem !important;
+    padding-bottom: 1rem !important;
+    padding-left: 2rem !important;
+    padding-right: 2rem !important;
+}
 
 body, .stApp {
   font-family: 'Inter', sans-serif;
-  font-size: 15px;
+  font-size: 16px;
   color: var(--text);
 }
 
 .stApp { background: var(--bg) !important; }
 
-/* ── ICONS (inline SVG, no emoji) ── */
+/* ── ICONS ── */
 .icon { display:inline-block; vertical-align:-3px; margin-right:6px; width:18px; height:18px; }
 .icon-sm { width:14px; height:14px; vertical-align:-2px; margin-right:4px; }
 
 /* ── KPI CARDS ── */
-.c-metric {
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 20px 22px;
-  box-shadow: 0 1px 3px rgba(16,24,40,0.04);
-  transition: box-shadow .15s ease;
+
+.c-metric:hover {
+  box-shadow: 0 4px 14px rgba(16,24,40,0.08);
+  border-top-color: var(--gold);
 }
-.c-metric:hover { box-shadow: 0 4px 14px rgba(16,24,40,0.08); }
 .c-metric-lbl {
-  font-size: 13px; font-weight: 600;
+  font-size: 15px; font-weight: 700;
   color: var(--text-muted); text-transform: uppercase;
   letter-spacing: 0.04em; margin-bottom: 8px;
   display: flex; align-items: center; gap: 6px;
 }
 .c-metric-val {
-  font-size: 32px; font-weight: 700; color: var(--text); line-height: 1;
+  font-family: 'Fraunces', serif;
+  font-size: 42px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1;
 }
 
 /* ── SECTION CARDS ── */
 .c-section {
   background: var(--card);
   border: 1px solid var(--border);
+  border-top: 3px solid var(--gold-light);
   border-radius: 12px;
   padding: 24px 28px;
   margin-bottom: 20px;
   box-shadow: 0 1px 3px rgba(16,24,40,0.04);
 }
 .c-section-title {
-  font-size: 17px; font-weight: 700; color: var(--text);
-  margin-bottom: 18px; padding-bottom: 14px;
+  font-family: 'Fraunces', serif;
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--text);
+
+  margin-bottom: 22px;
+  padding-bottom: 16px;
+
   border-bottom: 1px solid var(--border);
-  display: flex; align-items: center; gap: 10px;
+
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.c-section-title::before {
+  content: "";
+  display: inline-block;
+  flex-shrink: 0;
+
+  width: 4px;
+  height: 22px;
+
+  background: linear-gradient(
+      180deg,
+      var(--gold),
+      var(--gold-light)
+  );
+
+  border-radius: 3px;
 }
 
 /* ── BADGES DÉCISION ── */
@@ -105,77 +142,83 @@ body, .stApp {
   display:inline-flex; align-items:center; gap:6px;
   padding:5px 14px; border-radius:6px;
   font-size:13px; font-weight:600;
-  background: #EEF2FF; color: #3730A3;
-  border: 1px solid rgba(55,48,163,0.2);
+  background: #FBF1D9; color: #8B6D00;
+  border: 1px solid rgba(139,109,0,0.25);
 }
 
 /* ── TABLEAU ── */
 .c-table { width:100%; border-collapse:collapse; font-size:14px; }
 .c-table th {
-  background: #F8FAFC;
-  padding: 12px 16px;
-  text-align: left;
-  font-weight: 600; font-size: 12px;
-  letter-spacing: 0.04em; text-transform: uppercase;
-  color: var(--text-muted);
+  background: #FBF6E9; padding: 12px 16px; text-align: left;
+  font-weight: 600; font-size: 12px; letter-spacing: 0.04em;
+  text-transform: uppercase; color: var(--text-muted);
   border-bottom: 2px solid var(--border);
 }
-.c-table td {
-  padding: 14px 16px;
-  border-bottom: 1px solid var(--border);
-  color: var(--text);
-}
-.c-table tr:hover td { background: #F8FAFC; }
+.c-table td { padding: 14px 16px; border-bottom: 1px solid var(--border); color: var(--text); }
+.c-table tr:hover td { background: rgba(201,160,32,0.05); }
 .dossier-id { font-family:'JetBrains Mono',monospace; font-size:13px; color: var(--text-muted); }
 .abb-note   { font-family:'JetBrains Mono',monospace; font-weight:700; color: var(--navy); }
 
-/* ── STREAMLIT OVERRIDES ── */
+/* ── ONGLETS ── */
 div[data-testid="stTabs"] button {
   font-family:'Inter',sans-serif!important;
-  font-size:14px!important; font-weight:600!important;
+  font-size:16px!important; font-weight:700!important;
   color: var(--text-muted) !important;
   padding:10px 18px!important;
 }
 div[data-testid="stTabs"] button[aria-selected="true"] {
-  color: var(--accent) !important;
-  border-bottom-color: var(--accent) !important;
+  color: var(--gold) !important;
+  border-bottom-color: var(--gold) !important;
 }
 
+/* ── MÉTRIQUES ── */
 div[data-testid="stMetricValue"] {
   font-size:26px!important; font-weight:700!important; color: var(--text) !important;
 }
 div[data-testid="stMetricLabel"] {
-  font-size:13px!important; color: var(--text-muted) !important;
-  font-weight:500!important;
+  font-size:15px!important;
+  font-weight:600!important;
 }
 
+/* ── BOUTONS ── */
 div[data-testid="stButton"] > button {
   font-family:'Inter',sans-serif!important;
-  border-radius:8px!important; font-weight:600!important;
-  font-size:14px!important;
+  border-radius:8px!important; font-weight:600!important; font-size:16px!important;
   border:1px solid var(--border)!important;
   background: var(--card) !important; color: var(--text) !important;
   transition: all .15s ease !important;
 }
 div[data-testid="stButton"] > button:hover {
-  border-color: var(--accent) !important;
-  color: var(--accent) !important;
-  background: #EFF6FF !important;
+  border-color: var(--gold) !important;
+  color: var(--gold) !important;
+  background: var(--gold-bg) !important;
 }
 
+/* ── INPUTS ── */
 div[data-testid="stSelectbox"] > div > div {
-  border-color: var(--border) !important; border-radius:8px!important;
+  border-color: var(--border) !important;
+  border-radius:8px!important;
   background: var(--card) !important;
+  font-size:16px !important;
 }
 div[data-testid="stTextArea"] textarea,
 div[data-testid="stTextInput"] input {
   border-color: var(--border) !important; border-radius:8px!important;
-  background: var(--card) !important; font-size: 14px !important;
+  background: var(--card) !important; font-size: 16px !important;
 }
+div[data-testid="stTextArea"] textarea:focus,
+div[data-testid="stTextInput"] input:focus {
+  border-color: var(--gold) !important;
+  box-shadow: 0 0 0 3px var(--gold-border) !important;
+}
+
+/* ── PROGRESS ── */
 div[data-testid="stProgress"] > div > div {
-  background: var(--accent) !important;
+  background: linear-gradient(90deg, var(--gold), var(--gold-light)) !important;
   border-radius:999px!important;
 }
+
+/* ── ALERTS ── */
 div[data-testid="stSuccess"] {
   background: var(--green-bg) !important; border-color: var(--green) !important; color: var(--green) !important;
 }
@@ -188,13 +231,11 @@ div[data-testid="stError"] {
 div[data-testid="stExpander"] {
   border:1px solid var(--border) !important; border-radius:8px!important; background: var(--card) !important;
 }
-div[data-testid="stExpander"] summary {
-  font-size: 14px !important; font-weight: 600 !important;
-}
+div[data-testid="stExpander"] summary { font-size: 14px !important; font-weight: 600 !important; }
 
 /* ── CHAT ── */
 .cc-bot {
-  background: #F1F5F9; border:1px solid var(--border);
+  background: #F7F0DC; border:1px solid var(--border);
   border-radius:12px 12px 12px 3px;
   padding:12px 16px; font-size:14px; max-width:85%; color: var(--text);
 }
@@ -220,13 +261,13 @@ div[data-testid="stExpander"] summary {
 }
 
 ::-webkit-scrollbar { width:6px; height:6px; }
-::-webkit-scrollbar-thumb { background:#C1C9D6; border-radius:4px; }
+::-webkit-scrollbar-thumb { background:#D8C48A; border-radius:4px; }
 </style>
 """, unsafe_allow_html=True)
 
 
 # ══════════════════════════════════════════════════════════════════════
-#  ICÔNES SVG (remplacent les emojis partout)
+#  ICÔNES SVG
 # ══════════════════════════════════════════════════════════════════════
 ICONS = {
     "bank":        '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M3 10h18M5 6l7-3 7 3M4 10v11M20 10v11M8 14v3M12 14v3M16 14v3"/></svg>',
@@ -256,5 +297,4 @@ ICONS = {
 
 
 def icon(name: str) -> str:
-    """Retourne le SVG icône, ou une chaîne vide si non trouvée."""
     return ICONS.get(name, "")
