@@ -371,13 +371,13 @@ def load_engines() -> dict:
     import sys, os
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     from core.shap_engine       import SHAPEngine
-    from core.ocr_engine        import OCREngine
+    from core.ocr_handler import sauvegarder_fichier, extraire_texte_ocr, extraire_champs_metier
     from core.rag_engine        import RAGEngine
     from core.fallback_engine   import FallbackEngine
     from core.conseiller_router import ConseillerRouter
     return {
         "shap_e": SHAPEngine(),
-        "ocr_e":  OCREngine(),
+        "ocr_e":  {"sauvegarder": sauvegarder_fichier, "extraire_texte": extraire_texte_ocr, "extraire_champs": extraire_champs_metier},
         "rag_e":  RAGEngine(),
         "fb_e":   FallbackEngine(),
         "router": ConseillerRouter(),
