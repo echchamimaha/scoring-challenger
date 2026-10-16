@@ -455,7 +455,7 @@ def _shap_row_html(v, w_pct, delay_ms):
 def _shap_html(shap_v, client, dossier_id):
     did      = dossier_id or '—'
     initials = did[:2].upper() if len(did) >= 2 else 'AB'
-    revenu   = float(client.get('revenu_mensuel', client.get('revenu_mensuel_net', 0)))
+    revenu   = float(client.get('revenu_mensuel_MAD', 0))
     age      = client.get('age_ans', '—')
     anc      = format_anciennete(client.get('anciennete_emploi_ans'))
     ted      = float(client.get('taux_endettement', 0))
@@ -937,11 +937,17 @@ div[class*="st-key-banner_btn_row"] [data-testid="stDownloadButton"] button:acti
         c1, c2, c3 = st.columns([1, 1, 1])
         with c1:
             if st.button(f"↩ {t('btn_resimuler')}", key='top_resimuler', use_container_width=True):
-                # Restaurer _form_data depuis le snapshot de la dernière soumission
-                _submitted_fd = st.session_state.get("_submitted_form_data")
-                if _submitted_fd:
-                    st.session_state["_form_data"] = dict(_submitted_fd)
-                st.session_state.page = 'eligibilite'; st.rerun()
+                # Chercher segment_client dans toutes les sources possibles
+                _segment = (
+                    st.session_state.get("champs", {}).get("segment_client")
+                    or (st.session_state.get("scoring") or {}).get("client", {}).get("segment_client")
+                    or "prospect"
+                )
+                if _segment == "client_abb":
+                    st.session_state.page = 'form_3q'
+                else:
+                    st.session_state.page = 'eligibilite'
+                st.rerun()
         with c2:
             if st.button(f" {t('btn_conseiller')}", key='top_conseiller', use_container_width=True):
                 st.session_state.chat_open = True
@@ -1062,7 +1068,9 @@ div[class*="st-key-upload_section_wrap"] {{
 .st-key-cb_r_panel div[data-testid="stForm"]{{border:none!important;padding:10px 16px 16px!important;background:#fff!important;border-top:1px solid rgba(201,160,32,.20)!important;}}
 .st-key-cb_r_panel .stTextInput input{{border-radius:999px!important;border:1.5px solid rgba(201,160,32,.32)!important;font-size:14px!important;padding:10px 18px!important;color:#1A1200!important;background:#FFF9EE!important;}}
 .st-key-cb_r_panel .stTextInput input:focus{{border-color:#C9A020!important;box-shadow:0 0 0 3px rgba(201,160,32,.14)!important;}}
-.st-key-cb_r_panel div[data-testid="stFormSubmitButton"] button{{border-radius:50%!important;width:44px!important;height:44px!important;padding:0!important;font-size:18px!important;background:linear-gradient(135deg,#C9A020,#F5C800)!important;color:#4A3200!important;border:none!important;box-shadow:0 3px 12px rgba(201,160,32,.32)!important;}}
+.st-key-cb_r_panel div[data-testid="stFormSubmitButton"] button{{border-radius:50%!important;width:44px!important;height:44px!important;padding:0!important;font-size:18px!important;background:linear-gradient(135deg,#C9A020,#F5C800)!important;color:#4A3200!important;border:none!important;box-shadow:0 3px 12px rgba(201,160,32,.32)!important;transition:opacity .18s,filter .18s!important;}}
+.st-key-cb_r_panel [data-testid="InputInstructions"]{{display:none!important;}}
+.st-key-cb_r_panel div[data-testid="stForm"]:has(input:placeholder-shown) div[data-testid="stFormSubmitButton"] button{{opacity:.35!important;filter:grayscale(70%)!important;cursor:not-allowed!important;pointer-events:none!important;box-shadow:none!important;}}
 .st-key-cb_r_lang_btns{{background:#FFF9EE!important;padding:4px 12px 12px!important;}}
 .st-key-cb_r_lang_btns [data-testid="stColumns"]{{gap:4px!important;}}
 .st-key-cb_r_lang_btns button{{font-size:12px!important;font-weight:600!important;color:#6B4800!important;background:rgba(201,160,32,.10)!important;border:1.5px solid rgba(201,160,32,.45)!important;border-radius:999px!important;padding:5px 4px!important;min-height:0!important;height:auto!important;width:100%!important;white-space:nowrap!important;transition:background .15s,color .15s!important;}}
@@ -1116,7 +1124,7 @@ div[class*="st-key-upload_section_wrap"] {{
                         disabled=(_lc_r is None),
                     )
                 with _rcb2:
-                    _rsent = st.form_submit_button("")
+                    _rsent = st.form_submit_button("➤")
 
             if _rsent and _rinp and _rinp.strip() and not st.session_state.get("_chat_pending"):
                 st.session_state.chat_lang_picked = True

@@ -68,8 +68,8 @@ DARIJA_MARKERS = {
 
 # ── Termes bancaires darija ────────────────────────────────────
 DARIJA_BANKING = {
-    "ana sakin": 3, "ana kansakno": 3, "ana f ": 2, "f-": 1,
-    "bghit rdv": 3, "bghit nrdv": 3, "bghit nshuf": 3,
+    "ana saken": 3, "ana kanskon": 3, "ana f ": 2, "f-": 1,
+    "bghit rdv": 3, "bghit nakhod rdv": 3, "bghit nshuf": 3,
     "bghit nahdhi": 3, "bghit ndir": 3, "bghit naxod": 3,
     "chre7 liya": 3, "chre7li": 3, "chre7 lia": 3,
     "credit dyali": 3, "dossier dyali": 3, "dossier dyalek": 3,

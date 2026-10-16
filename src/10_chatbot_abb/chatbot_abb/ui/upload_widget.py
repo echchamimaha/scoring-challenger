@@ -125,9 +125,16 @@ def render_upload_section(dossier_id: str, docs_list: list = None):
 
     # ── Bouton de confirmation ──────────────────────────────────────
     if n_uploade > 0:
+        if n_uploade < n_total:
+            st.markdown(
+                f'<div style="color:#9B7A35;font-size:12px;padding:4px 0 8px;">'
+                f'{t("upload_pending").format(n=n_total - n_uploade)}</div>',
+                unsafe_allow_html=True,
+            )
         if st.button(t("upload_confirm_btn"),
                      key=f"confirm_upload_{dossier_id}",
-                     use_container_width=True):
+                     use_container_width=True,
+                     disabled=(n_uploade < n_total)):
             # Marquer confirmation dans session
             st.session_state["upload_confirme"] = True
             # Ouvrir le chat automatiquement

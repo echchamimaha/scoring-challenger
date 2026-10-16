@@ -257,16 +257,45 @@ def extraire_champs_metier(texte: str, type_doc: str,
             champs["date_bulletin"] = match.group(1).strip()
 
     elif type_doc == "CIN":
+        # Numéro CIN
         match = re.search(r'\b([A-Z]{1,2}[O0-9]{5,9})\b', texte.upper())
         if match:
             cin = match.group(1)
-            # Correction OCR : O → 0 sauf première lettre
             cin = cin[0] + cin[1:].replace("O", "0")
             champs["numero_cin"] = cin
 
+        # Date de naissance
         match = re.search(r'\b(\d{2}[/\-.]\d{2}[/\-.]\d{4})\b', texte)
         if match:
             champs["date_naissance"] = match.group(1)
+
+        # Nom (ligne en majuscules après CARTE NATIONALE ou seule ligne tout caps)
+        lignes = [l.strip() for l in texte.splitlines() if l.strip()]
+        for i, ligne in enumerate(lignes):
+            # Nom : ligne entièrement en majuscules, lettres seulement, 2-30 chars
+            if re.match(r'^[A-ZÀ-Ÿ\s\-]{2,30}$', ligne) and len(ligne.split()) <= 4:
+                # Ignorer lignes génériques
+                if not any(mot in ligne for mot in ['MAROC', 'ROYAUME', 'NATIONALE', 'IDENTITE', 'CARTE']):
+                    if 'nom' not in champs:
+                        champs['nom'] = ligne.strip()
+                    elif 'prenom' not in champs:
+                        champs['prenom'] = ligne.strip()
+
+        # Lieu de naissance — après "à" ou "né(e) à"
+        match = re.search(
+            r'n[ée]e?\s+[àa]\s+([A-ZÀ-Ÿa-zà-ÿ\s\-]{3,30})',
+            texte, re.IGNORECASE
+        )
+        if not match:
+            match = re.search(
+                r'\b[àa]\s+([A-ZÀÁÂÃÄÅÆÇ-Ÿ][A-ZÀ-Ÿa-zà-ÿ\s\-]{2,25})',
+                texte
+            )
+        if match:
+            lieu = match.group(1).strip()
+            # Exclure si c'est une date ou un mot parasite
+            if not re.search(r'\d', lieu) and len(lieu) > 2:
+                champs['lieu_naissance'] = lieu
 
     elif type_doc == "Relevé de compte":
         match = re.search(

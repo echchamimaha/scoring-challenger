@@ -117,7 +117,7 @@ def _header(d: dict):
 # ══════════════════════════════════════════════════════════════════════
 def _tab_scoring(d: dict):
     proba  = d.get("proba_ml", 0)
-    seuil  = d.get("seuil_ml", 0.56)
+    seuil  = d.get("seuil_ml", 0.55)
     marge  = d.get("marge_ml", 0)
     note   = d.get("note_abb", "?")
     score  = d.get("score_abb", 0)
@@ -217,6 +217,7 @@ def _tab_scoring(d: dict):
         st.metric("CSP", d.get("csp", "?"))
         st.metric("Anc. emploi", f"{float(d.get('anc_emp') or 0):.1f} ans")
         st.metric("Anc. bancaire", f"{float(d.get('anc_banc') or 0):.1f} ans")
+        st.metric("Contact", d.get("contact", "—") or "—")
     st.markdown('</div>', unsafe_allow_html=True)
 
     # ── Bloc 3 : règles BAM / suggestions ───────────────────────────
@@ -630,7 +631,7 @@ def _tab_documents(d: dict):
     # Vérification complétude — tout en HTML statique, pas de widgets mixés
     score_val = sum([
         25 if documents_attendus["CIN"] else 0,
-        25 if documents_attendus["Bulletin de salaire"] >= 3 else 0,
+        25 if documents_attendus["Bulletin de salaire"] else 0,
         25 if documents_attendus["Attestation de travail"] else 0,
         25 if documents_attendus["Relevé de compte"] else 0,
     ])
@@ -642,9 +643,9 @@ def _tab_documents(d: dict):
     st.progress(score_val / 100)
     st.metric("Complétude dossier", f"{score_val}%")
     if score_val == 100:
-        st.success(f"{icon('check')}Dossier documentaire complet")
+        st.success("Dossier documentaire complet")
     else:
-        st.warning(f"{icon('alert')}Certaines pièces justificatives sont manquantes")
+        st.warning("Certaines pièces justificatives sont manquantes")
 
 
 # ══════════════════════════════════════════════════════════════════════
@@ -718,21 +719,19 @@ def _tab_decision(d: dict):
     sub_lbl = ("font-size:12px;font-weight:600;color:#5B6478;text-transform:uppercase;"
                "letter-spacing:0.04em;margin:18px 0 8px;")
 
-    # ── Card 1 : résumé du dossier — tout statique, pas de widgets ──
     st.markdown(f"""
 <div class="c-section">
   <div class="c-section-title">{icon("file")}Résumé du dossier</div>
-  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;">
+  <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:16px;">
     <div><div style="font-size:12px;color:#5B6478;margin-bottom:3px;">Recommandation IA</div><div style="font-size:15px;font-weight:700;color:#131B2E;">{decision_ia}</div></div>
     <div><div style="font-size:12px;color:#5B6478;margin-bottom:3px;">Montant</div><div style="font-size:15px;font-weight:700;color:#131B2E;">{d.get('montant',0):,.0f} MAD</div></div>
     <div><div style="font-size:12px;color:#5B6478;margin-bottom:3px;">Durée</div><div style="font-size:15px;font-weight:700;color:#131B2E;">{d.get('duree',0)} mois</div></div>
     <div><div style="font-size:12px;color:#5B6478;margin-bottom:3px;">Revenu</div><div style="font-size:15px;font-weight:700;color:#131B2E;">{d.get('revenu',0):,.0f} MAD</div></div>
+    <div><div style="font-size:12px;color:#5B6478;margin-bottom:3px;">Contact</div><div style="font-size:15px;font-weight:700;color:#131B2E;">{d.get('contact','—') or '—'}</div></div>
   </div>
 </div>
 """, unsafe_allow_html=True)
 
-    # ── Card 2 : décision conseiller — contient des widgets natifs ──
-    # On injecte juste le titre en HTML, les widgets suivent normalement
     st.markdown(f"""
 <div class="c-section">
   <div class="c-section-title">{icon("scale")}Décision conseiller</div>
@@ -744,8 +743,49 @@ def _tab_decision(d: dict):
     rappel = st.text_input("Heure de rappel client (optionnel)", value=d.get("rappel_heure", ""), placeholder="ex: 14h30")
 
     st.markdown(f"<div style='{sub_lbl}'>Motif (si refus ou mise en attente)</div>", unsafe_allow_html=True)
-    motif_refus   = st.selectbox("Motif si refus", ["", "Endettement excessif", "Historique de crédit défavorable", "Documents incomplets", "Incohérence déclarative", "Autre"])
-    motif_attente = st.selectbox("Motif si mise en attente", ["", "Documents manquants", "Validation superviseur", "Rappel client", "Vérification complémentaire"])
+
+    # ── Motif refus ──────────────────────────────────────────────────
+    motif_refus = st.selectbox("Motif si refus", [
+        "",
+        "Endettement excessif",
+        "Taux d'endettement > 40%",
+        "Âge fin crédit > 60 ans",
+        "Ancienneté emploi insuffisante",
+        "Historique de crédit défavorable",
+        "Documents incomplets",
+        "Incohérence déclarative",
+        "Risque élevé ML",
+        "Autre",
+    ])
+    motif_refus_autre = ""
+    if motif_refus == "Autre":
+        motif_refus_autre = st.text_area(
+            "Préciser le motif de refus",
+            placeholder="Ex: profil atypique, données incohérentes...",
+            key="motif_refus_autre",
+        )
+
+    # ── Motif mise en attente ────────────────────────────────────────
+    motif_attente = st.selectbox("Motif si mise en attente", [
+        "",
+        "Documents manquants",
+        "Bulletin de salaire manquant",
+        "CIN expirée",
+        "Attestation de travail manquante",
+        "Relevé de compte insuffisant",
+        "Validation superviseur",
+        "Rappel client",
+        "Vérification complémentaire",
+        "Vérification employeur",
+        "Autre",
+    ])
+    motif_attente_autre = ""
+    if motif_attente == "Autre":
+        motif_attente_autre = st.text_area(
+            "Préciser le motif de mise en attente",
+            placeholder="Ex: vérification complémentaire requise...",
+            key="motif_attente_autre",
+        )
 
     st.markdown(f"<div style='{sub_lbl}'>Action à effectuer</div>", unsafe_allow_html=True)
     col1, col2, col3, col4 = st.columns(4)
@@ -761,12 +801,14 @@ def _tab_decision(d: dict):
         if not motif_refus:
             st.warning("Veuillez sélectionner un motif de refus.")
             st.stop()
-        decision_choisie, motif_final = "REFUSE", motif_refus
+        decision_choisie = "REFUSE"
+        motif_final = motif_refus_autre if motif_refus == "Autre" else motif_refus
     elif attente:
         if not motif_attente:
             st.warning("Veuillez sélectionner un motif de mise en attente.")
             st.stop()
-        decision_choisie, motif_final = "EN_ATTENTE", motif_attente
+        decision_choisie = "EN_ATTENTE"
+        motif_final = motif_attente_autre if motif_attente == "Autre" else motif_attente
 
     mapping_ia = {"ACCORD": "VALIDE", "REFUSE": "REFUSE", "ALERTE": "EN_ATTENTE"}
 
@@ -790,7 +832,7 @@ def _tab_decision(d: dict):
                     ajouter_action(dossier_id=dossier_id, action="ESCALADE", conseiller=st.session_state.get("conseiller_nom", "?"), motif=motif_autre if motif_esc == "Autre" else motif_esc)
                     st.session_state.dossier_ouvert["escalade"] = True
                     st.session_state.show_escalade = False
-                    st.success(f"{icon('trending-up')}Dossier escaladé au superviseur")
+                    st.success("Dossier escaladé au superviseur")
                     st.rerun()
                 except Exception as e:
                     st.error(f"Erreur : {e}")
@@ -798,7 +840,7 @@ def _tab_decision(d: dict):
     if d.get("escalade"):
         st.markdown(f"""
 <div style="background:#FEF3DC;border-left:4px solid #B45309;border-radius:8px;padding:14px 18px;margin-top:16px;">
-  <div style="font-size:14px;font-weight:600;color:#B45309;">{icon("trending-up")}Dossier escaladé au superviseur</div>
+  <div style="font-size:14px;font-weight:600;color:#B45309;">Dossier escaladé au superviseur</div>
   <div style="font-size:13px;color:#5B6478;margin-top:4px;">
     Par : {d.get('escalade_par','')} · Le : {d.get('escalade_date','')} · Motif : {d.get('escalade_motif','')}
   </div>
@@ -825,7 +867,6 @@ def _tab_decision(d: dict):
         except Exception as e:
             st.error(f"Erreur lors de l'enregistrement : {e}")
 
-    # ── Card 3 : historique des actions ─────────────────────────────
     historique = d.get("historique_actions", [])
     if historique:
         couleurs = {"VALIDE": "#15803D", "REFUSE": "#B91C1C", "EN_ATTENTE": "#3730A3", "ESCALADE": "#B45309"}
@@ -838,7 +879,7 @@ def _tab_decision(d: dict):
             items_hist += f"""
 <div style="border-left:3px solid {c_h};padding:10px 16px;margin-bottom:10px;background:#F8FAFC;border-radius:0 8px 8px 0;">
   <div style="display:flex;justify-content:space-between;align-items:center;">
-    <span style="font-weight:600;color:{c_h};font-size:14px;">{icon(ic_h)}{action}</span>
+    <span style="font-weight:600;color:{c_h};font-size:14px;">{action}</span>
     <span style="font-size:12px;color:#8893A6;">{ts}</span>
   </div>
   <div style="font-size:13px;color:#5B6478;margin-top:4px;">
@@ -904,8 +945,6 @@ def page_dossier():
     except Exception:
         pass
 
-    # ── FIX VERROU : on vérifie aussi que le verrou en base est bien le nôtre
-    # (cas où la session a été perdue ou que l'OS a redémarré le serveur)
     conseiller_id  = st.session_state.get("conseiller_id", "default")
     verrou_actuel  = lire_verrou(dossier_id)
     deja_le_mien   = verrou_actuel.get("conseiller_id") == conseiller_id
@@ -923,7 +962,6 @@ def page_dossier():
      Dossier déjà ouvert par <b>{lock.get('conseiller_nom', '?')}</b>
 </div>
 """, unsafe_allow_html=True)
-
             if st.button("Prendre la main"):
                 forcer_verrou(
                     dossier_id,

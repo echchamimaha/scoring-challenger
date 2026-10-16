@@ -578,7 +578,7 @@ def pipeline_complet(client):
     print(f"\n  [2/4] Calcul probabilite de defaut ML (LightGBM class_weight)...")
     proba_ml    = 0.5
     decision_ml = 'INCONNU'
-    seuil_ml    = 0.56
+    seuil_ml    = 0.55
 
     try:
         lgbm_data = pickle.load(open('models/lgbm_cw.pkl', 'rb'))

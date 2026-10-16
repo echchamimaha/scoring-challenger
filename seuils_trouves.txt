@@ -1,0 +1,1220 @@
+﻿
+Path                                                                                                           LineNumber Line       
+----                                                                                                           ---------- ----       
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\01_nettoyage.py                                              246            
+                                                                                                                          seuil_p99  
+                                                                                                                          = df[col].q
+                                                                                                                          uantile(0.9
+                                                                                                                          9)         
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\01_nettoyage.py                                              247            
+                                                                                                                          df[col] = d
+                                                                                                                          f[col].clip
+                                                                                                                          (upper=seui
+                                                                                                                          l_p99)     
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\01_nettoyage.py                                              248            
+                                                                                                                          print(f"✅  
+                                                                                                                          {col:25s}  
+                                                                                                                          | avant    
+                                                                                                                          max: {avant
+                                                                                                                          _max:>15,.0
+                                                                                                                          f} | P99: {
+                                                                                                                          seuil_p99:>
+                                                                                                                          15,.0f}")  
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\02_transformations_abb.py                                    148 seuil_p99  
+                                                                                                                          = df['reven
+                                                                                                                          u_mensuel_M
+                                                                                                                          AD'].quanti
+                                                                                                                          le(0.99)   
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\02_transformations_abb.py                                    149 df['revenu_
+                                                                                                                          mensuel_MAD
+                                                                                                                          '] = df['re
+                                                                                                                          venu_mensue
+                                                                                                                          l_MAD'].cli
+                                                                                                                          p(upper=seu
+                                                                                                                          il_p99).rou
+                                                                                                                          nd(0)      
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\02_transformations_abb.py                                    151 print(f"Seu
+                                                                                                                          il P99 : {s
+                                                                                                                          euil_p99:,.
+                                                                                                                          0f} MAD")  
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\03_feature_engineering.py                                     40 SEUIL_TED_I
+                                                                                                                          MMO   =    
+                                                                                                                          0.40       
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\03_feature_engineering.py                                     41 SEUIL_TED_C
+                                                                                                                          ONSO  =    
+                                                                                                                          0.50       
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\03_feature_engineering.py                                     43 SEUIL_INSTA
+                                                                                                                          BLE   = 2  
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\03_feature_engineering.py                                    134 df["flag_su
+                                                                                                                          rendette"] 
+                                                                                                                          = (df["taux
+                                                                                                                          _endettemen
+                                                                                                                          t"] > SEUIL
+                                                                                                                          _TED_IMMO).
+                                                                                                                          astype(int)
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\03_feature_engineering.py                                    136 df["flag_in
+                                                                                                                          stable"]   
+                                                                                                                          = (df["anci
+                                                                                                                          ennete_empl
+                                                                                                                          oi_ans"] < 
+                                                                                                                          SEUIL_INSTA
+                                                                                                                          BLE).astype
+                                                                                                                          (int)      
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\04_split_encodage_smote.py                                   110 #   - Les  
+                                                                                                                          arbres     
+                                                                                                                          splitent   
+                                                                                                                          sur seuils 
+                                                                                                                          → pas      
+                                                                                                                          d'ordre    
+                                                                                                                          imposé     
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\05_lightgbm_smote.py                                          55 # FONCTION 
+                                                                                                                          SEUIL      
+                                                                                                                          OPTIMAL    
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\05_lightgbm_smote.py                                          58 def seuil_o
+                                                                                                                          ptimal(y_tr
+                                                                                                                          ue,        
+                                                                                                                          y_proba, re
+                                                                                                                          call_min=0.
+                                                                                                                          60):       
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\05_lightgbm_smote.py                                          59     meilleu
+                                                                                                                          r_seuil =  
+                                                                                                                          0.5        
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\05_lightgbm_smote.py                                          61     fallbac
+                                                                                                                          k_seuil =  
+                                                                                                                          0.5        
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\05_lightgbm_smote.py                                          72            
+                                                                                                                           fallback_s
+                                                                                                                          euil = s   
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\05_lightgbm_smote.py                                          77            
+                                                                                                                           meilleur_s
+                                                                                                                          euil = s   
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\05_lightgbm_smote.py                                          80            
+                                                                                                                          print(f"   
+                                                                                                                          [!]        
+                                                                                                                          Fallback se
+                                                                                                                          uil={fallba
+                                                                                                                          ck_seuil:.2
+                                                                                                                          f}")       
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\05_lightgbm_smote.py                                          81            
+                                                                                                                          return roun
+                                                                                                                          d(fallback_
+                                                                                                                          seuil, 2), 
+                                                                                                                          round(fallb
+                                                                                                                          ack_rec, 4)
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\05_lightgbm_smote.py                                          82     return 
+                                                                                                                          round(meill
+                                                                                                                          eur_seuil, 
+                                                                                                                          2), round(m
+                                                                                                                          eilleur_f1,
+                                                                                                                           4)        
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\05_lightgbm_smote.py                                         209 # Seuil    
+                                                                                                                          optimal    
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\05_lightgbm_smote.py                                         210 seuil,     
+                                                                                                                          score_v5 = 
+                                                                                                                          seuil_optim
+                                                                                                                          al(y_test, 
+                                                                                                                          y_proba, re
+                                                                                                                          call_min=0.
+                                                                                                                          60)        
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\05_lightgbm_smote.py                                         211 y_pred =   
+                                                                                                                          (y_proba   
+                                                                                                                          >= seuil).a
+                                                                                                                          stype(int) 
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\05_lightgbm_smote.py                                         228 print(f"\n 
+                                                                                                                           Seuil     
+                                                                                                                          optimal :  
+                                                                                                                          {seuil}  (F
+                                                                                                                          1={score_v5
+                                                                                                                          :.4f})")   
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\05_lightgbm_smote.py                                         290            
+                                                                                                                          'Seuil':   
+                                                                                                                                     
+                                                                                                                          seuil,     
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\05_lightgbm_smote.py                                         301     pickle.
+                                                                                                                          dump({'mode
+                                                                                                                          l': lgbm,  
+                                                                                                                          'seuil':   
+                                                                                                                          seuil}, f) 
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\05_lightgbm_smote.py                                         302 print(f"\n✅
+                                                                                                                                     
+                                                                                                                          Sauvegarde 
+                                                                                                                          : models/lg
+                                                                                                                          bm_smote.pk
+                                                                                                                          l  (seuil={
+                                                                                                                          seuil})")  
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\05_lightgbm_smote.py                                         320            
+                                                                                                                          f" {'Recall
+                                                                                                                          ':>8}      
+                                                                                                                          {'F1':>7} {
+                                                                                                                          'Seuil':>7}
+                                                                                                                          ")         
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\05_lightgbm_smote.py                                         328            
+                                                                                                                          f" {xgb_row
+                                                                                                                          ['Seuil']:>
+                                                                                                                          7.2f}")    
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\05_lightgbm_smote.py                                         335            
+                                                                                                                          f" {seuil:>
+                                                                                                                          7.2f}")    
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\05_lightgbm_smote.py                                         368     Seuil  
+                                                                                                                          de         
+                                                                                                                          decision   
+                                                                                                                          : {seuil}  
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\05_modele_smoths.py                                           56 # FONCTION 
+                                                                                                                          SEUIL      
+                                                                                                                          OPTIMAL    
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\05_modele_smoths.py                                           59 def seuil_o
+                                                                                                                          ptimal(y_tr
+                                                                                                                          ue,        
+                                                                                                                          y_proba, re
+                                                                                                                          call_min=0.
+                                                                                                                          60):       
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\05_modele_smoths.py                                           60     meilleu
+                                                                                                                          r_seuil =  
+                                                                                                                          0.5        
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\05_modele_smoths.py                                           62     fallbac
+                                                                                                                          k_seuil =  
+                                                                                                                          0.5        
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\05_modele_smoths.py                                           73            
+                                                                                                                           fallback_s
+                                                                                                                          euil = s   
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\05_modele_smoths.py                                           78            
+                                                                                                                           meilleur_s
+                                                                                                                          euil = s   
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\05_modele_smoths.py                                           81            
+                                                                                                                          print(f"   
+                                                                                                                          [!]        
+                                                                                                                          Fallback se
+                                                                                                                          uil={fallba
+                                                                                                                          ck_seuil:.2
+                                                                                                                          f}")       
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\05_modele_smoths.py                                           82            
+                                                                                                                          return roun
+                                                                                                                          d(fallback_
+                                                                                                                          seuil, 2), 
+                                                                                                                          round(fallb
+                                                                                                                          ack_rec, 4)
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\05_modele_smoths.py                                           83     return 
+                                                                                                                          round(meill
+                                                                                                                          eur_seuil, 
+                                                                                                                          2), round(m
+                                                                                                                          eilleur_f1,
+                                                                                                                           4)        
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\05_modele_smoths.py                                           87 # FONCTION 
+                                                                                                                          EVALUATION 
+                                                                                                                          — AUC +    
+                                                                                                                          PR-AUC +   
+                                                                                                                          CV + seuil 
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\05_modele_smoths.py                                          133     # ──   
+                                                                                                                          SEUIL      
+                                                                                                                          OPTIMAL ───
+                                                                                                                          ───────────
+                                                                                                                          ───────────
+                                                                                                                          ───────────
+                                                                                                                          ─────────  
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\05_modele_smoths.py                                          134     seuil, 
+                                                                                                                          score_v5 = 
+                                                                                                                          seuil_optim
+                                                                                                                          al(y_te,   
+                                                                                                                          y_proba, re
+                                                                                                                          call_min=0.
+                                                                                                                          60)        
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\05_modele_smoths.py                                          135     y_pred 
+                                                                                                                          = (y_proba 
+                                                                                                                          >= seuil).a
+                                                                                                                          stype(int) 
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\05_modele_smoths.py                                          155            
+                                                                                                                          print(f"\n 
+                                                                                                                           Seuil     
+                                                                                                                          optimal :  
+                                                                                                                          {seuil}  (F
+                                                                                                                          1={score_v5
+                                                                                                                          :.4f})")   
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\05_modele_smoths.py                                          197            
+                                                                                                                          'Seuil':   
+                                                                                                                                     
+                                                                                                                          seuil,     
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\05_modele_smoths.py                                          236     pickle.
+                                                                                                                          dump({'mode
+                                                                                                                          l': lr,    
+                                                                                                                          'scaler':  
+                                                                                                                          scaler,    
+                                                                                                                          'seuil': re
+                                                                                                                          s['Seuil']}
+                                                                                                                          , f)       
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\05_modele_smoths.py                                          237 print(f"Sau
+                                                                                                                          vegarde : m
+                                                                                                                          odels/lr_sm
+                                                                                                                          ote.pkl  (s
+                                                                                                                          euil={res['
+                                                                                                                          Seuil']})")
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\05_modele_smoths.py                                          265     pickle.
+                                                                                                                          dump({'mode
+                                                                                                                          l': rf,    
+                                                                                                                          'seuil': re
+                                                                                                                          s['Seuil']}
+                                                                                                                          , f)       
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\05_modele_smoths.py                                          266 print(f"Sau
+                                                                                                                          vegarde : m
+                                                                                                                          odels/rf_sm
+                                                                                                                          ote.pkl  (s
+                                                                                                                          euil={res['
+                                                                                                                          Seuil']})")
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\05_modele_smoths.py                                          316     pickle.
+                                                                                                                          dump({'mode
+                                                                                                                          l': xgb,   
+                                                                                                                          'seuil': re
+                                                                                                                          s['Seuil']}
+                                                                                                                          , f)       
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\05_modele_smoths.py                                          317 print(f"Sau
+                                                                                                                          vegarde : m
+                                                                                                                          odels/xgb_s
+                                                                                                                          mote.pkl  (
+                                                                                                                          seuil={res[
+                                                                                                                          'Seuil']})"
+                                                                                                                          )          
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\05_modele_smoths.py                                          336       f" {'
+                                                                                                                          Recall':>8}
+                                                                                                                           {'F1':>7} 
+                                                                                                                          {'Seuil':>7
+                                                                                                                          }")        
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\05_modele_smoths.py                                          346            
+                                                                                                                          f" {r['Seui
+                                                                                                                          l']:>7.2f}"
+                                                                                                                          )          
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\06_lightgbm_tuning.py                                         84 # SEUIL    
+                                                                                                                          OPTIMAL    
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\06_lightgbm_tuning.py                                         86 def seuil_o
+                                                                                                                          ptimal(y_tr
+                                                                                                                          ue,        
+                                                                                                                          y_proba, re
+                                                                                                                          call_min=0.
+                                                                                                                          60):       
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\06_lightgbm_tuning.py                                        111 # APPLICATI
+                                                                                                                          ON SEUIL   
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\06_lightgbm_tuning.py                                        113 seuil = seu
+                                                                                                                          il_optimal(
+                                                                                                                          y_test,    
+                                                                                                                          y_proba)   
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\06_lightgbm_tuning.py                                        114 y_pred =   
+                                                                                                                          (y_proba   
+                                                                                                                          >= seuil).a
+                                                                                                                          stype(int) 
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\06_lightgbm_tuning.py                                        123 print("Seui
+                                                                                                                          l      :", 
+                                                                                                                          seuil)     
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\06_lightgbm_tuning.py                                        138     pickle.
+                                                                                                                          dump({'mode
+                                                                                                                          l': model, 
+                                                                                                                          'seuil':   
+                                                                                                                          seuil}, f) 
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\06_model_logistic_balanced.py                                 94 # SEUIL    
+                                                                                                                          OPTIMAL    
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\06_model_logistic_balanced.py                                 96 def seuil_o
+                                                                                                                          ptimal(y_tr
+                                                                                                                          ue,        
+                                                                                                                          y_proba, re
+                                                                                                                          call_min=0.
+                                                                                                                          60):       
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\06_model_logistic_balanced.py                                126 seuil, _ = 
+                                                                                                                          seuil_optim
+                                                                                                                          al(y_test, 
+                                                                                                                          y_proba)   
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\06_model_logistic_balanced.py                                127 y_pred   = 
+                                                                                                                          (y_proba   
+                                                                                                                          >= seuil).a
+                                                                                                                          stype(int) 
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\06_model_logistic_balanced.py                                135 print(f"Seu
+                                                                                                                          il      :  
+                                                                                                                          {seuil}")  
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\06_model_logistic_balanced.py                                150     pickle.
+                                                                                                                          dump({'mode
+                                                                                                                          l':model,'s
+                                                                                                                          caler':scal
+                                                                                                                          er,'seuil':
+                                                                                                                          seuil}, f) 
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\06_model_rf_xgb_lgbm.py                                       44 # SEUIL    
+                                                                                                                          OPTIMAL    
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\06_model_rf_xgb_lgbm.py                                       46 def seuil_o
+                                                                                                                          ptimal(y_tr
+                                                                                                                          ue,        
+                                                                                                                          y_proba, re
+                                                                                                                          call_min=0.
+                                                                                                                          60):       
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\06_model_rf_xgb_lgbm.py                                       89     seuil  
+                                                                                                                          = seuil_opt
+                                                                                                                          imal(y_test
+                                                                                                                          , y_proba) 
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\06_model_rf_xgb_lgbm.py                                       90     y_pred 
+                                                                                                                          = (y_proba 
+                                                                                                                          >= seuil).a
+                                                                                                                          stype(int) 
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\06_model_rf_xgb_lgbm.py                                      103     print(f
+                                                                                                                          "Seuil     
+                                                                                                                           :         
+                                                                                                                          {seuil}")  
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\07_notation_abb.py                                           238            
+                                                                                                                          ATTENTION  
+                                                                                                                          : seuil a  
+                                                                                                                          2 ans (pas 
+                                                                                                                          9 ans      
+                                                                                                                          comme immo)
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\07_notation_abb.py                                           380            
+                                                                                                                          (0.047079, 
+                                                                                                                           "BB+",    
+                                                                                                                          0.52,      
+                                                                                                                          0.57),     
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\07_notation_abb.py                                           392     for    
+                                                                                                                          seuil,     
+                                                                                                                          note,      
+                                                                                                                          pd_pit,    
+                                                                                                                          pd_ttc in  
+                                                                                                                          grille:    
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\07_notation_abb.py                                           393         if 
+                                                                                                                          notation_fi
+                                                                                                                          nale <=    
+                                                                                                                          seuil:     
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\07_notation_abb.py                                           728            
+                                                                                                                          seuil_ml   
+                                                                                                                          = lgbm_data
+                                                                                                                          ['seuil']  
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\07_notation_abb.py                                           735     decisio
+                                                                                                                          n_ml =     
+                                                                                                                          (proba_ml  
+                                                                                                                          >= seuil_ml
+                                                                                                                          ).astype(in
+                                                                                                                          t)         
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\07_notation_abb.py                                           739     df_note
+                                                                                                                          ['seuil_ml'
+                                                                                                                          ]    =     
+                                                                                                                          seuil_ml   
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\07_notation_abb.py                                           866            
+                                                                                                                          print(f"   
+                                                                                                                          ML  :      
+                                                                                                                          LightGBM cl
+                                                                                                                          ass_weight 
+                                                                                                                          — AUC      
+                                                                                                                          0.7619 —   
+                                                                                                                          seuil {seui
+                                                                                                                          l_ml}")    
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\08_formulaire_client.py                                      126         'EX
+                                                                                                                          T_SOURCE_ME
+                                                                                                                          AN':       
+                                                                                                                            0.50,    
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\08_formulaire_client.py                                      180 # ALERTES  
+                                                                                                                          BORDERLINE 
+                                                                                                                          — seuils   
+                                                                                                                          proches    
+                                                                                                                          (<5%)      
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\08_formulaire_client.py                                      184            
+                                                                                                                          Detecte    
+                                                                                                                          les        
+                                                                                                                          variables  
+                                                                                                                          proches    
+                                                                                                                          d'un seuil 
+                                                                                                                          critique.  
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\08_formulaire_client.py                                      189     # Taux 
+                                                                                                                          endettement
+                                                                                                                           : seuil   
+                                                                                                                          40%,       
+                                                                                                                          alerte si  
+                                                                                                                          entre 35%  
+                                                                                                                          et 40%     
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\08_formulaire_client.py                                      197     #      
+                                                                                                                          Reste a    
+                                                                                                                          vivre :    
+                                                                                                                          seuil 1500 
+                                                                                                                          MAD,       
+                                                                                                                          alerte si  
+                                                                                                                          entre 1500 
+                                                                                                                          et 2000    
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\08_formulaire_client.py                                      201            
+                                                                                                                           f"⚠️      
+                                                                                                                          Reste a    
+                                                                                                                          vivre      
+                                                                                                                          {rav:,.0f} 
+                                                                                                                          MAD —      
+                                                                                                                          marge      
+                                                                                                                          faible     
+                                                                                                                          (seuil : 1 
+                                                                                                                          500 MAD)") 
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\08_formulaire_client.py                                      203     # Age  
+                                                                                                                          fin credit 
+                                                                                                                          : seuil 60 
+                                                                                                                          ans,       
+                                                                                                                          alerte si  
+                                                                                                                          entre 57   
+                                                                                                                          et 60      
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\08_formulaire_client.py                                      211     #      
+                                                                                                                          Anciennete 
+                                                                                                                          emploi :   
+                                                                                                                          seuil 1    
+                                                                                                                          an, alerte 
+                                                                                                                          si entre 1 
+                                                                                                                          et 2 ans   
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\08_formulaire_client.py                                      493     (0.0470
+                                                                                                                          79,"BB+",0.
+                                                                                                                          52,0.57),(0
+                                                                                                                          .051275,"BB
+                                                                                                                          ",0.75,0.83
+                                                                                                                          ),         
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\08_formulaire_client.py                                      532     for    
+                                                                                                                          seuil,     
+                                                                                                                          note,      
+                                                                                                                          pd_pit,    
+                                                                                                                          pd_ttc in  
+                                                                                                                          grille:    
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\08_formulaire_client.py                                      533         if 
+                                                                                                                          notf <=    
+                                                                                                                          seuil:     
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\08_formulaire_client.py                                      581            
+                                                                                                                          seuil_ml   
+                                                                                                                           = 0.56    
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\08_formulaire_client.py                                      586            
+                                                                                                                          seuil_ml   
+                                                                                                                          = lgbm_data
+                                                                                                                          ['seuil']  
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\08_formulaire_client.py                                      609         dec
+                                                                                                                          ision_ml = 
+                                                                                                                          'DEFAUT'   
+                                                                                                                          if         
+                                                                                                                          proba_ml   
+                                                                                                                          >=         
+                                                                                                                          seuil_ml   
+                                                                                                                          else 'BON  
+                                                                                                                          PAYEUR'    
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\08_formulaire_client.py                                      611         #  
+                                                                                                                          Marge par  
+                                                                                                                          rapport au 
+                                                                                                                          seuil ML   
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\08_formulaire_client.py                                      612            
+                                                                                                                          marge_ml = 
+                                                                                                                          abs(proba_m
+                                                                                                                          l -        
+                                                                                                                          seuil_ml)  
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\08_formulaire_client.py                                      613            
+                                                                                                                          statut_ml  
+                                                                                                                          = "BORDERLI
+                                                                                                                          NE" if     
+                                                                                                                          marge_ml < 
+                                                                                                                          0.05 else  
+                                                                                                                          ("SOLIDE"  
+                                                                                                                          if         
+                                                                                                                          proba_ml < 
+                                                                                                                          seuil_ml   
+                                                                                                                          else       
+                                                                                                                          "RISQUE    
+                                                                                                                          CONFIRME") 
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\08_formulaire_client.py                                      616            
+                                                                                                                          print(f"   
+                                                                                                                          Seuil ML   
+                                                                                                                                     
+                                                                                                                          : {seuil_ml
+                                                                                                                          }")        
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\08_formulaire_client.py                                      672            
+                                                                                                                          print(f"   
+                                                                                                                           Probabilit
+                                                                                                                          e defaut : 
+                                                                                                                          {proba_ml:.
+                                                                                                                          1%}        
+                                                                                                                          (seuil {seu
+                                                                                                                          il_ml})")  
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\08_formulaire_client.py                                      683            
+                                                                                                                          print(f"   
+                                                                                                                          │  ⚠️  Prob
+                                                                                                                          abilite ML 
+                                                                                                                          a {proba_ml
+                                                                                                                          :.1%} —    
+                                                                                                                          marge      
+                                                                                                                          seuil : {ma
+                                                                                                                          rge_ml:.1%}
+                                                                                                                          ")         
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\08_formulaire_client.py                                      692         'se
+                                                                                                                          uil_ml':   
+                                                                                                                            seuil_ml,
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\08_formulaire_client.py                                      730            
+                                                                                                                           'CNT_FAM_M
+                                                                                                                          EMBERS':4,'
+                                                                                                                          EXT_SOURCE_
+                                                                                                                          MEAN':0.55,
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\08_formulaire_client.py                                      731            
+                                                                                                                           'SKIP_SCOR
+                                                                                                                          E_1':0.6,'S
+                                                                                                                          KIP_SCORE_2
+                                                                                                                          ':0.58,    
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\08_formulaire_client.py                                      964     # ──   
+                                                                                                                          PROFIL 2 : 
+                                                                                                                          Eligible   
+                                                                                                                          borderline 
+                                                                                                                          — ML       
+                                                                                                                          proche     
+                                                                                                                          seuil      
+                                                                                                                          ────────── 
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\09_shap.py                                                    37 SEUIL_ML   
+                                                                                                                             = 0.55  
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\09_shap.py                                                    91 y_pred  =  
+                                                                                                                          (y_proba   
+                                                                                                                          >= SEUIL_ML
+                                                                                                                          ).astype(in
+                                                                                                                          t)         
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\09_shap.py                                                   134 df_shap['de
+                                                                                                                          cision']   
+                                                                                                                          = np.where(
+                                                                                                                          probas_samp
+                                                                                                                          le >=      
+                                                                                                                          SEUIL_ML,  
+                                                                                                                          'DEFAUT', '
+                                                                                                                          BON_PAYEUR'
+                                                                                                                          )          
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\09_shap.py                                                   191     plot_ty
+                                                                                                                          pe='dot',  
+                                                                                                                          alpha=0.55,
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\09_shap.py                                                   334            
+                                                                                                                          f'Seuil ML 
+                                                                                                                          : {SEUIL_ML
+                                                                                                                          }',        
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\09_shap.py                                                   348 idx_defaut 
+                                                                                                                          = np.where(
+                                                                                                                          probas_samp
+                                                                                                                          le >= SEUIL
+                                                                                                                          _ML)[0]    
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\09_shap.py                                                   350     (probas
+                                                                                                                          _sample >= 
+                                                                                                                          0.40) & (pr
+                                                                                                                          obas_sample
+                                                                                                                           <         
+                                                                                                                          SEUIL_ML)  
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\09_shap.py                                                   457 ax_proba.ax
+                                                                                                                          hline(SEUIL
+                                                                                                                          _ML, color=
+                                                                                                                          PALETTE['ro
+                                                                                                                          uge'],     
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\09_shap.py                                                   459            
+                                                                                                                                 labe
+                                                                                                                          l=f'Seuil {
+                                                                                                                          SEUIL_ML}')
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\09_shap.py                                                   485 ax_proba.ax
+                                                                                                                          hspan(SEUIL
+                                                                                                                          _ML, 1.0,  
+                                                                                                                          alpha=0.06,
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\09_shap.py                                                   487 ax_proba.ax
+                                                                                                                          hspan(0,   
+                                                                                                                          SEUIL_ML,  
+                                                                                                                          alpha=0.04,
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\09_shap.py                                                   489 ax_proba.te
+                                                                                                                          xt(len(pr_o
+                                                                                                                          rd) *      
+                                                                                                                          0.98,      
+                                                                                                                          SEUIL_ML + 
+                                                                                                                          0.02,      
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\09_shap.py                                                   492 ax_proba.te
+                                                                                                                          xt(len(pr_o
+                                                                                                                          rd) *      
+                                                                                                                          0.98,      
+                                                                                                                          SEUIL_ML - 
+                                                                                                                          0.05,      
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\09_shap.py                                                   617 print(f"Seu
+                                                                                                                          il ML      
+                                                                                                                            : {SEUIL_
+                                                                                                                          ML}")      
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\eligibility.py                                                11 SEUIL_TED  
+                                                                                                                               =     
+                                                                                                                          0.40   #   
+                                                                                                                          règle      
+                                                                                                                          stricte    
+                                                                                                                          (sécurité) 
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\eligibility.py                                                47     (df["ta
+                                                                                                                          ux_endettem
+                                                                                                                          ent"] >    
+                                                                                                                          SEUIL_TED) 
+                                                                                                                          & (df["elig
+                                                                                                                          ible"] ==  
+                                                                                                                          1),        
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\pipeline_complet.py                                           74         res
+                                                                                                                          ['seuil']  
+                                                                                                                          = lgbm_data
+                                                                                                                          ['seuil']  
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\pipeline_complet.py                                           75         ok(
+                                                                                                                          f"Modele   
+                                                                                                                          ML :       
+                                                                                                                          LightGBM | 
+                                                                                                                          seuil {res[
+                                                                                                                          'seuil']}")
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\pipeline_complet.py                                           79         res
+                                                                                                                          ['seuil']  
+                                                                                                                          = 0.55     
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\pipeline_complet.py                                          320         'EX
+                                                                                                                          T_SOURCE_ME
+                                                                                                                          AN':       
+                                                                                                                             0.50,   
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\pipeline_complet.py                                          321         'SK
+                                                                                                                          IP_SCORE_1'
+                                                                                                                          :          
+                                                                                                                             0.50,   
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\pipeline_complet.py                                          322         'SK
+                                                                                                                          IP_SCORE_2'
+                                                                                                                          :          
+                                                                                                                             0.50,   
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\pipeline_complet.py                                          489     (0.0470
+                                                                                                                          79,"BB+",0.
+                                                                                                                          52,0.57),(0
+                                                                                                                          .051275,"BB
+                                                                                                                          ",0.75,0.83
+                                                                                                                          ),         
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\pipeline_complet.py                                          648            
+                                                                                                                          proba_ml   
+                                                                                                                           = 0.50    
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\pipeline_complet.py                                          650            
+                                                                                                                          seuil_ml   
+                                                                                                                           = res.get(
+                                                                                                                          'seuil',   
+                                                                                                                          0.55)      
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\pipeline_complet.py                                          670            
+                                                                                                                           decision_m
+                                                                                                                          l =        
+                                                                                                                          'DEFAUT'   
+                                                                                                                          if         
+                                                                                                                          proba_ml   
+                                                                                                                          >=         
+                                                                                                                          seuil_ml   
+                                                                                                                          else 'BON  
+                                                                                                                          PAYEUR'    
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\pipeline_complet.py                                          672            
+                                                                                                                           marge  = a
+                                                                                                                          bs(proba_ml
+                                                                                                                           -         
+                                                                                                                          seuil_ml)  
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\pipeline_complet.py                                          674            
+                                                                                                                                     
+                                                                                                                          else       
+                                                                                                                          'SOLIDE'   
+                                                                                                                          if         
+                                                                                                                          proba_ml < 
+                                                                                                                          seuil_ml   
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\pipeline_complet.py                                          678            
+                                                                                                                           print(f"  
+                                                                                                                          Seuil      
+                                                                                                                                  : {
+                                                                                                                          seuil_ml}")
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\pipeline_complet.py                                          730            
+                                                                                                                          print(f"\n 
+                                                                                                                           Scoring   
+                                                                                                                          ML      : {
+                                                                                                                          proba_ml:.1
+                                                                                                                          %}  (seuil 
+                                                                                                                          {seuil_ml})
+                                                                                                                          ")         
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\10_chatbot_abb\chatbot_abb\core\darija_safety.py              32     re.comp
+                                                                                                                          ile(r'seuil
+                                                                                                                          \s*[=:]\s*0
+                                                                                                                          ?\.\d+', re
+                                                                                                                          .IGNORECASE
+                                                                                                                          ),         
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\10_chatbot_abb\chatbot_abb\core\darija_safety.py              93            
+                                                                                                                          "seuil:    
+                                                                                                                          0.56": "", 
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\10_chatbot_abb\chatbot_abb\core\darija_safety.py             111     elif   
+                                                                                                                          proba <    
+                                                                                                                          0.56:      
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\10_chatbot_abb\chatbot_abb\core\darija_safety.py             409         r's
+                                                                                                                          euil\s*:?\s
+                                                                                                                          *[\d.]+',  
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\10_chatbot_abb\chatbot_abb\core\detecter_langue.py             6   - Score  
+                                                                                                                          pondéré au 
+                                                                                                                          lieu de    
+                                                                                                                          seuils     
+                                                                                                                          binaires   
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\10_chatbot_abb\chatbot_abb\core\detecter_langue.py           179         if 
+                                                                                                                          ratio_ar > 
+                                                                                                                          0.55:      
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\10_chatbot_abb\chatbot_abb\core\fallback_engine.py           312            
+                                                                                                                                     
+                                                                                                                          "ABB's     
+                                                                                                                          minimum    
+                                                                                                                          living     
+                                                                                                                          threshold  
+                                                                                                                          of 1,500   
+                                                                                                                          MAD.",     
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\10_chatbot_abb\chatbot_abb\core\groq_api.py                  351            
+                                                                                                                          seuil_ted  
+                                                                                                                          = "⚠       
+                                                                                                                          DÉPASSE le 
+                                                                                                                          plafond    
+                                                                                                                          BAM de 40% 
+                                                                                                                          — motif de 
+                                                                                                                          refus régle
+                                                                                                                          mentaire"  
+                                                                                                                          if ted_dec 
+                                                                                                                          > 0.40     
+                                                                                                                          else "✓    
+                                                                                                                          dans les   
+                                                                                                                          normes (≤  
+                                                                                                                          40%)"      
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\10_chatbot_abb\chatbot_abb\core\groq_api.py                  352         lin
+                                                                                                                          es.append(f
+                                                                                                                          "[Taux d'en
+                                                                                                                          dettement] 
+                                                                                                                          {ted_pct:.1
+                                                                                                                          f}% — {seui
+                                                                                                                          l_ted}")   
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\10_chatbot_abb\chatbot_abb\core\groq_api.py                  358            
+                                                                                                                          seuil_rav  
+                                                                                                                          = "⚠       
+                                                                                                                          inférieur  
+                                                                                                                          au seuil   
+                                                                                                                          ABB de 1   
+                                                                                                                          500 MAD    
+                                                                                                                          (critère   
+                                                                                                                          interne    
+                                                                                                                          ABB, pas   
+                                                                                                                          BAM)" if   
+                                                                                                                          rav < 1500 
+                                                                                                                          else "✓    
+                                                                                                                          suffisant  
+                                                                                                                          (≥ 1 500   
+                                                                                                                          MAD)"      
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\10_chatbot_abb\chatbot_abb\core\groq_api.py                  359         lin
+                                                                                                                          es.append(f
+                                                                                                                          "[Reste à  
+                                                                                                                          vivre]     
+                                                                                                                          {rav:,.0f} 
+                                                                                                                          MAD/mois — 
+                                                                                                                          {seuil_rav}
+                                                                                                                          ")         
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\10_chatbot_abb\chatbot_abb\core\groq_api.py                  362            
+                                                                                                                          seuil_rav  
+                                                                                                                          = "⚠       
+                                                                                                                          inférieur  
+                                                                                                                          au seuil   
+                                                                                                                          ABB de 1   
+                                                                                                                          500 MAD    
+                                                                                                                          (critère   
+                                                                                                                          interne)"  
+                                                                                                                          if         
+                                                                                                                          _rav_calc  
+                                                                                                                          < 1500     
+                                                                                                                          else "✓    
+                                                                                                                          suffisant" 
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\10_chatbot_abb\chatbot_abb\core\groq_api.py                  363         lin
+                                                                                                                          es.append(f
+                                                                                                                          "[Reste à  
+                                                                                                                          vivre] {_ra
+                                                                                                                          v_calc:,.0f
+                                                                                                                          } MAD/mois 
+                                                                                                                          (estimé) — 
+                                                                                                                          {seuil_rav}
+                                                                                                                          ")         
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\10_chatbot_abb\chatbot_abb\core\rag_engine.py                337            
+                                                                                                                                   # 
+                                                                                                                          Seuil      
+                                                                                                                          abaissé à  
+                                                                                                                          0.40 pour  
+                                                                                                                          les        
+                                                                                                                          requêtes in
+                                                                                                                          formelles  
+                                                                                                                          (darija,   
+                                                                                                                          typos, abré
+                                                                                                                          viations)  
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\10_chatbot_abb\chatbot_abb\core\rag_engine.py                394            
+                                                                                                                               #     
+                                                                                                                          Keyword    
+                                                                                                                          fallback   
+                                                                                                                          si aucun   
+                                                                                                                          résultat   
+                                                                                                                          vectoriel  
+                                                                                                                          ne dépasse 
+                                                                                                                          le seuil   
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\10_chatbot_abb\chatbot_abb\core\scoring_pipeline.py           48     (0.0470
+                                                                                                                          79,"BB+",0.
+                                                                                                                          52,0.57),(0
+                                                                                                                          .051275,"BB
+                                                                                                                          ",0.75,0.83
+                                                                                                                          ),         
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\10_chatbot_abb\chatbot_abb\core\scoring_pipeline.py           65         _ca
+                                                                                                                          che['seuil'
+                                                                                                                          ]    =     
+                                                                                                                          d['seuil'] 
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\10_chatbot_abb\chatbot_abb\core\scoring_pipeline.py           68         _ca
+                                                                                                                          che['seuil'
+                                                                                                                          ]    = 0.56
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\10_chatbot_abb\chatbot_abb\core\scoring_pipeline.py           89 # Excel    
+                                                                                                                          IMMOBILIER 
+                                                                                                                          K5  :      
+                                                                                                                          durée      
+                                                                                                                          (mois),    
+                                                                                                                          seuil      
+                                                                                                                          65/480     
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\10_chatbot_abb\chatbot_abb\core\scoring_pipeline.py           91 # Excel    
+                                                                                                                          IMMOBILIER 
+                                                                                                                          K9  :      
+                                                                                                                          revenu     
+                                                                                                                          ANNUEL     
+                                                                                                                          MAD, seuil 
+                                                                                                                          47500/72000
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\10_chatbot_abb\chatbot_abb\core\scoring_pipeline.py          105 # Excel    
+                                                                                                                          IMMOBILIER 
+                                                                                                                          K22 : CMC  
+                                                                                                                          3 mois (CC 
+                                                                                                                          +          
+                                                                                                                          Épargne),  
+                                                                                                                          seuil      
+                                                                                                                          21258.838  
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\10_chatbot_abb\chatbot_abb\core\scoring_pipeline.py          141 # Excel CON
+                                                                                                                          SOMMATION  
+                                                                                                                          K29 :      
+                                                                                                                          revenu     
+                                                                                                                          MENSUEL    
+                                                                                                                          MAD, seuil 
+                                                                                                                          5521       
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\10_chatbot_abb\chatbot_abb\core\scoring_pipeline.py          143 # Excel CON
+                                                                                                                          SOMMATION  
+                                                                                                                          K31 : CMC  
+                                                                                                                          3 mois CC, 
+                                                                                                                          seuils     
+                                                                                                                          9600/16480 
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\10_chatbot_abb\chatbot_abb\core\scoring_pipeline.py          147 # Excel CON
+                                                                                                                          SOMMATION  
+                                                                                                                          K35 :      
+                                                                                                                          somme      
+                                                                                                                          soldes fin 
+                                                                                                                          de mois 3  
+                                                                                                                          mois,      
+                                                                                                                          seuils     
+                                                                                                                          85/17090   
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\10_chatbot_abb\chatbot_abb\core\scoring_pipeline.py          337         'EX
+                                                                                                                          T_SOURCE_ME
+                                                                                                                          AN':     _f
+                                                                                                                          ('EXT_SOURC
+                                                                                                                          E_MEAN',   
+                                                                                                                          0.50),     
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\10_chatbot_abb\chatbot_abb\core\scoring_pipeline.py          338         'SK
+                                                                                                                          IP_SCORE_1'
+                                                                                                                          :        _f
+                                                                                                                          ('SKIP_SCOR
+                                                                                                                          E_1',      
+                                                                                                                          0.50),     
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\10_chatbot_abb\chatbot_abb\core\scoring_pipeline.py          339         'SK
+                                                                                                                          IP_SCORE_2'
+                                                                                                                          :        _f
+                                                                                                                          ('SKIP_SCOR
+                                                                                                                          E_2',      
+                                                                                                                          0.50),     
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\10_chatbot_abb\chatbot_abb\core\scoring_pipeline.py          350            
+                                                                                                                          return {'pr
+                                                                                                                          oba':0.50,'
+                                                                                                                          decision':'
+                                                                                                                          INCONNU','s
+                                                                                                                          euil':0.56,
+                                                                                                                          'marge':0.0
+                                                                                                                          6}         
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\10_chatbot_abb\chatbot_abb\core\scoring_pipeline.py          363         seu
+                                                                                                                          il=res['seu
+                                                                                                                          il']       
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\10_chatbot_abb\chatbot_abb\core\scoring_pipeline.py          366            
+                                                                                                                           'decision'
+                                                                                                                          :'DEFAUT'  
+                                                                                                                          if proba>=s
+                                                                                                                          euil else  
+                                                                                                                          'BON       
+                                                                                                                          PAYEUR',   
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\10_chatbot_abb\chatbot_abb\core\scoring_pipeline.py          367            
+                                                                                                                           'seuil':  
+                                                                                                                           seuil,    
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\10_chatbot_abb\chatbot_abb\core\scoring_pipeline.py          368            
+                                                                                                                           'marge':  
+                                                                                                                           round(abs(
+                                                                                                                          proba-seuil
+                                                                                                                          ),4),      
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\10_chatbot_abb\chatbot_abb\core\scoring_pipeline.py          371            
+                                                                                                                          return {'pr
+                                                                                                                          oba':0.50,'
+                                                                                                                          decision':'
+                                                                                                                          INCONNU','s
+                                                                                                                          euil':0.56,
+                                                                                                                          'marge':0.0
+                                                                                                                          6,'err':str
+                                                                                                                          (e)}       
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\10_chatbot_abb\chatbot_abb\core\scoring_pipeline.py          703         "EX
+                                                                                                                          T_SOURCE_ME
+                                                                                                                          AN": 0.50, 
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\10_chatbot_abb\chatbot_abb\core\scoring_pipeline.py          704         "SK
+                                                                                                                          IP_SCORE_1"
+                                                                                                                          : 0.50,    
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\10_chatbot_abb\chatbot_abb\core\scoring_pipeline.py          705         "SK
+                                                                                                                          IP_SCORE_2"
+                                                                                                                          : 0.50,    
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\10_chatbot_abb\chatbot_abb\core\scoring_pipeline.py          768            
+                                                                                                                           "CNT_FAM_M
+                                                                                                                          EMBERS":   
+                                                                                                                          2, "EXT_SOU
+                                                                                                                          RCE_MEAN": 
+                                                                                                                          0.50,      
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\10_chatbot_abb\chatbot_abb\core\scoring_pipeline.py          769            
+                                                                                                                           "SKIP_SCOR
+                                                                                                                          E_1":      
+                                                                                                                          0.50, "SKIP
+                                                                                                                          _SCORE_2": 
+                                                                                                                          0.50, "flag
+                                                                                                                          _ext1_dispo
+                                                                                                                          nible": 0, 
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\10_chatbot_abb\chatbot_abb\core\shared_store.py               66         'se
+                                                                                                                          uil_ml':   
+                                                                                                                            s(ml.get(
+                                                                                                                          'seuil',   
+                                                                                                                          0.56)),    
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\10_chatbot_abb\chatbot_abb\pages\page_eligibilite.py         237   --gold-li
+                                                                                                                          ne:   rgba(
+                                                                                                                          201,160,32,
+                                                                                                                          0.55);     
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\10_chatbot_abb\chatbot_abb\pages\page_eligibilite.py         983         "EX
+                                                                                                                          T_SOURCE_ME
+                                                                                                                          AN": 0.50, 
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\10_chatbot_abb\chatbot_abb\pages\page_eligibilite.py         984         "SK
+                                                                                                                          IP_SCORE_1"
+                                                                                                                          : 0.50,    
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\10_chatbot_abb\chatbot_abb\pages\page_eligibilite.py         985         "SK
+                                                                                                                          IP_SCORE_2"
+                                                                                                                          : 0.50,    
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\10_chatbot_abb\chatbot_abb\pages\page_landing.py             143   backgroun
+                                                                                                                          d-image:url
+                                                                                                                          ("data:imag
+                                                                                                                          e/svg+xml;u
+                                                                                                                          tf8,<svg xm
+                                                                                                                          lns='http:/
+                                                                                                                          /www.w3.org
+                                                                                                                          /2000/svg' 
+                                                                                                                          width='180'
+                                                                                                                           height='18
+                                                                                                                          0'><filter 
+                                                                                                                          id='n'><feT
+                                                                                                                          urbulence t
+                                                                                                                          ype='fracta
+                                                                                                                          lNoise' bas
+                                                                                                                          eFrequency=
+                                                                                                                          '0.85' numO
+                                                                                                                          ctaves='2' 
+                                                                                                                          stitchTiles
+                                                                                                                          ='stitch'/>
+                                                                                                                          <feColorMat
+                                                                                                                          rix        
+                                                                                                                          values='0  
+                                                                                                                          0 0 0 0.55 
+                                                                                                                          0 0 0 0    
+                                                                                                                          0.42 0 0 0 
+                                                                                                                          0 0.08 0 0 
+                                                                                                                          0 0.07 0'/>
+                                                                                                                          </filter><r
+                                                                                                                          ect width='
+                                                                                                                          100%' heigh
+                                                                                                                          t='100%' fi
+                                                                                                                          lter='url(%
+                                                                                                                          23n)'/></sv
+                                                                                                                          g>");      
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\10_chatbot_abb\chatbot_abb\pages\page_resultat.py             99   backgroun
+                                                                                                                          d-image:url
+                                                                                                                          ("data:imag
+                                                                                                                          e/svg+xml;u
+                                                                                                                          tf8,<svg xm
+                                                                                                                          lns='http:/
+                                                                                                                          /www.w3.org
+                                                                                                                          /2000/svg' 
+                                                                                                                          width='180'
+                                                                                                                           height='18
+                                                                                                                          0'><filter 
+                                                                                                                          id='n'><feT
+                                                                                                                          urbulence t
+                                                                                                                          ype='fracta
+                                                                                                                          lNoise' bas
+                                                                                                                          eFrequency=
+                                                                                                                          '0.85' numO
+                                                                                                                          ctaves='2' 
+                                                                                                                          stitchTiles
+                                                                                                                          ='stitch'/>
+                                                                                                                          <feColorMat
+                                                                                                                          rix        
+                                                                                                                          values='0  
+                                                                                                                          0 0 0 0.55 
+                                                                                                                           0 0 0 0   
+                                                                                                                          0.42  0 0  
+                                                                                                                          0 0 0.08   
+                                                                                                                          0 0 0 0.07 
+                                                                                                                          0'/></filte
+                                                                                                                          r><rect wid
+                                                                                                                          th='100%' h
+                                                                                                                          eight='100%
+                                                                                                                          ' filter='u
+                                                                                                                          rl(%23n)'/>
+                                                                                                                          </svg>");  
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\10_chatbot_abb\chatbot_abb\pages\page_resultat.py            183 .meta-cell 
+                                                                                                                          { backgroun
+                                                                                                                          d:rgba(255,
+                                                                                                                          255,255,0.5
+                                                                                                                          5);        
+                                                                                                                          border:1px 
+                                                                                                                          solid var(-
+                                                                                                                          -line); bor
+                                                                                                                          der-radius:
+                                                                                                                          10px; paddi
+                                                                                                                          ng:10px    
+                                                                                                                          8px; text-a
+                                                                                                                          lign:center
+                                                                                                                          ; }        
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\10_chatbot_abb\chatbot_abb\pages\page_resultat.py            186 .seuil-card
+                                                                                                                           { backgrou
+                                                                                                                          nd:rgba(255
+                                                                                                                          ,255,255,0.
+                                                                                                                          55);       
+                                                                                                                          border:1px 
+                                                                                                                          solid var(-
+                                                                                                                          -line); bor
+                                                                                                                          der-radius:
+                                                                                                                          10px; paddi
+                                                                                                                          ng:12px    
+                                                                                                                          14px; }    
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\10_chatbot_abb\chatbot_abb\pages\page_resultat.py            432   <div clas
+                                                                                                                          s="seuil-ca
+                                                                                                                          rd">       
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\10_chatbot_abb\chatbot_abb\pages\page_resultat.py            631            
+                                                                                                                           bg = 'rgba
+                                                                                                                          (213,250,22
+                                                                                                                          4,0.55)'   
+                                                                                                                          if ok_     
+                                                                                                                          else 'rgba(
+                                                                                                                          255,249,210
+                                                                                                                          ,0.55)'    
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\10_chatbot_abb\chatbot_abb\pages\page_resultat.py            741     <div st
+                                                                                                                          yle="font-f
+                                                                                                                          amily:'JetB
+                                                                                                                          rains Mono'
+                                                                                                                          ,monospace;
+                                                                                                                          font-size:1
+                                                                                                                          0px;color:r
+                                                                                                                          gba(245,200
+                                                                                                                          ,0,0.55);">
+                                                                                                                          © {datetime
+                                                                                                                          .datetime.n
+                                                                                                                          ow().year} 
+                                                                                                                          AL BARID   
+                                                                                                                          BANK ·     
+                                                                                                                          CONFORME   
+                                                                                                                          BANK       
+                                                                                                                          AL-MAGHRIB 
+                                                                                                                          · CHIFFREME
+                                                                                                                          NT TLS     
+                                                                                                                          1.3</div>  
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\10_chatbot_abb\chatbot_abb\pages_c\dashboard.py               56            
+                                                                                                                                     
+                                                                                                                          hole=0.55, 
+                                                                                                                          textinfo="l
+                                                                                                                          abel+percen
+                                                                                                                          t",        
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\10_chatbot_abb\chatbot_abb\pages_c\dashboard.py               88            
+                                                                                                                                     
+                                                                                                                               annota
+                                                                                                                          tion_text="
+                                                                                                                          Seuil      
+                                                                                                                          56%", annot
+                                                                                                                          ation_font_
+                                                                                                                          color="#C03
+                                                                                                                          92B")      
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\10_chatbot_abb\chatbot_abb\pages_c\dossier.py                120     seuil  
+                                                                                                                          = d.get("se
+                                                                                                                          uil_ml",   
+                                                                                                                          0.56)      
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\10_chatbot_abb\chatbot_abb\pages_c\dossier.py                150         cou
+                                                                                                                          leur_proba 
+                                                                                                                          =          
+                                                                                                                          "#B91C1C"  
+                                                                                                                          if proba > 
+                                                                                                                          seuil else 
+                                                                                                                          "#15803D"  
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\10_chatbot_abb\chatbot_abb\pages_c\dossier.py                162            
+                                                                                                                           st.progres
+                                                                                                                          s(min(proba
+                                                                                                                           / seuil,  
+                                                                                                                          1.0) if    
+                                                                                                                          seuil else 
+                                                                                                                          0)         
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\10_chatbot_abb\chatbot_abb\pages_c\dossier.py                165            
+                                                                                                                           c1.metric(
+                                                                                                                          "Seuil", f"
+                                                                                                                          {seuil:.2f}
+                                                                                                                          ")         
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\10_chatbot_abb\chatbot_abb\pages_c\dossier.py                327            
+                                                                                                                                   de
+                                                                                                                          lta={"refer
+                                                                                                                          ence":     
+                                                                                                                          seuil *    
+                                                                                                                          100,       
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\10_chatbot_abb\chatbot_abb\pages_c\dossier.py                332            
+                                                                                                                                     
+                                                                                                                            "bar":   
+                                                                                                                          {"color":  
+                                                                                                                          "#B91C1C"  
+                                                                                                                          if proba > 
+                                                                                                                          seuil else 
+                                                                                                                          "#15803D", 
+                                                                                                                          "thickness"
+                                                                                                                          : 0.3},    
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\10_chatbot_abb\chatbot_abb\pages_c\dossier.py                338            
+                                                                                                                                     
+                                                                                                                            "threshol
+                                                                                                                          d":        
+                                                                                                                          {"line":   
+                                                                                                                          {"color":  
+                                                                                                                          "#B45309", 
+                                                                                                                          "width":   
+                                                                                                                          3}, "thickn
+                                                                                                                          ess":      
+                                                                                                                          0.75,      
+                                                                                                                          "value":   
+                                                                                                                          seuil *    
+                                                                                                                          100},      
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\10_chatbot_abb\chatbot_abb\pages_c\dossier.py                351            
+                                                                                                                                   fi
+                                                                                                                          g_hist.add_
+                                                                                                                          vline(x=seu
+                                                                                                                          il * 100, l
+                                                                                                                          ine_color="
+                                                                                                                          #B45309", l
+                                                                                                                          ine_width=1
+                                                                                                                          , line_dash
+                                                                                                                          ="dash",   
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\10_chatbot_abb\chatbot_abb\pages_c\dossier.py                352            
+                                                                                                                                     
+                                                                                                                                     
+                                                                                                                                annot
+                                                                                                                          ation_text=
+                                                                                                                          "Seuil", an
+                                                                                                                          notation_po
+                                                                                                                          sition="top
+                                                                                                                           right")   
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\10_chatbot_abb\chatbot_abb\pages_c\dossier.py                389            
+                                                                                                                                   fi
+                                                                                                                          llcolor="rg
+                                                                                                                          ba(37,99,23
+                                                                                                                          5,0.15)"   
+                                                                                                                          if proba   
+                                                                                                                          <= seuil   
+                                                                                                                          else "rgba(
+                                                                                                                          185,28,28,0
+                                                                                                                          .15)",     
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\10_chatbot_abb\chatbot_abb\pages_c\dossier.py                390            
+                                                                                                                                   li
+                                                                                                                          ne=dict(col
+                                                                                                                          or="#2563EB
+                                                                                                                          " if proba 
+                                                                                                                          <= seuil   
+                                                                                                                          else       
+                                                                                                                          "#B91C1C", 
+                                                                                                                          width=2), n
+                                                                                                                          ame="Client
+                                                                                                                          ",         
+C:\Users\SUPPORT\Documents\GitHub\scoring-challenger\src\10_chatbot_abb\chatbot_abb\test_corrections_c1_c16.py        109 [Reste a   
+                                                                                                                          vivre] 800 
+                                                                                                                          MAD/mois — 
+                                                                                                                          inferieur  
+                                                                                                                          au seuil   
+                                                                                                                          ABB de     
+                                                                                                                          1500 MAD   
+
+

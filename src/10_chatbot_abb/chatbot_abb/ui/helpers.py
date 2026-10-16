@@ -6,7 +6,10 @@ import re as _re
 import streamlit as st
 from ui.translations import sync_langue
 from ui.format_utils import format_anciennete
-
+from core.conversation_manager import (
+    traduire_horaires, traduire_adresse, traduire_nom_agence,
+    traduire_jour_complet, libelle_creneau,
+)
 
 _RE_SOURCE_TAG = _re.compile(
     r'\[Source:[^\]]+\]\n?',   # [Source: cartes_bancaires.md | Pertinence: Haute (0.82)]
@@ -133,11 +136,16 @@ _DOC_KEY_MAP = {
 }
 
 
-def nom_doc(doc_fr: str) -> str:
-    from ui.translations import t
-    key = _DOC_KEY_MAP.get(doc_fr)
-    return t(key) if key else doc_fr
+_LANG_TO_UI_CODE = {"fr": "FR", "ar": "AR", "en": "EN", "darija": "DRJ"}
 
+def nom_doc(doc_fr: str, langue_chat: str = None) -> str:
+    from ui.translations import TRANSLATIONS
+    key = _DOC_KEY_MAP.get(doc_fr)
+    if not key:
+        return doc_fr
+    ui_code = _LANG_TO_UI_CODE.get(langue_chat, "FR")
+    d = TRANSLATIONS.get(ui_code, TRANSLATIONS["FR"])
+    return d.get(key, TRANSLATIONS["FR"].get(key, doc_fr))
 
 def _humaniser_raison(r: str, langue: str) -> str:
     """Convert a raw R-code raison string to natural language."""
@@ -4081,6 +4089,11 @@ def repondre_chat(msg: str, engines: dict) -> str:
                 _hor_fr += f" et samedi {_hor_sam}"
             st.session_state["_rdv_step"]   = 1
             st.session_state["_rdv_agence"] = ag
+
+            _nom_loc = traduire_nom_agence(ag['nom'], langue)
+            _adr_loc = traduire_adresse(ag['adresse'], langue)
+            _hor_loc = traduire_horaires(hor, langue)
+
             reps = {
                 "fr": (
                     f"L'agence **{ag['nom']}** se trouve {ag['adresse']}.\n"
@@ -4093,8 +4106,8 @@ def repondre_chat(msg: str, engines: dict) -> str:
                     f"Ash l-yom li y3jbek?"
                 ),
                 "ar": (
-                    f"فرع **{ag['nom']}** يوجد في {ag['adresse']}.\n"
-                    f"أوقات العمل: {hor}.\n"
+                    f"فرع **{_nom_loc}** يوجد في {_adr_loc}.\n"
+                    f"أوقات العمل: {_hor_loc}.\n"
                     f"أي يوم يناسبك؟"
                 ),
                 "en": (
@@ -4104,7 +4117,6 @@ def repondre_chat(msg: str, engines: dict) -> str:
                 ),
             }
             return reps.get(langue, reps["fr"])
-
         # ── ÉTAPE 1 — Jour reçu → demander matin ou après-midi ──
         if rdv_step == 1:
             if not _is_rdv_jour(msg):
@@ -4157,11 +4169,12 @@ def repondre_chat(msg: str, engines: dict) -> str:
             if not _is_rdv_creneau(msg):
                 st.session_state["_rdv_step"] = 0
             else:
-                _is_matin   = any(k in msg_lower for k in [
+                __is_matin   = any(k in msg_lower for k in [
                     "matin", "morning", "sba7", "sbah", "08h", "09h", "10h", "11h", "الصباح", "1",
                 ])
-                creneau_str = "matin (08h30–12h)"       if _is_matin else "après-midi (14h–16h30)"
-                st.session_state["_rdv_creneau"] = creneau_str
+                _creneau_cle = "matin" if _is_matin else "apres_midi"
+                st.session_state["_rdv_creneau_cle"] = _creneau_cle
+                st.session_state["_rdv_creneau"] = libelle_creneau(_creneau_cle, langue)
                 st.session_state["_rdv_step"]    = 3
                 reps = {
                     "fr": (
@@ -4204,10 +4217,12 @@ def repondre_chat(msg: str, engines: dict) -> str:
                 phone   = phone_m.group() if phone_m else _re.sub(r'\D', '', msg)[:20]
                 ag_rdv  = st.session_state.get("_rdv_agence", agence)
                 jour    = st.session_state.get("_rdv_jour",    "—")
-                creneau = st.session_state.get("_rdv_creneau", "—")
+                _creneau_cle = st.session_state.get("_rdv_creneau_cle", "matin")
+                creneau = libelle_creneau(_creneau_cle, langue)
                 st.session_state["_rdv_tel"]  = phone
                 st.session_state["_rdv_step"] = 0
-                _nom_ag = ag_rdv.get("nom", "l'agence")
+                _nom_ag = traduire_nom_agence(ag_rdv.get("nom", "l'agence"), langue)
+                jour    = traduire_jour_complet(jour, langue)
                 reps = {
                     "fr": (
                         f"Parfait ! Un conseiller de **{_nom_ag}**\n"
@@ -4286,9 +4301,9 @@ def repondre_chat(msg: str, engines: dict) -> str:
                 return _guar_doc_reps.get(langue, _guar_doc_reps["fr"])
             docs_tous = docs.get("tous", [])
             if not docs_tous:
-                docs_tous = ["CIN", "3 bulletins de salaire",
-                             "Relevés bancaires (3 mois)", "Justificatif de domicile"]
-            liste = docs_tous[:6]
+                 docs_tous = ["CIN original", "3 derniers bulletins de salaire",
+                     "Relevés de compte (3 mois)", "Justificatif de domicile"]
+            liste = [nom_doc(d, langue) for d in docs_tous[:6]]
             reps = {
                 "darija": ("L-wra9 li khassak tjib:\n"
                            + "\n".join(f"  - {d}" for d in liste)

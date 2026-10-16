@@ -1003,12 +1003,11 @@ class GroqClient:
         return groq_ok or or_ok
 
     def repondre(self, message, historique, **kwargs) -> dict:
-        # Filtrer les kwargs autorisés — ne pas laisser passer une langue UI
+        # langue_override DOIT passer : c'est la langue verrouillée par l'utilisateur
         kwargs_filtres = {
             k: v for k, v in kwargs.items()
             if k in ("decision", "variables_critiques", "client_data",
-                     "documents_requis", "contexte_rag")
-            # langue_override retiré volontairement de la liste
+                     "documents_requis", "contexte_rag", "langue_override")
         }
         return repondre(message=message, historique=historique, **kwargs_filtres) or {}
 

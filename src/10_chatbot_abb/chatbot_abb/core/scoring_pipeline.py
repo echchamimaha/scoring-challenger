@@ -347,7 +347,7 @@ def construire_vecteur(champs: dict) -> dict:
 # ══════════════════════════════════════════════════════════════════
 def scorer_ml(client: dict, res: dict) -> dict:
     if not res.get('model') or not res.get('cols_ref'):
-        return {'proba':0.50,'decision':'INCONNU','seuil':0.56,'marge':0.06}
+        return {'proba':0.50,'decision':'INCONNU','seuil':0.55,'marge':0.06}
     try:
         enc = res.get('encoders',{})
         vec = {}
@@ -368,7 +368,7 @@ def scorer_ml(client: dict, res: dict) -> dict:
             'marge':   round(abs(proba-seuil),4),
         }
     except Exception as e:
-        return {'proba':0.50,'decision':'INCONNU','seuil':0.56,'marge':0.06,'err':str(e)}
+        return {'proba':0.50,'decision':'INCONNU','seuil':0.55,'marge':0.06,'err':str(e)}
 
 # ══════════════════════════════════════════════════════════════════
 # SHAP INDIVIDUEL

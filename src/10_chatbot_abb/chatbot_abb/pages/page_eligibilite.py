@@ -600,7 +600,7 @@ def page_eligibilite(engines: dict):
             date_naissance = st.date_input(t("date_naiss_label"), value=_saved_naiss,
                                             min_value=_min_naiss, max_value=_max_naiss, key="date_naiss_inp")
             _fd["date_naiss_inp"] = date_naissance
-            age_calc = (_today - date_naissance).days / 365.25
+            age_calc = round((_today - date_naissance).days / 365.25, 1)
             st.caption(t("age_calcule").format(n=int(age_calc)))
         with s2d:
             _genres = t("f_genres")
@@ -612,6 +612,27 @@ def page_eligibilite(engines: dict):
             _fd["genre_radio"] = genre_v
             _fd["genre_radio_idx"] = _genres.index(genre_v) if genre_v in _genres else 0
 
+        s2h, s2i = st.columns(2)
+        with s2h:
+            _saved_contact = _fv("contact_inp", "")
+            contact_v = st.text_input(
+                "Téléphone ou Email *",
+                value=_saved_contact,
+                placeholder="Ex: 06 12 34 56 78 ou exemple@email.com",
+                key="contact_inp",
+            )
+            _fd["contact_inp"] = contact_v
+
+        if not contact_v.strip():
+            st.markdown(f"""
+<div class="form-notice">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+       stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/>
+    <line x1="12" y1="16" x2="12.01" y2="16"/>
+  </svg>
+  Veuillez indiquer un numéro de téléphone ou une adresse email.
+</div>""", unsafe_allow_html=True)
         s2e, s2f, s2g = st.columns(3)
         with s2e:
             _SITSF = t("f_sits_form")
@@ -811,6 +832,29 @@ def page_eligibilite(engines: dict):
     _pv_step3 = bool(_emp_step3) and not _emp_step3.startswith("__SEP_") and _emp_step3 != ""
     _montant_now = int(_fd.get("montant_inp", st.session_state.get("montant_inp", 0)) or 0)
     _revenu_now  = int(_fd.get("revenu_inp",  st.session_state.get("revenu_inp",  0)) or 0)
+    _contact_now = str(_fd.get("contact_inp", st.session_state.get("contact_inp", "")) or "").strip()
+
+    # ── Champs obligatoires additionnels (verrouillage navigation) ──
+    _tc_nav = _fd.get("tc_outer", st.session_state.get("tc_outer"))
+    _credits_list_nav = [x for x in t("f_credits") if x]
+    _is_immo_nav = (_credits_list_nav.index(_tc_nav) == 0) if _tc_nav in _credits_list_nav else False
+    _valeur_bien_now = int(_fd.get("valeur_bien_inp", st.session_state.get("valeur_bien_inp", 0)) or 0)
+
+    _nom_prenom_now = str(_fd.get("nom_prenom_inp", st.session_state.get("nom_prenom_inp", "")) or "").strip()
+    _ville_now      = str(_fd.get("ville_inp", st.session_state.get("ville_inp", "")) or "").strip()
+
+    _CONTRATS_nav = t("f_contrats")
+    _contrat_now  = _fd.get("contrat_sel", st.session_state.get("contrat_sel", ""))
+    _contrat_ok   = bool(_contrat_now) and (not isinstance(_CONTRATS_nav, list) or not _CONTRATS_nav or _contrat_now != _CONTRATS_nav[0])
+
+    _anc_now = _fd.get("anc_sel", st.session_state.get("anc_sel", ""))
+    _anc_ok  = bool(_anc_now)
+
+    _SECTEURS_nav = t("f_secteurs")
+    _secteur_now  = _fd.get("secteur_inp", st.session_state.get("secteur_inp", ""))
+    _secteur_ok   = bool(_secteur_now) and (not isinstance(_SECTEURS_nav, list) or not _SECTEURS_nav or _secteur_now != _SECTEURS_nav[0])
+
+    _charges_now = int(_fd.get("charges_fixes_total_inp", st.session_state.get("charges_fixes_total_inp", 0)) or 0)
 
     nav_col_l, nav_col_r = st.columns([1, 2])
     with nav_col_l:
@@ -821,8 +865,9 @@ def page_eligibilite(engines: dict):
     with nav_col_r:
         if _step_now < 5:
             _next_disabled = (
-                (_step_now == 1 and _montant_now <= 0) or
-                (_step_now == 3 and not _pv_step3) or
+                (_step_now == 1 and (_montant_now <= 0 or (_is_immo_nav and _valeur_bien_now <= 0))) or
+                (_step_now == 2 and (not _contact_now or not _nom_prenom_now or not _ville_now)) or
+                (_step_now == 3 and (not _pv_step3 or not _contrat_ok or not _anc_ok or not _secteur_ok)) or
                 (_step_now == 4 and _revenu_now <= 0)
             )
             if st.button(t("btn_next"), key="btn_next", use_container_width=True, disabled=_next_disabled):
@@ -832,7 +877,7 @@ def page_eligibilite(engines: dict):
             if st.button(
                 t("btn_soumettre"),
                 use_container_width=True, type="primary",
-                disabled=not prof_valide, key="btn_submit_main"
+                disabled=(not prof_valide or _charges_now <= 0), key="btn_submit_main"
             ):
                 _submit_from_session_state(_today)
 
@@ -859,13 +904,14 @@ def _submit_from_session_state(_today: datetime.date):
     _date_naiss = _sv("date_naiss_inp", _def_naiss)
     if not isinstance(_date_naiss, datetime.date):
         _date_naiss = _def_naiss
-    _age_calc = (_today - _date_naiss).days / 365.25
+    _age_calc = round((_today - _date_naiss).days / 365.25, 1)
 
     # _emploi_saved is the non-widget backup for CSP (set when step 3 renders)
     _type_emploi   = _fd_sub.get("_emploi_saved") or st.session_state.get("emploi_sel", "")
     _revenu        = float(_sv("revenu_inp", 0) or 0)
     _anc_sel       = _sv("anc_sel", t("f_ancs")[0] if t("f_ancs") else "")
     _nb_enfants    = int(_sv("nb_enfants", 0) or 0)
+    _contact       = str(_sv("contact_inp", "") or "").strip()
     _nb_autres     = int(_sv("nb_autres_charge", 0) or 0)
     _montant       = float(_sv("montant_inp", 0) or 0)
     _duree         = int(_sv("duree_slider", 60) or 60)
@@ -894,8 +940,8 @@ def _submit_from_session_state(_today: datetime.date):
         mode_regl=_mode_regl,
         is_immo=_is_immo,
         situation_fam=_situation_fam,
+        contact=_contact,
     )
-
 
 # ── Logique de soumission ─────────────────────────────────────────
 def _soumettre(age, type_emploi, revenu, anc_sel, foyer,
@@ -904,7 +950,7 @@ def _soumettre(age, type_emploi, revenu, anc_sel, foyer,
                anc_bank_indispo=False, anc_bank_ans=None,
                cmc_cc=None, cmc_ep=None, soldes_3m=None,
                mode_regl="Prélèvement bancaire", is_immo=False,
-               situation_fam="Célibataire"):
+               situation_fam="Célibataire", contact=""):
 
     if not (revenu > 0 and montant > 0):
         st.error(t("err_fields"))
@@ -944,6 +990,7 @@ def _soumettre(age, type_emploi, revenu, anc_sel, foyer,
         "mensualite_externe": float(mens_ext),
         "profession_cod": type_emploi,
         "situation_familiale": situation_fam,
+        "contact": contact,
         "cmc_3mois_cc_MAD": cmc_cc,
         "cmc_3mois_epargne_MAD": cmc_ep,
         "somme_soldes_3mois_MAD": soldes_3m,

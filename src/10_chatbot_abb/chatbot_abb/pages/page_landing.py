@@ -22,9 +22,9 @@ _HERO_SUB = {
     "EN": "Get your credit eligibility estimate in seconds.",
 }
 _CREDIT_TYPES = {
-    "FR": ["Crédit Immobilier", "Crédit Consommation"],
-    "AR": ["قرض عقاري", "قرض استهلاكي"],
-    "EN": ["Real Estate Credit", "Consumer Credit"],
+    "FR": ["— Choisissez votre type de crédit —", "Crédit Immobilier", "Crédit Consommation"],
+    "AR": ["— اختر نوع القرض —", "قرض عقاري", "قرض استهلاكي"],
+    "EN": ["— Choose your credit type —", "Real Estate Credit", "Consumer Credit"],
 }
 _LANGS = [("FR", "🇫🇷 FR"), ("AR", "🇲🇦 AR"), ("EN", "🇬🇧 EN")]
 _NAV = {
@@ -555,6 +555,10 @@ div[class*="st-key-lp_lang_"] button[data-testid="stBaseButton-primary"]{
                              type="primary" if lang == _lc else "secondary"):
                     st.session_state.lang = _lc
                     sync_langue()
+                    # Reset le selectbox type de crédit pour qu'il reparte au placeholder
+                    for _k in list(st.session_state.keys()):
+                        if _k.startswith("lp_tc_"):
+                            del st.session_state[_k]
                     st.rerun()
 
     # ── HERO ──────────────────────────────────────────────────────────
@@ -621,15 +625,22 @@ div[class*="st-key-lp_lang_"] button[data-testid="stBaseButton-primary"]{
   <div class="lp-fl">{T['nfl']}</div>
 </div>""", unsafe_allow_html=True)
             with st.container(key=f"lp_sel_{page_key}"):
-                tc_sel = st.selectbox("tc", options=ct, key=f"lp_tc_{page_key}",
+                tc_sel = st.selectbox("tc", options=ct, key=f"lp_tc_{lang}",
                                       label_visibility="collapsed")
             if st.button(T["nbt"], key="btn_nv", use_container_width=True):
                 idx = ct.index(tc_sel) if tc_sel in ct else 0
-                elig_creds = [x for x in t("f_credits") if x]
-                if idx < len(elig_creds):
-                    st.session_state["tc_outer"] = elig_creds[idx]
-                st.session_state.page = "eligibilite"
-                st.rerun()
+                # idx 0 = placeholder, 1 = immobilier, 2 = conso
+                if idx == 0:
+                    st.error("Veuillez choisir un type de crédit." if lang == "FR"
+                             else "يرجى اختيار نوع القرض." if lang == "AR"
+                             else "Please choose a credit type.")
+                else:
+                    elig_creds = [x for x in t("f_credits") if x]
+                    real_idx = idx - 1  # décale de 1 pour ignorer le placeholder
+                    if real_idx < len(elig_creds):
+                        st.session_state["tc_outer"] = elig_creds[real_idx]
+                    st.session_state.page = "eligibilite"
+                    st.rerun()
 
         # DROITE — Client existant
         with col2:
@@ -753,7 +764,9 @@ div[class*="st-key-lp_lang_"] button[data-testid="stBaseButton-primary"]{
 .st-key-cb_l_panel div[data-testid="stForm"]{{border:none!important;padding:10px 16px 16px!important;background:#fff!important;border-top:1px solid rgba(201,160,32,.20)!important;}}
 .st-key-cb_l_panel .stTextInput input{{border-radius:999px!important;border:1.5px solid rgba(201,160,32,.32)!important;font-size:14px!important;padding:10px 18px!important;color:#1A1200!important;background:#FFF9EE!important;}}
 .st-key-cb_l_panel .stTextInput input:focus{{border-color:#C9A020!important;box-shadow:0 0 0 3px rgba(201,160,32,.14)!important;}}
-.st-key-cb_l_panel div[data-testid="stFormSubmitButton"] button{{border-radius:50%!important;width:44px!important;height:44px!important;padding:0!important;font-size:18px!important;background:linear-gradient(135deg,#C9A020,#F5C800)!important;color:#4A3200!important;border:none!important;box-shadow:0 3px 12px rgba(201,160,32,.32)!important;}}
+.st-key-cb_l_panel div[data-testid="stFormSubmitButton"] button{{border-radius:50%!important;width:44px!important;height:44px!important;padding:0!important;font-size:18px!important;background:linear-gradient(135deg,#C9A020,#F5C800)!important;color:#4A3200!important;border:none!important;box-shadow:0 3px 12px rgba(201,160,32,.32)!important;transition:opacity .18s,filter .18s!important;}}
+.st-key-cb_l_panel [data-testid="InputInstructions"]{{display:none!important;}}
+.st-key-cb_l_panel div[data-testid="stForm"]:has(input:placeholder-shown) div[data-testid="stFormSubmitButton"] button{{opacity:.35!important;filter:grayscale(70%)!important;cursor:not-allowed!important;pointer-events:none!important;box-shadow:none!important;}}
 .st-key-cb_l_lang_btns{{background:#FFF9EE!important;padding:4px 12px 12px!important;}}
 .st-key-cb_l_lang_btns [data-testid="stColumns"]{{gap:4px!important;}}
 .st-key-cb_l_lang_btns button{{font-size:12px!important;font-weight:600!important;color:#6B4800!important;background:rgba(201,160,32,.10)!important;border:1.5px solid rgba(201,160,32,.45)!important;border-radius:999px!important;padding:5px 4px!important;min-height:0!important;height:auto!important;width:100%!important;white-space:nowrap!important;transition:background .15s,color .15s!important;}}
@@ -807,7 +820,7 @@ div[class*="st-key-lp_lang_"] button[data-testid="stBaseButton-primary"]{
                         disabled=(_lc_l is None),
                     )
                 with _lcb2:
-                    _lsent = st.form_submit_button("")
+                    _lsent = st.form_submit_button("➤")
 
             if _lsent and _linp and _linp.strip() and not st.session_state.get("_chat_pending"):
                 st.session_state.chat_lang_picked = True

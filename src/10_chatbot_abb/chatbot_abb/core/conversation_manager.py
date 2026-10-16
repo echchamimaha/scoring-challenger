@@ -408,7 +408,79 @@ _AGENCE_FALLBACK = {
     "tel":      "080 200 32 32",
     "horaires": "Lun–Ven 08h–20h / Sam 08h–13h",
 }
+# ══════════════════════════════════════════════════════════════
+# TRADUCTION DYNAMIQUE — jours, horaires, adresses
+# Les données AGENCES sont stockées en français uniquement.
+# Ces fonctions traduisent à la volée selon la langue de réponse.
+# ══════════════════════════════════════════════════════════════
 
+_JOURS_COMPLETS_AR = {
+    "Lundi": "الاثنين", "Mardi": "الثلاثاء", "Mercredi": "الأربعاء",
+    "Jeudi": "الخميس", "Vendredi": "الجمعة", "Samedi": "السبت", "Dimanche": "الأحد",
+}
+_JOURS_ABREV_AR = {
+    "Lun": "الاثنين", "Mar": "الثلاثاء", "Mer": "الأربعاء",
+    "Jeu": "الخميس", "Ven": "الجمعة", "Sam": "السبت", "Dim": "الأحد",
+}
+_ADRESSE_MOTS_AR = {
+    "Boulevard": "شارع",
+    "Avenue":    "شارع",
+    "Rue":       "زنقة",
+    "Résidence": "إقامة",
+    "Disponible sur tout le territoire national": "متوفر في جميع أنحاء التراب الوطني",
+}
+_AGENCE_NOM_MOTS_AR = {
+    "Centre de Contact": "مركز الاتصال",
+    "Agence": "وكالة",
+}
+_CRENEAU_LABELS = {
+    "matin":       {"fr": "matin (08h30–12h)",       "ar": "الصباح (08:30–12:00)",       "en": "morning (08:30–12:00)"},
+    "apres_midi":  {"fr": "après-midi (14h–16h30)",  "ar": "بعد الظهر (14:00–16:30)",     "en": "afternoon (14:00–16:30)"},
+}
+
+
+def traduire_horaires(horaires: str, langue: str) -> str:
+    """Traduit 'Lun–Ven 08h30–16h30 / Sam 09h–12h' selon la langue."""
+    if langue != "ar" or not horaires:
+        return horaires
+    out = horaires
+    for fr, ar in _JOURS_ABREV_AR.items():
+        out = re.sub(rf'\b{fr}\b', ar, out)
+    out = re.sub(r'(\d{1,2})h(\d{2})?', lambda m: f"{m.group(1)}:{m.group(2) or '00'}", out)
+    return out
+
+
+def traduire_adresse(adresse: str, langue: str) -> str:
+    """Traduit les mots structurels d'une adresse (types de voie, mentions génériques)."""
+    if langue != "ar" or not adresse:
+        return adresse
+    out = adresse
+    for fr, ar in _ADRESSE_MOTS_AR.items():
+        out = out.replace(fr, ar)
+    return out
+
+
+def traduire_nom_agence(nom: str, langue: str) -> str:
+    """Traduit les mots génériques du nom d'agence (garde les noms propres de quartier tels quels)."""
+    if langue != "ar" or not nom:
+        return nom
+    out = nom
+    for fr, ar in _AGENCE_NOM_MOTS_AR.items():
+        out = out.replace(fr, ar)
+    return out
+
+
+def traduire_jour_complet(jour: str, langue: str) -> str:
+    """Traduit 'Lundi', 'Mardi'... vers l'arabe."""
+    if langue == "ar":
+        return _JOURS_COMPLETS_AR.get(jour, jour)
+    return jour
+
+
+def libelle_creneau(cle: str, langue: str) -> str:
+    """cle = 'matin' ou 'apres_midi' → libellé localisé."""
+    d = _CRENEAU_LABELS.get(cle, _CRENEAU_LABELS["matin"])
+    return d.get(langue, d["fr"])
 _JOURS_FR = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi"]
 _HEURES   = ["09h30", "11h00", "14h30", "16h00"]
 
@@ -500,11 +572,17 @@ class ConversationManager:
         texte  = " ".join(hist_bot[-6:]).lower()
         topics = []
         mots   = {
-            "documents": ["document", "cin", "bulletin", "releve", "attestation", "wra9"],
-            "rdv":       ["rendez-vous", "rdv", "creneau", "disponible"],
-            "agence":    ["agence", "adresse", "quartier", "hdaya"],
-            "delai":     ["48", "72", "delai", "wa9t", "mnin", "quand"],
-            "taux":      ["taux", "endettement", "40%", "nssba"],
+            "documents": ["document","chno njib m3aya " , "cin", "bulletin", "lwata2i9" ,"l awra9","releve", "attestation", "wra9" , "lewra9"],
+            "rdv": [
+               "rdv", "rendez-vous", "bghit nji", "bghit rdv","bghit rdv m3akom ",
+                "imta nji", "nji", "maw3id","imta ne9der nji l agence","fo9ach nji l agence",
+                 "puis-je venir", "quand je peux venir", "je peux venir","bghit nji nsigni l contrat ",
+                  "quand venir", "je voudrais venir", "je veux venir","je veux  un rdv",
+               "quand puis-je ", "j'aimerais venir", "j aimerais venir", "m3ach ne9dar nji ",
+                ],
+            "agence":    ["agence", "adresse", "quartier", "hdaya" , "lbanka "],
+            "delai":     ["48", "72", "delai", "wa9t", "mnin", "quand", "fo9ach " , "imta"],
+            "taux":      ["taux", "endettement", "40%", "nisba"],
         }
         for topic, mots_cles in mots.items():
             if any(m in texte for m in mots_cles):
@@ -526,7 +604,7 @@ class ConversationManager:
         # Si le message est une nouvelle question (pas une réponse à un créneau) → reset
         question_reset_mots = [
             "wach kayna", "fin kayna", "wfin kayna", "wain kayna",
-            "chno kayna", "is there", "y a-t-il",
+            "chno kayna", "is there", "y a-t-il","comment",
         ]
         if msg_actuel and any(k in msg_actuel.lower() for k in question_reset_mots):
             return "aucun"
@@ -534,12 +612,13 @@ class ConversationManager:
         all_text   = " ".join(hist_bot[-6:] + hist_user[-6:]).lower()
         recent_usr = " ".join(hist_user[-2:]).lower()
 
-        if any(k in all_text for k in ["confirme", "mwakked", "rdv mwakked", "confirmed"]):
+        if any(k in all_text for k in ["confirme", "m2akad", "rdv m2akad", "confirmed"]):
             return "confirme"
 
         rdv_mots = ["rdv", "rendez-vous", "agence", "creneau", "lundi", "mardi",
                     "mercredi", "jeudi", "vendredi", "09h", "10h", "14h",
-                    "nji", "venir", "telephone", "numero"]
+                    "nji", "venir", "telephone", "numero", "rqm", "rappel", "imta", "bghit nji", "bghit rdv", "bghit nji nsigni l contrat",
+                    "puis-je venir", "quand je peux venir", "je peux venir",]
         # Ajouter toutes les villes/quartiers connus comme marqueurs RDV
         rdv_mots += list(_VILLE_ALIASES.keys())
         rdv_mots += [_normaliser_texte(a["quartier"]) for a in AGENCES if a["quartier"]]
@@ -571,13 +650,19 @@ class ConversationManager:
             if q and q in texte_norm:
                 return agence
 
-        # 2. Match sur les alias de ville → première agence de la ville trouvée
+        # 2. Match sur les alias de ville → agence triée par ville puis quartier
+        #    (alphabétique, pas l'ordre d'apparition dans la liste AGENCES —
+        #     sinon la 1re agence Casablanca de la liste sort toujours en premier)
         for alias, ville_cle in _VILLE_ALIASES.items():
             alias_norm = _normaliser_texte(alias)
             if alias_norm in texte_norm:
-                for agence in AGENCES:
-                    if _normaliser_texte(agence["ville"]) == ville_cle:
-                        return agence
+                agences_ville = [
+                    agence for agence in AGENCES
+                    if _normaliser_texte(agence["ville"]) == ville_cle
+                ]
+                if agences_ville:
+                    agences_ville.sort(key=lambda a: _normaliser_texte(a["quartier"]))
+                    return agences_ville[0]
 
         # 3. Ville inconnue → centre de contact (pas une fausse agence Casablanca)
         return _AGENCE_FALLBACK

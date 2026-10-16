@@ -84,8 +84,8 @@ def _tab_bi(dossiers: list):
         probas = [d.get("proba_ml", 0) * 100 for d in dossiers if d.get("proba_ml", 0) > 0]
         if probas:
             fig3 = go.Figure(go.Histogram(x=probas, nbinsx=10, marker_color="#E8C94A", opacity=0.85))
-            fig3.add_vline(x=56, line_dash="dash", line_color="#C0392B",
-                           annotation_text="Seuil 56%", annotation_font_color="#C0392B")
+            fig3.add_vline(x=55, line_dash="dash", line_color="#C0392B",
+                           annotation_text="Seuil 55%", annotation_font_color="#C0392B")
             fig3.update_layout(
                 title=dict(text="Distribution probabilité défaut", font=dict(size=14, family="Inter")),
                 height=280, margin=dict(t=45, b=40, l=10, r=10),

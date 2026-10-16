@@ -1,11 +1,19 @@
 """
 pages_c/login.py — Page de connexion conseiller (style doré Al Barid Bank)
-Reprend fidèlement le mockup login_abb_aesthetic.html, en widgets Streamlit
-fonctionnels (st.text_input / st.button) au lieu de HTML statique.
 """
+import base64
+import os
 import streamlit as st
 
-# ── Comptes démo (à remplacer par une vraie vérification back-end/API) ──
+# ── Logo ABB ─────────────────────────────────────────────────────────
+_logo_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "logo_abb.png")
+try:
+    with open(_logo_path, "rb") as f:
+        _logo_b64 = base64.b64encode(f.read()).decode()
+except Exception:
+    _logo_b64 = ""
+
+# ── Comptes démo ──────────────────────────────────────────────────────
 _COMPTES_DEMO = {
     "karim":       {"mdp": "abb123",   "nom": "Karim",       "role": "conseiller"},
     "sara":        {"mdp": "abb456",   "nom": "Sara",        "role": "conseiller"},
@@ -43,13 +51,11 @@ def _inject_css_login():
   font-family:'Inter',sans-serif;
 }}
 
-/* ── Labels des champs ── */
 div[data-testid="stWidgetLabel"] p {{
   font-size:12px!important; font-weight:500!important;
   color:#5A4423!important; margin-bottom:6px!important;
 }}
 
-/* ── Inputs avec icône intégrée ── */
 div[data-testid="stTextInput"] input {{
   border:1px solid #E6D9B4!important; border-radius:8px!important;
   background:#FFFCF2!important; font-size:14px!important; color:#1F1505!important;
@@ -67,7 +73,6 @@ div[data-testid="stTextInput"] input:focus {{
   border-color:#C9A020!important; box-shadow:0 0 0 3px rgba(201,160,32,0.15)!important;
 }}
 
-/* ── Bouton "Se connecter" ── */
 div[data-testid="stButton"] button {{
   background:linear-gradient(135deg,#3A2700,#4A3210)!important;
   color:#C9A020!important; border:none!important; border-radius:8px!important;
@@ -77,7 +82,6 @@ div[data-testid="stButton"] button {{
 div[data-testid="stButton"] button:hover {{ opacity:0.92!important; }}
 div[data-testid="stButton"] button p {{ color:#C9A020!important; }}
 
-/* ── Carte (partie statique du haut) ── */
 .login-card-top {{
   background:#FFFFFF; border:1px solid #E6D9B4; border-bottom:none;
   border-radius:16px 16px 0 0; padding:26px 26px 6px; position:relative; overflow:hidden;
@@ -88,7 +92,6 @@ div[data-testid="stButton"] button p {{ color:#C9A020!important; }}
   background:linear-gradient(90deg,#C9A020,#E5C46B,#C9A020);
 }}
 
-/* ── Carte (partie widgets, visuellement attachée à la précédente) ── */
 .login-widgets {{ margin-top:-14px; }}
 .login-widgets-inner {{
   background:#FFFFFF; border:1px solid #E6D9B4; border-top:none;
@@ -96,7 +99,6 @@ div[data-testid="stButton"] button p {{ color:#C9A020!important; }}
   box-shadow:0 8px 36px rgba(58,39,0,0.10);
 }}
 
-/* ── Message d'erreur ── */
 .login-error {{
   color:#B91C1C; font-size:12px; text-align:center; margin-top:10px;
 }}
@@ -111,21 +113,22 @@ def page_login():
     with col2:
 
         # ── En-tête (logo + titres bilingues) ───────────────────────
-        st.markdown("""
+        _logo_html = (
+            f'<img src="data:image/png;base64,{_logo_b64}" '
+            f'style="width:80px;height:80px;object-fit:contain;border-radius:13px;'
+            f'margin-bottom:14px;box-shadow:0 4px 14px rgba(201,160,32,0.35);" />'
+        ) if _logo_b64 else ""
+
+        st.markdown(f"""
 <div style="text-align:center;margin-bottom:28px;">
-  <div style="width:52px;height:52px;border-radius:13px;
-              background:linear-gradient(135deg,#C9A020,#E5C46B);
-              display:inline-grid;place-items:center;
-              box-shadow:0 4px 14px rgba(201,160,32,0.35);margin-bottom:14px;">
-    <span style="font-family:Georgia,serif;font-size:26px;font-weight:700;color:#3A2700;line-height:1;">ب</span>
-  </div>
+  {_logo_html}
   <div style="font-family:Georgia,serif;font-size:22px;font-weight:600;color:#1F1505;margin-bottom:3px;">Al Barid Bank</div>
   <div style="font-size:10px;letter-spacing:2px;color:#5A4423;text-transform:uppercase;margin-bottom:3px;">Plateforme IA Scoring</div>
   <div style="font-size:12px;color:#5A4423;">البريد بنك &middot; منصة تقييم الائتمان</div>
 </div>
 """, unsafe_allow_html=True)
 
-        # ── Carte : partie statique (titre + sous-titre) ────────────
+        # ── Carte : partie statique ──────────────────────────────────
         st.markdown("""
 <div class="login-card-top">
   <div style="font-family:Georgia,serif;font-size:18px;font-weight:600;color:#1F1505;margin-bottom:2px;">Espace conseiller</div>
@@ -133,7 +136,7 @@ def page_login():
 </div>
 """, unsafe_allow_html=True)
 
-        # ── Carte : partie widgets (inputs + bouton) ─────────────────
+        # ── Carte : partie widgets ───────────────────────────────────
         st.markdown('<div class="login-widgets"><div class="login-widgets-inner">', unsafe_allow_html=True)
 
         identifiant = st.text_input(
@@ -165,7 +168,7 @@ def page_login():
 
         st.markdown('</div></div>', unsafe_allow_html=True)
 
-        # ── Comptes démo + footer ─────────────────────────────────────
+        # ── Comptes démo + footer ────────────────────────────────────
         st.markdown("""
 <div style="margin-top:18px;text-align:center;font-size:11px;color:#A8895A;font-family:monospace;line-height:1.6;">
   Comptes démo :<br>karim / abb123 &middot; sara / abb456<br>yasmine / abb789 &middot; superviseur / abbadmin
