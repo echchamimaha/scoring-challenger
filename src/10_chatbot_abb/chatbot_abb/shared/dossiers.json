@@ -1,5 +1,96 @@
 [
   {
+    "id": "DEMO-REFUSE-2084",
+    "timestamp": "2026-10-16 15:45:37",
+    "heure": "15:45",
+    "date": "16/10/2026",
+    "decision": "REFUSE_ELIG",
+    "type_credit": "immobilier",
+    "montant": 500000.0,
+    "contact": "",
+    "duree": 240,
+    "mensualite": 2083.33,
+    "age": 45,
+    "revenu": 5000,
+    "ted": 0.4167,
+    "rav": 2916.67,
+    "age_fin": 65.0,
+    "csp": "G34_Commercants",
+    "anc_emp": 0.5,
+    "anc_banc": 0.5,
+    "proba_ml": 0,
+    "decision_ml": "N/A",
+    "seuil_ml": 0.55,
+    "marge_ml": 0,
+    "note_abb": "B-",
+    "pd_pit": 8.84,
+    "pd_ttc": 9.17,
+    "score_abb": -0.2087,
+    "notation_abb": 0.448,
+    "shap_vars": [],
+    "raisons": [
+      "R1b — Âge fin crédit 65.0 ans > 60 ans (limite ABB)",
+      "R2 — Taux d'endettement 41.7% > 40% (BAM)",
+      "R5 — Ancienneté emploi 6 mois < 1 an minimum"
+    ],
+    "suggestions": [
+      {
+        "regle": "R1b",
+        "options": [
+          {
+            "type": "reduire_duree",
+            "dmax": 180,
+            "mensualite": 2777.78,
+            "taux": 0.5556,
+            "ok": false
+          },
+          {
+            "type": "reduire_montant",
+            "mont_max": 360000.0,
+            "dmax": 180,
+            "mensualite": 2000.0,
+            "ok": true
+          }
+        ]
+      },
+      {
+        "regle": "R2",
+        "options": [
+          {
+            "type": "reduire_montant",
+            "mont_max": 480000.0,
+            "dmax": 240,
+            "mensualite": 2000.0,
+            "ok": true
+          }
+        ]
+      },
+      {
+        "regle": "R5",
+        "options": [
+          {
+            "type": "redeposer",
+            "mois": 6,
+            "ok": true
+          }
+        ]
+      }
+    ],
+    "detail": "",
+    "alertes": [],
+    "traite": false,
+    "decision_conseiller": null,
+    "note_interne": "",
+    "rappel_heure": null,
+    "messages_chat": [
+      {
+        "role": "assistant",
+        "content": "Bonjour. J'ai reçu la décision concernant votre dossier **DEMO-REFUSE-2084**.\n\nJe sais que ce n'est pas la réponse que vous espériez. Je suis là pour vous expliquer les raisons précisément — et surtout pour vous dire ce que vous pouvez faire concrètement.",
+        "time": "15:45"
+      }
+    ]
+  },
+  {
     "id": "DEMO-ALERTE-2606",
     "timestamp": "2026-07-13 09:52:06",
     "heure": "09:52",
