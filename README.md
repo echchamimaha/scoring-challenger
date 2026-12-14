@@ -266,7 +266,6 @@ These sources are processed, extracted, indexed and made available to the retrie
 5. **Embedding and indexing:** content is stored in ChromaDB.
 6. **Retrieval:** relevant information is retrieved according to the user's question.
 7. **Generation:** Llama 3.3 70B generates a contextual response using the retrieved information.
-8. <img width="604" height="417" alt="image" src="https://github.com/user-attachments/assets/b71d34f5-cd50-4c01-8f16-2ea7fb3693e1" />
 
 
 ### Multilingual capabilities
