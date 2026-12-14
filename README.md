@@ -1,7 +1,8 @@
-# Credit Eligibility & Explainable AI Platform — Al Barid Bank <img width="946" height="484" alt="image" src="https://github.com/user-attachments/assets/649c603c-e477-4716-aa17-5a659cd70528" />
-
+# Credit Eligibility & Explainable AI Platform — Al Barid Bank <img width="612" height="161" alt="image" src="https://github.com/user-attachments/assets/c2acdb6f-1b03-4dd7-a17c-e5547a0a6878" />
 
 **An end-to-end Machine Learning and Generative AI platform for explainable credit eligibility assessment.**
+<img width="1413" height="707" alt="image" src="https://github.com/user-attachments/assets/7aa0af03-ce7a-4723-8d23-675dac7cb691" />
+
 
 <p align="center">
   <img src="images/pfe-client.webp" alt="Customer Portal" width="800"/>
@@ -36,6 +37,11 @@ The platform produces three decision outcomes:
 | **APPROVED** | The application satisfies the required eligibility conditions. |
 | **ALERT** | The application requires additional attention or review. |
 | **REJECTED** | The application does not satisfy the required decision criteria. |
+<img width="1033" height="601" alt="image" src="https://github.com/user-attachments/assets/4b500c53-976e-41d3-9850-637f70fc62c8" />
+
+EXEMPLE OF REJECTED DECISION :
+<img width="1012" height="495" alt="image" src="https://github.com/user-attachments/assets/292341d0-988d-41e5-af47-f36622b30835" />
+
 
 The objective is not to replace banking experts, but to provide a more structured, explainable and consistent decision-support process.
 
@@ -159,6 +165,8 @@ The threshold was adjusted to balance the model's ability to identify default ca
 The ROC-AUC measures the model's ability to distinguish between default and non-default profiles, while recall measures the proportion of actual default cases correctly identified.
 
 These results are experimental results obtained using a public dataset; they do not represent production performance or validated results on Al Barid Bank customer portfolios.
+<img width="1070" height="706" alt="image" src="https://github.com/user-attachments/assets/a6b1b704-33cb-458b-bc00-1e727ff2d937" />
+
 
 ## 5. Banking Decision Engine
 
@@ -176,6 +184,8 @@ The decision process incorporates:
 - Debt-to-income exposure.
 - Customer profile stability.
 - Credit-specific business rules.
+### The user has to complete the form :
+
 
 ### Examples of business constraints
 
@@ -200,6 +210,9 @@ A credit decision should not be a black box.
 The platform integrates **SHAP (SHapley Additive exPlanations)** to identify and quantify the contribution of individual features to a model prediction.
 
 The objective is to make the scoring process more transparent for both customers and banking advisors.
+<img width="1067" height="669" alt="image" src="https://github.com/user-attachments/assets/2102c0d1-ee37-4c3d-a6d8-ca7f716c4ec2" />
+<img width="909" height="504" alt="image" src="https://github.com/user-attachments/assets/e4c99edd-59df-45d0-9115-8588feb6c045" />
+
 
 ### Explainability capabilities
 
@@ -217,6 +230,8 @@ Examples of influential factors include:
 - Repayment duration.
 - Financial exposure.
 - Customer profile characteristics.
+- <img width="1002" height="570" alt="image" src="https://github.com/user-attachments/assets/e0d7596c-6ff4-465d-8d46-8fb620d2ceff" />
+
 
 SHAP values are translated into contextual explanations rather than being displayed only as technical numerical outputs.
 
@@ -252,6 +267,8 @@ These sources are processed, extracted, indexed and made available to the retrie
 5. **Embedding and indexing:** content is stored in ChromaDB.
 6. **Retrieval:** relevant information is retrieved according to the user's question.
 7. **Generation:** Llama 3.3 70B generates a contextual response using the retrieved information.
+8. <img width="604" height="417" alt="image" src="https://github.com/user-attachments/assets/b71d34f5-cd50-4c01-8f16-2ea7fb3693e1" />
+
 
 ### Multilingual capabilities
 
@@ -287,6 +304,7 @@ The platform is implemented using Streamlit and organized around two main portal
 
 ### Customer Portal
 
+
 <p align="center">
   <img src="images/pfe-client.webp" alt="Customer Portal" width="850"/>
 </p>
@@ -303,6 +321,10 @@ Main capabilities:
 - Multilingual AI assistant.
 
 ### Banking Advisor Portal
+
+<img width="500" height="300" alt="image" src="https://github.com/user-attachments/assets/7b23a8de-c861-414b-8c58-665882f7c0a0" />
+
+
 
 <p align="center">
   <img src="images/pfe-conseiller.webp" alt="Banking Advisor Portal" width="850"/>
@@ -326,10 +348,14 @@ Main capabilities:
 </p>
 
 The results interface presents the decision and its associated explanations in a human-readable format.
+<img width="500" height="600" alt="image" src="https://github.com/user-attachments/assets/75482d71-2f7b-424b-b5d1-b231755e1b6b" />
+
 
 ### Monitoring Dashboard
 
 The platform also includes a monitoring dashboard intended to provide visibility into scoring activity and model-related indicators.
+<img width="500" height="500" alt="image" src="https://github.com/user-attachments/assets/4b805573-f420-441f-99e4-0a0ef9624af7" />
+
 
 ## 9. Technical Architecture
 
