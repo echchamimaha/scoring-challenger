@@ -36,10 +36,10 @@ The platform produces three decision outcomes:
 | **APPROVED** | The application satisfies the required eligibility conditions. |
 | **ALERT** | The application requires additional attention or review. |
 | **REJECTED** | The application does not satisfy the required decision criteria. |
-<img width="80" height="500" alt="image" src="https://github.com/user-attachments/assets/4b500c53-976e-41d3-9850-637f70fc62c8" />
+<img width="1000" height="500" alt="image" src="https://github.com/user-attachments/assets/4b500c53-976e-41d3-9850-637f70fc62c8" />
 
 EXEMPLE OF REJECTED DECISION :
-<img width="80" height="400" alt="image" src="https://github.com/user-attachments/assets/292341d0-988d-41e5-af47-f36622b30835" />
+<img width="1099" height="400" alt="image" src="https://github.com/user-attachments/assets/292341d0-988d-41e5-af47-f36622b30835" />
 
 
 The objective is not to replace banking experts, but to provide a more structured, explainable and consistent decision-support process.
