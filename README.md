@@ -1,4 +1,4 @@
-# Credit Eligibility & Explainable AI Platform — Al Barid Bank <img width="612" height="161" alt="image" src="https://github.com/user-attachments/assets/c2acdb6f-1b03-4dd7-a17c-e5547a0a6878" />
+# Credit Eligibility & Explainable AI Platform — Al Barid Bank <img width="400" height="80" alt="image" src="https://github.com/user-attachments/assets/c2acdb6f-1b03-4dd7-a17c-e5547a0a6878" />
 
 **An end-to-end Machine Learning and Generative AI platform for explainable credit eligibility assessment.**
 <img width="1413" height="707" alt="image" src="https://github.com/user-attachments/assets/7aa0af03-ce7a-4723-8d23-675dac7cb691" />
