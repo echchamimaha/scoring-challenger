@@ -347,13 +347,13 @@ Main capabilities:
 </p>
 
 The results interface presents the decision and its associated explanations in a human-readable format.
-<img width="500" height="600" alt="image" src="https://github.com/user-attachments/assets/75482d71-2f7b-424b-b5d1-b231755e1b6b" />
+<img width="700" height="600" alt="image" src="https://github.com/user-attachments/assets/75482d71-2f7b-424b-b5d1-b231755e1b6b" />
 
 
 ### Monitoring Dashboard
 
 The platform also includes a monitoring dashboard intended to provide visibility into scoring activity and model-related indicators.
-<img width="500" height="500" alt="image" src="https://github.com/user-attachments/assets/4b805573-f420-441f-99e4-0a0ef9624af7" />
+<img width="600" height="500" alt="image" src="https://github.com/user-attachments/assets/4b805573-f420-441f-99e4-0a0ef9624af7" />
 
 
 ## 9. Technical Architecture
