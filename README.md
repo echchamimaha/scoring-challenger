@@ -304,7 +304,8 @@ The platform is implemented using Streamlit and organized around two main portal
 
 
 <p align="center">
-  <img src="images/pfe-client.webp" alt="Customer Portal" width="850"/>
+  <<img width="850" height="713" alt="image" src="https://github.com/user-attachments/assets/c569d804-271d-4322-aa93-3aa3e03036e0" />
+>
 </p>
 
 The customer portal provides an interface for entering application information, consulting eligibility results and understanding the decision.
@@ -320,12 +321,11 @@ Main capabilities:
 
 ### Banking Advisor Portal
 
-<img width="500" height="300" alt="image" src="https://github.com/user-attachments/assets/7b23a8de-c861-414b-8c58-665882f7c0a0" />
 
 
 
 <p align="center">
-  <img src="images/pfe-conseiller.webp" alt="Banking Advisor Portal" width="850"/>
+  <img width="500" height="300" alt="image" src="https://github.com/user-attachments/assets/7b23a8de-c861-414b-8c58-665882f7c0a0" />
 </p>
 
 The advisor portal provides access to the assessment workflow and supporting information.
@@ -342,7 +342,8 @@ Main capabilities:
 ### Explainable Decision Interface
 
 <p align="center">
-  <img src="images/pfe-refus.webp" alt="Explainable Credit Decision" width="850"/>
+  <img width="630" height="412" alt="image" src="https://github.com/user-attachments/assets/701416de-7f38-44bb-8c80-3bad471314fc" />
+
 </p>
 
 The results interface presents the decision and its associated explanations in a human-readable format.
